@@ -261,27 +261,55 @@ export default function TodayScreen() {
               ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
               : router.push('/(tabs)/plan')
           }
-          style={styles.workoutCard}
+          style={[
+            styles.workoutCard,
+            {
+              backgroundColor: `${todayWorkout ? colors.orange : colors.accent}0C`,
+              borderColor: `${todayWorkout ? colors.orange : colors.accent}35`,
+              shadowColor: todayWorkout ? colors.orange : colors.accent,
+            },
+          ]}
         >
-          <View style={[styles.workoutIcon, { backgroundColor: `${todayWorkout ? colors.orange : colors.primary}15` }]}>
+          <View
+            style={[
+              styles.workoutIcon,
+              {
+                backgroundColor: `${todayWorkout ? colors.orange : colors.accent}18`,
+                borderColor: `${todayWorkout ? colors.orange : colors.accent}30`,
+              },
+            ]}
+          >
             <Ionicons
               name={todayWorkout ? 'barbell-outline' : 'moon-outline'}
-              size={22}
-              color={todayWorkout ? colors.orange : colors.primary}
+              size={24}
+              color={todayWorkout ? colors.orange : colors.blue}
             />
           </View>
           <View style={styles.workoutCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]} numberOfLines={1}>
               {todayWorkout ? (translate(language, todayWorkout.name as Parameters<typeof translate>[1]) || todayWorkout.name) : t('restDayTitle')}
             </Text>
-            <Text style={[styles.cardCaption, { color: colors.mutedForeground }]}>
+            <Text style={[styles.cardCaption, { color: colors.mutedForeground }]} numberOfLines={2}>
               {todayWorkout
                 ? `${todayWorkout.duration} min  •  ${todayWorkout.exercises.length} ${t('exercises')}`
                 : t('restDaySubtitle')}
             </Text>
           </View>
-          <View testID="open-today-workout" style={[styles.workoutButton, { backgroundColor: colors.primary }]}>
-            <Ionicons name="arrow-forward" size={18} color={colors.primaryForeground} />
+          <View
+            testID="open-today-workout"
+            style={[
+              styles.workoutButton,
+              {
+                backgroundColor: todayWorkout ? colors.orange : colors.blue,
+                borderColor: todayWorkout ? colors.orange : colors.blue,
+              },
+            ]}
+          >
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={todayWorkout ? colors.primaryForeground : colors.accentForeground}
+            />
           </View>
         </Card>
         <TodayWeightBar
@@ -289,6 +317,7 @@ export default function TodayScreen() {
           tracksWeight={Boolean(profile && profile.goal !== 'muscle')}
           onSave={addWeight}
           testID="home-add-today-weight"
+          variant="home"
         />
       </View>
 
@@ -428,10 +457,23 @@ const styles = StyleSheet.create({
     marginBottom: 27,
   },
   metricGoal: { fontFamily: 'Inter_500Medium', fontSize: 10 },
-  workoutCard: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 86, paddingVertical: 16 },
-  workoutIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  workoutCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 108,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    borderRadius: 26,
+    borderWidth: 1,
+    shadowOpacity: 0.1,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  workoutIcon: { width: 54, height: 54, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   workoutCopy: { flex: 1, minWidth: 0 },
   cardTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, letterSpacing: -0.3 },
   cardCaption: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 5 },
-  workoutButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  workoutButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
