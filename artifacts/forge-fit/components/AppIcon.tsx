@@ -103,7 +103,6 @@ import {
   Wheat,
   Zap,
   X,
-  SquareX,
 } from 'lucide-react-native';
 
 export type IconName =
@@ -241,7 +240,7 @@ const iconMap: Record<IconName, IconComponent> = {
   close: X,
   'close-circle': CircleX,
   'close-circle-outline': OctagonX,
-  'close-outline': SquareX,
+  'close-outline': X,
   flame: Flame,
   'flame-outline': FlameKindling,
   'flash-outline': Zap,
