@@ -123,7 +123,6 @@ export default function TodayScreen() {
           end={{ x: 1, y: 1 }}
           style={[styles.heroCard, { borderColor: colors.heroBorder, shadowColor: colors.blue }]}
         >
-          <View style={[styles.heroAccent, { backgroundColor: `${colors.heroAccent}18` }]} />
           <View style={styles.heroMetaRow}>
             <Pressable
               accessibilityRole="button"
@@ -309,14 +308,6 @@ const styles = StyleSheet.create({
     shadowRadius: 26,
     shadowOffset: { width: 0, height: 14 },
     elevation: 6,
-  },
-  heroAccent: {
-    position: 'absolute',
-    width: 190,
-    height: 190,
-    borderRadius: 100,
-    right: -78,
-    top: -74,
   },
   heroMetaRow: {
     flexDirection: 'row',
