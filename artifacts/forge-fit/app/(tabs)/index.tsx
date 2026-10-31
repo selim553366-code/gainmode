@@ -152,7 +152,12 @@ export default function TodayScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${streak} ${t('streak')}`}
               onPress={() => router.push('/streak')}
-              style={[styles.heroStreakPill, { backgroundColor: colors.heroStreakBackground, borderColor: colors.heroStreakBorder }]}
+              scaleTo={0.95}
+              style={[styles.heroStreakPill, {
+                backgroundColor: colors.heroStreakBackground,
+                borderColor: colors.heroStreakBorder,
+                shadowColor: colors.black,
+              }]}
             >
               <Ionicons name="flame" size={14} color={colors.heroStreakForeground} />
               <Text style={[styles.heroStreakValue, { color: colors.heroStreakForeground }]}>{streak}</Text>
@@ -354,6 +359,10 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderRadius: 999,
     borderWidth: 1,
+    shadowOpacity: 0.28,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
     paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
