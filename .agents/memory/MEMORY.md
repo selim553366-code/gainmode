@@ -31,3 +31,4 @@
 - [Production root artifact](production-root-artifact.md) — Globe Studios web owns the root route; keep Forge Fit under its dedicated artifact path.
 - [Weather chat background](forge-fit-weather-background.md) — opt-in location flow, Open-Meteo, 32 animated scenes; tornado preview-only.
 - [PNPM release-age policy](pnpm-release-age.md) — same-day Expo SDK updates may need narrow, temporary allowlisting during lockfile refresh.
+- [GainMode widget reference set](gainmode-widget-reference-set.md) — use the approved nine blue-mascot designs; activity metrics must come from live app data.

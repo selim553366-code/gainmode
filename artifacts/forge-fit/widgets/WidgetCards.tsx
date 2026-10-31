@@ -6,12 +6,16 @@ import type { ColorProp } from 'react-native-android-widget';
 import type { GainModeWidgetName, WidgetModel } from './widgetModels';
 import { widgetCopy } from './widgetCopy';
 
-const mascot = require('../assets/images/coach-thumbs-up-no-bg.png');
 const referenceCards = {
   breathe: require('../assets/images/widgets/breathe.png'),
   startWorkout: require('../assets/images/widgets/start-workout.png'),
   stronger: require('../assets/images/widgets/stronger.png'),
   goodNight: require('../assets/images/widgets/good-night.png'),
+};
+const referenceMascots = {
+  progress: require('../assets/images/widgets/mascots/progress.png'),
+  streak: require('../assets/images/widgets/mascots/streak.png'),
+  goal: require('../assets/images/widgets/mascots/goal.png'),
 };
 const blue = '#267BEB';
 const ink = '#102C59';
@@ -43,20 +47,11 @@ function Base({ children, route, dark = false, radius = 24 }: { children: React.
   );
 }
 
-function Mascot({ size = 68 }: { size?: number }) {
-  return <ImageWidget image={mascot} imageWidth={size} imageHeight={size} resizeMode="contain" style={{ width: size, height: size }} />;
+function ReferenceMascot({ image, width, height }: { image: number; width: number; height: number }) {
+  return <ImageWidget image={image} imageWidth={width} imageHeight={height} resizeMode="contain" style={{ width, height }} />;
 }
 
-function ValueRow({ title, value, dark = false, size = 22 }: { title: string; value: string; dark?: boolean; size?: number }) {
-  return (
-    <FlexWidget style={{ flexDirection: 'column' }}>
-      <Label text={title} size={12} color={dark ? '#DCEAFF' : muted} bold />
-      <Label text={value} size={size} color={dark ? '#FFFFFF' : ink} bold maxLines={2} />
-    </FlexWidget>
-  );
-}
-
-function ImageCard({ image, width, height, route }: { image: number; width: number; height: number; route: string }) {
+function ImageCard({ image, width, height, route, accessibilityLabel }: { image: number; width: number; height: number; route: string; accessibilityLabel: string }) {
   return <ImageWidget
     image={image}
     imageWidth={width}
@@ -64,7 +59,7 @@ function ImageCard({ image, width, height, route }: { image: number; width: numb
     resizeMode="contain"
     clickAction="OPEN_URI"
     clickActionData={{ uri: `forge-fit://${route}` }}
-    accessibilityLabel="Open GainMode"
+    accessibilityLabel={accessibilityLabel}
     style={{ width: 'match_parent', height: 'match_parent' }}
   />;
 }
@@ -97,6 +92,7 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
     case 'TodayProgress':
       return <Base route="progress-charts" radius={28}>
         <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <ReferenceMascot image={referenceMascots.progress} width={92} height={105} />
           <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between' }}>
             <Label text={t.progress} size={13} color={muted} bold />
             <Label text={`${Math.round(model.workoutProgress * 100)}%`} size={38} bold />
@@ -106,22 +102,21 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
               <Label text={`${model.activeMinutes} ${t.minutes}`} size={11} bold />
             </FlexWidget>
           </FlexWidget>
-          <Mascot size={86} />
         </FlexWidget>
       </Base>;
     case 'Breathe':
-      return <ImageCard image={referenceCards.breathe} width={315} height={361} route="breathe" />;
+      return <ImageCard image={referenceCards.breathe} width={315} height={361} route="breathe" accessibilityLabel={t.open} />;
     case 'Streak':
       return <Base route="streak" dark radius={28}>
         <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
           <Label text="🔥" size={25} />
           <Label text={String(model.currentStreak)} size={42} color="#FFFFFF" bold />
-          <Label text={`${model.currentStreak} ${t.days}`} size={14} color="#FFFFFF" bold />
-          <Mascot size={82} />
+          <Label text={t.streak} size={14} color="#FFFFFF" bold />
+          <ReferenceMascot image={referenceMascots.streak} width={108} height={58} />
         </FlexWidget>
       </Base>;
     case 'StartWorkout':
-      return <ImageCard image={referenceCards.startWorkout} width={420} height={168} route="plan" />;
+      return <ImageCard image={referenceCards.startWorkout} width={420} height={168} route="plan" accessibilityLabel={t.open} />;
     case 'WeeklyConsistency':
       return <Base route="streak" radius={28}>
         <Label text={t.week} size={13} color={muted} bold />
@@ -129,7 +124,7 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
         <Label text={`${model.currentStreak} ${t.days}`} size={13} bold />
       </Base>;
     case 'Motivation':
-      return <ImageCard image={referenceCards.stronger} width={497} height={184} route="coach" />;
+      return <ImageCard image={referenceCards.stronger} width={497} height={184} route="coach" accessibilityLabel={t.open} />;
     case 'NextGoal':
       return <Base route="badge-wall" dark radius={28}>
         <Label text={t.nextGoal} size={13} color="#DCEAFF" bold />
@@ -138,7 +133,7 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
             <Label text={model.nextBadgeTitle || t.nextGoal} size={15} color="#FFFFFF" bold maxLines={2} />
             <Label text={`${Math.round(model.nextBadgeProgress * 100)}%`} size={30} color="#FFFFFF" bold />
           </FlexWidget>
-          <Mascot size={86} />
+          <ReferenceMascot image={referenceMascots.goal} width={105} height={90} />
         </FlexWidget>
         <ProgressTrack percent={model.nextBadgeProgress * 100} dark />
       </Base>;
@@ -152,6 +147,6 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
         <Label text={`${model.currentWeekMinutes} ${t.minutes}`} size={10} color={muted} />
       </Base>;
     case 'GoodNight':
-      return <ImageCard image={referenceCards.goodNight} width={445} height={280} route="breathe" />;
+      return <ImageCard image={referenceCards.goodNight} width={445} height={280} route="breathe" accessibilityLabel={t.open} />;
   }
 }

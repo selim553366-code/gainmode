@@ -644,3 +644,143 @@ mtime_ms = 1793484901315
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/c1962e5d-051a-4a04-8ad7-a8267f3511c1/6dee0b5d-1753-4112-97fe-ab91d2cde17b"
 storage_version_token = "1793484946941555"
 content_type = "image/png"
+
+[[outputs]]
+id = "ddh7II3u3DboYLa_qUN8N"
+uri = "file://generated-artifacts/gainmode-widgets/final/gainmode-widget-set.png"
+type = "image"
+title = "GainMode widget seti"
+description = "Onaylanan dokuz widget tasarımının toplu görünümü. Görseldeki sayılar örnektir; uygulamada canlı veriler gösterilir."
+logical_id = "291cb504-341d-4a5c-a571-6c0fb8a9425e"
+content_hash = "sha256:f07cac83e3c4d99b6a96a72e4606d2f95906820dfb40fa04d3b1d8098da00d0d"
+size = 818086
+mtime_ms = 1793485639359
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/291cb504-341d-4a5c-a571-6c0fb8a9425e/7e02df73-04a1-45c7-a1d9-50885026db3f"
+storage_version_token = "1793485765181512"
+content_type = "image/png"
+
+[[outputs]]
+id = "MyPVv4X6HJyMYydKxfp3k"
+uri = "file://generated-artifacts/gainmode-widgets/final/01-todays-progress.png"
+type = "image"
+title = "Bugünkü ilerleme widget'ı"
+description = "İlerleme yüzdesi, kalori ve dakika uygulamadaki gerçek verilerden gelir."
+logical_id = "71482e8a-7af7-46f7-9ccf-459667fbfaad"
+content_hash = "sha256:b5ea73c03b5503df4d798d81203fba4474179ec1f881a433e0cdb01b39de56aa"
+size = 338005
+mtime_ms = 1793485634727
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/71482e8a-7af7-46f7-9ccf-459667fbfaad/7d762706-6a39-434e-83af-c78c71041d56"
+storage_version_token = "1793485766559257"
+content_type = "image/png"
+
+[[outputs]]
+id = "01urmk80RoVrFDMkaJQvQ"
+uri = "file://generated-artifacts/gainmode-widgets/final/02-breathe.png"
+type = "image"
+title = "Nefes widget'ı"
+description = "Onaylanan nefes tasarımı."
+logical_id = "67f24976-aa05-45bf-b19f-bd362b059112"
+content_hash = "sha256:4b9b1f4bf5f76ac8fc34484f7ea86658df50fc8e252eb7d563997d9dc93b7dfa"
+size = 142835
+mtime_ms = 1793485634743
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/67f24976-aa05-45bf-b19f-bd362b059112/19daa3ee-d68c-496c-9ec0-c7d60df0cbe5"
+storage_version_token = "1793485767937647"
+content_type = "image/png"
+
+[[outputs]]
+id = "zWbOr9GjVnXcqaBCdegSl"
+uri = "file://generated-artifacts/gainmode-widgets/final/03-day-streak.png"
+type = "image"
+title = "Günlük seri widget'ı"
+description = "Seri sayısı uygulamadaki gerçek güncel değerden gelir."
+logical_id = "4b0a29a0-485e-47aa-8242-e0271d06c1ea"
+content_hash = "sha256:044f785fe3c7ec91605712b564fb8f065fe332d30ffa7d338216f69457d95987"
+size = 137505
+mtime_ms = 1793485634755
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/4b0a29a0-485e-47aa-8242-e0271d06c1ea/9a4b2540-0f7a-4170-b85b-c3c906f7186d"
+storage_version_token = "1793485769383124"
+content_type = "image/png"
+
+[[outputs]]
+id = "wUUK6DbWcdl8HrZL9kYyy"
+uri = "file://generated-artifacts/gainmode-widgets/final/04-start-workout.png"
+type = "image"
+title = "Antrenmana başla widget'ı"
+description = "Onaylanan antrenmana başlama tasarımı."
+logical_id = "87a56fc8-5460-4344-a00d-a692963fe88b"
+content_hash = "sha256:99f55fbf0b081d70c40119698a2ea433e5c1d6b667d1f2c9b405873c3cddeeb3"
+size = 84655
+mtime_ms = 1793485634767
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/87a56fc8-5460-4344-a00d-a692963fe88b/22720f5f-0f03-4a31-8855-029ed52e3cb1"
+storage_version_token = "1793485770746422"
+content_type = "image/png"
+
+[[outputs]]
+id = "k2grm3hyI3ckQQLu_L1CU"
+uri = "file://generated-artifacts/gainmode-widgets/final/05-week-tracker.png"
+type = "image"
+title = "Haftalık takip widget'ı"
+description = "Gün işaretleri uygulamadaki gerçek haftalık aktiviteye göre değişir."
+logical_id = "328378f4-1199-45d0-8820-3ebb8dc74826"
+content_hash = "sha256:6943f03061b68769079dea8ba71c77472b053b64c6365ba6c17ca93acfc68d03"
+size = 78953
+mtime_ms = 1793485634779
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/328378f4-1199-45d0-8820-3ebb8dc74826/776c1622-ecf0-4601-a489-7fa1e91058b1"
+storage_version_token = "1793485772203282"
+content_type = "image/png"
+
+[[outputs]]
+id = "ahpvx2InXcwPFaIe2XbUW"
+uri = "file://generated-artifacts/gainmode-widgets/final/06-stronger.png"
+type = "image"
+title = "Motivasyon widget'ı"
+description = "Onaylanan motivasyon tasarımı."
+logical_id = "11a98f31-5a91-43dd-ad8d-cae0025751d2"
+content_hash = "sha256:793514c7acc253860210f36f6ce62c1b357c746ac40779bd73834ee31d69524f"
+size = 126684
+mtime_ms = 1793485634791
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/11a98f31-5a91-43dd-ad8d-cae0025751d2/03f2cec1-3f81-4897-b9af-49b34099e007"
+storage_version_token = "1793485773560736"
+content_type = "image/png"
+
+[[outputs]]
+id = "glVOtIW7NWhasyDKuF1us"
+uri = "file://generated-artifacts/gainmode-widgets/final/07-next-goal.png"
+type = "image"
+title = "Sıradaki hedef widget'ı"
+description = "Hedef adı ve ilerleme uygulamadaki gerçek rozet verilerinden gelir."
+logical_id = "61cd4165-2f78-442a-b11d-c84cc906581f"
+content_hash = "sha256:5ff5d54f920aaa7c1d4c9dd1e8899dff17ff75d67b0a35de760d97f842c247db"
+size = 252733
+mtime_ms = 1793485634807
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/61cd4165-2f78-442a-b11d-c84cc906581f/b732949b-05e7-4f76-8ce0-2c9aa31d7bf5"
+storage_version_token = "1793485774900395"
+content_type = "image/png"
+
+[[outputs]]
+id = "CsRLaoDh_t_YLoYqI4lPb"
+uri = "file://generated-artifacts/gainmode-widgets/final/08-performance.png"
+type = "image"
+title = "Performans widget'ı"
+description = "Yüzde, süre ve grafik uygulamadaki gerçek haftalık performanstan gelir."
+logical_id = "5894221c-a6e9-42d3-993c-0b2a0879bda8"
+content_hash = "sha256:633c30257537d16c68fcf4d16c62a42122402c7405ce37a8863d21e703630593"
+size = 79340
+mtime_ms = 1793485634819
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/5894221c-a6e9-42d3-993c-0b2a0879bda8/849aff8f-399b-4426-b4f8-d1a68f4e6f50"
+storage_version_token = "1793485776225082"
+content_type = "image/png"
+
+[[outputs]]
+id = "VrHZGSFT3rgNYFP95PYu3"
+uri = "file://generated-artifacts/gainmode-widgets/final/09-good-night.png"
+type = "image"
+title = "İyi geceler widget'ı"
+description = "Onaylanan gece dinlenme tasarımı."
+logical_id = "1cd5bf51-9a82-4969-8db2-2226bb9f2a17"
+content_hash = "sha256:99cd278c90ddc95ec2aa280c5726bbdac1930301ab0033bc7a3c86d50baf1561"
+size = 159813
+mtime_ms = 1793485634827
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/1cd5bf51-9a82-4969-8db2-2226bb9f2a17/e638f637-967f-4cfa-b982-e40b20ad4043"
+storage_version_token = "1793485777616536"
+content_type = "image/png"
