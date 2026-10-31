@@ -168,9 +168,6 @@ export default function TodayScreen() {
               </Text>
               <Text style={[styles.homeGreetingSubtitle, { color: heroMuted }]}>{t('ready')}</Text>
             </View>
-            <View style={[styles.todayMark, { backgroundColor: `${colors.heroAccent}35` }]}>
-              <Ionicons name="sunny-outline" size={18} color={heroInk} />
-            </View>
           </View>
 
           <View style={styles.heroTop}>
@@ -185,16 +182,12 @@ export default function TodayScreen() {
           </View>
 
           <View style={[styles.heroDivider, { backgroundColor: `${heroInk}20` }]} />
-          <View style={styles.heroBottom}>
+          <View>
             <View>
               <Text style={[styles.heroSmallLabel, { color: heroMuted }]}>{t('remaining')}</Text>
               <Text style={[styles.heroSmallValue, { color: heroInk }]}>
                 {calorieGoal ? `${Math.max(calorieGoal - calories, 0)} ${t('caloriesShort')}` : '—'}
               </Text>
-            </View>
-            <View style={styles.heroStatus}>
-              <Ionicons name="information-circle-outline" size={15} color={heroInk} />
-              <Text style={[styles.heroStatusText, { color: heroInk }]}>{t('noData')}</Text>
             </View>
           </View>
 
@@ -386,13 +379,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 3,
   },
-  todayMark: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   progressFrame: { marginTop: 1, marginBottom: 18 },
   progressTrack: { height: 5, borderRadius: 99, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 99, opacity: 0.72 },
@@ -420,11 +406,8 @@ const styles = StyleSheet.create({
   },
   ringPercent: { fontFamily: 'Inter_700Bold', fontSize: 16, letterSpacing: -0.4 },
   heroDivider: { height: 1, marginVertical: 18 },
-  heroBottom: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   heroSmallLabel: { fontFamily: 'Inter_400Regular', fontSize: 11 },
   heroSmallValue: { fontFamily: 'Inter_700Bold', fontSize: 16, marginTop: 3 },
-  heroStatus: { flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 },
-  heroStatusText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 11, textAlign: 'right' },
   heroPhotoAction: {
     marginTop: 18,
     minHeight: 54,

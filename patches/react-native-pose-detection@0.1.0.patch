@@ -79,6 +79,30 @@ index 64a4740..07e2296 100644
          // Props have not arrived yet. Without this a frame landing first would find no layout and
          // be dropped, and `snapshotFrame()` would answer empty for reasons nobody could see.
          applyFrameLayout()
+@@ -610,5 +610,5 @@ class PoseCameraView(
+                 } catch (error: Throwable) {
+-                    PoseLog.error(LogCategory.DETECTOR) { "landmarker init failed: ${error.message}" }
++                    PoseLog.error(LogCategory.DETECTOR) { "landmarker init failed:\n${error.stackTraceToString().take(3000)}" }
+                     mainHandler.post { failDetector(error, generation) }
+                 }
+             }
+@@ -723,8 +723,15 @@ class PoseCameraView(
+         // delegate that nothing is running on.
+         resolvedDelegate = null
++        val causes =
++            generateSequence(error) { it.cause }
++                .take(6)
++                .joinToString(" caused by ") { cause ->
++                    "${cause.javaClass.name}: ${cause.message ?: "(no message)"}"
++                }
++        val stack = error.stackTraceToString().lineSequence().drop(1).take(8).joinToString("\n")
+         emitError(
+             ErrorCode.DETECTOR_INIT_FAILED,
+-            error.message ?: "The pose landmarker could not be created.",
++            listOf(causes, stack).filter { it.isNotBlank() }.joinToString("\n").take(1400),
+         )
+         emitReadyOnce()
+     }
 @@ -927,1 +927,2 @@ class PoseCameraView(
          if (propSmoothing) smoothing.apply(landmarkBuffer, elapsedSeconds) else smoothing.reset()
 +        rotateLandmarksToDisplay(frameRotationDegrees)
