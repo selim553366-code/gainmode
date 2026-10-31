@@ -7,14 +7,23 @@ import type { GainModeWidgetName, WidgetModel } from './widgetModels';
 import { widgetCopy } from './widgetCopy';
 
 const mascot = require('../assets/images/coach-thumbs-up-no-bg.png');
-const blue = '#2563EB';
+const referenceCards = {
+  breathe: require('../assets/images/widgets/breathe.png'),
+  startWorkout: require('../assets/images/widgets/start-workout.png'),
+  stronger: require('../assets/images/widgets/stronger.png'),
+  goodNight: require('../assets/images/widgets/good-night.png'),
+};
+const blue = '#267BEB';
 const ink = '#102C59';
+const muted = '#54719A';
+const pale = '#EAF3FF';
+const darkBlue = '#173F91';
 
-function Label({ text, size = 12, color = ink as ColorProp, bold = false }: { text: string; size?: number; color?: ColorProp; bold?: boolean }) {
-  return <TextWidget text={text} style={{ fontSize: size, fontWeight: bold ? '700' : '500', color }} />;
+function Label({ text, size = 12, color = ink as ColorProp, bold = false, maxLines }: { text: string; size?: number; color?: ColorProp; bold?: boolean; maxLines?: number }) {
+  return <TextWidget text={text} maxLines={maxLines} truncate="END" style={{ fontSize: size, fontWeight: bold ? '700' : '500', color, adjustsFontSizeToFit: true }} />;
 }
 
-function Base({ children, route, dark = false }: { children: React.ReactNode; route: string; dark?: boolean }) {
+function Base({ children, route, dark = false, radius = 24 }: { children: React.ReactNode; route: string; dark?: boolean; radius?: number }) {
   return (
     <FlexWidget
       clickAction="OPEN_URI"
@@ -23,10 +32,10 @@ function Base({ children, route, dark = false }: { children: React.ReactNode; ro
         width: 'match_parent',
         height: 'match_parent',
         padding: 16,
-        borderRadius: 24,
+        borderRadius: radius,
         flexDirection: 'column',
         justifyContent: 'space-between',
-        backgroundColor: dark ? blue : '#EEF6FF',
+        backgroundColor: dark ? darkBlue : pale,
       }}
     >
       {children}
@@ -34,16 +43,51 @@ function Base({ children, route, dark = false }: { children: React.ReactNode; ro
   );
 }
 
-function MascotRow({ title, value, dark = false }: { title: string; value: string; dark?: boolean }) {
+function Mascot({ size = 68 }: { size?: number }) {
+  return <ImageWidget image={mascot} imageWidth={size} imageHeight={size} resizeMode="contain" style={{ width: size, height: size }} />;
+}
+
+function ValueRow({ title, value, dark = false, size = 22 }: { title: string; value: string; dark?: boolean; size?: number }) {
   return (
-    <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <FlexWidget style={{ flexDirection: 'column' }}>
-        <Label text={title} size={12} color={dark ? '#DCEAFF' : '#456284'} bold />
-        <Label text={value} size={22} color={dark ? '#FFFFFF' : ink} bold />
-      </FlexWidget>
-      <ImageWidget image={mascot} imageWidth={68} imageHeight={68} resizeMode="contain" style={{ width: 68, height: 68 }} />
+    <FlexWidget style={{ flexDirection: 'column' }}>
+      <Label text={title} size={12} color={dark ? '#DCEAFF' : muted} bold />
+      <Label text={value} size={size} color={dark ? '#FFFFFF' : ink} bold maxLines={2} />
     </FlexWidget>
   );
+}
+
+function ImageCard({ image, width, height, route }: { image: number; width: number; height: number; route: string }) {
+  return <ImageWidget
+    image={image}
+    imageWidth={width}
+    imageHeight={height}
+    resizeMode="contain"
+    clickAction="OPEN_URI"
+    clickActionData={{ uri: `forge-fit://${route}` }}
+    accessibilityLabel="Open GainMode"
+    style={{ width: 'match_parent', height: 'match_parent' }}
+  />;
+}
+
+function ProgressTrack({ percent, dark = false }: { percent: number; dark?: boolean }) {
+  const filled = Math.max(0, Math.min(100, percent));
+  return <FlexWidget style={{ width: 'match_parent', height: 8, borderRadius: 5, flexDirection: 'row', backgroundColor: dark ? '#FFFFFF45' : '#C9DDF7' }}>
+    {filled > 0 ? <FlexWidget style={{ flex: filled, height: 8, borderRadius: 5, backgroundColor: dark ? '#37A8FF' : blue }} /> : null}
+    {filled < 100 ? <FlexWidget style={{ flex: Math.max(0.01, 100 - filled), height: 8 }} /> : null}
+  </FlexWidget>;
+}
+
+function WeekTracker({ model }: { model: WidgetModel }) {
+  const days = model.streakWeek.map((day) => ({
+    ...day,
+    label: new Date(`${day.date}T12:00:00`).toLocaleDateString(model.language, { weekday: 'narrow' }),
+  }));
+  return <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
+    {days.map((day, index) => <FlexWidget key={`${day.date}-${index}`} style={{ flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Label text={day.label} size={10} color={muted} bold />
+      <Label text={day.isCompleted ? '●' : '○'} size={20} color={day.isCompleted ? blue : '#A6BCD8'} bold />
+    </FlexWidget>)}
+  </FlexWidget>;
 }
 
 export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: WidgetModel }) {
@@ -51,22 +95,63 @@ export function WidgetCard({ name, model }: { name: GainModeWidgetName; model: W
   const workoutName = model.nextWorkoutName || t.restDay;
   switch (name) {
     case 'TodayProgress':
-      return <Base route="progress-charts"><Label text={t.progress} bold /><MascotRow title={t.workout} value={model.todayWorkout ? `${model.completedExercises}/${model.exerciseCount}` : t.restDay} /><FlexWidget style={{ width: 'match_parent', height: 7, flexDirection: 'row', backgroundColor: '#D6E4F7', borderRadius: 5 }}>{model.todayWorkout && <FlexWidget style={{ width: Math.max(0, Math.round(model.workoutProgress * 132)), height: 7, borderRadius: 5, backgroundColor: blue }} />}</FlexWidget><Label text={`${model.activeCalories} ${t.calories} · ${model.activeMinutes} ${t.minutes}`} /><Label text={t.open} size={9} color="#64748B" /></Base>;
+      return <Base route="progress-charts" radius={28}>
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Label text={t.progress} size={13} color={muted} bold />
+            <Label text={`${Math.round(model.workoutProgress * 100)}%`} size={38} bold />
+            <ProgressTrack percent={model.workoutProgress * 100} />
+            <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Label text={`${model.activeCalories} ${t.calories}`} size={11} bold />
+              <Label text={`${model.activeMinutes} ${t.minutes}`} size={11} bold />
+            </FlexWidget>
+          </FlexWidget>
+          <Mascot size={86} />
+        </FlexWidget>
+      </Base>;
     case 'Breathe':
-      return <Base route="breathe"><MascotRow title={t.breathe} value="4 · 4 · 6" /><Label text={t.breatheHint} /><Label text={t.open} size={9} color="#64748B" /></Base>;
+      return <ImageCard image={referenceCards.breathe} width={315} height={361} route="breathe" />;
     case 'Streak':
-      return <Base route="streak" dark><MascotRow title={t.streak} value={`${model.currentStreak} ${t.days}`} dark /><Label text={t.open} size={9} color="#DBEAFE" /></Base>;
+      return <Base route="streak" dark radius={28}>
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Label text="🔥" size={25} />
+          <Label text={String(model.currentStreak)} size={42} color="#FFFFFF" bold />
+          <Label text={`${model.currentStreak} ${t.days}`} size={14} color="#FFFFFF" bold />
+          <Mascot size={82} />
+        </FlexWidget>
+      </Base>;
     case 'StartWorkout':
-      return <Base route="plan"><Label text={t.today} size={10} color="#456284" bold /><MascotRow title={t.workout} value={workoutName} /><Label text={model.nextWorkout ? t.start : t.restDay} size={11} color={blue} bold /></Base>;
+      return <ImageCard image={referenceCards.startWorkout} width={420} height={168} route="plan" />;
     case 'WeeklyConsistency':
-      return <Base route="streak"><Label text={t.week} bold /><FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>{model.streakWeek.map((day, index) => <Label key={`${day.date}-${index}`} text={day.isCompleted ? '●' : '○'} size={18} color={day.isCompleted ? blue : '#9AAEC9'} bold />)}</FlexWidget><Label text={`${model.currentStreak} ${t.days}`} size={14} bold /></Base>;
+      return <Base route="streak" radius={28}>
+        <Label text={t.week} size={13} color={muted} bold />
+        <WeekTracker model={model} />
+        <Label text={`${model.currentStreak} ${t.days}`} size={13} bold />
+      </Base>;
     case 'Motivation':
-      return <Base route="coach" dark><Label text={t.quote} size={10} color="#DBEAFE" bold /><TextWidget text={model.quote} maxLines={3} truncate="END" style={{ fontSize: 17, fontWeight: '700', color: '#FFFFFF' }} /><Label text={t.open} size={9} color="#DBEAFE" /></Base>;
+      return <ImageCard image={referenceCards.stronger} width={497} height={184} route="coach" />;
     case 'NextGoal':
-      return <Base route="badge-wall"><Label text={t.nextGoal} bold /><MascotRow title={model.nextBadgeTitle || t.nextGoal} value={`${Math.round(model.nextBadgeProgress * 100)}%`} /><Label text={`${model.currentWeekMinutes} ${t.minutes}`} size={11} /></Base>;
+      return <Base route="badge-wall" dark radius={28}>
+        <Label text={t.nextGoal} size={13} color="#DCEAFF" bold />
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
+            <Label text={model.nextBadgeTitle || t.nextGoal} size={15} color="#FFFFFF" bold maxLines={2} />
+            <Label text={`${Math.round(model.nextBadgeProgress * 100)}%`} size={30} color="#FFFFFF" bold />
+          </FlexWidget>
+          <Mascot size={86} />
+        </FlexWidget>
+        <ProgressTrack percent={model.nextBadgeProgress * 100} dark />
+      </Base>;
     case 'Performance':
-      return <Base route="progress-charts"><Label text={t.performance} bold /><FlexWidget style={{ width: 'match_parent', height: 54, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around' }}>{model.performanceBars.map((minutes, index) => <FlexWidget key={`${index}-${minutes}`} style={{ width: 16, height: Math.min(48, Math.max(6, minutes / 2)), borderRadius: 6, backgroundColor: minutes > 0 ? blue : '#C7D7EF' }} />)}</FlexWidget><Label text={`${model.currentWeekMinutes} ${t.minutes}${model.performanceChange === null ? '' : ` · ${model.performanceChange > 0 ? '+' : ''}${model.performanceChange}%`}`} size={12} bold /></Base>;
+      return <Base route="progress-charts" radius={28}>
+        <Label text={model.performanceChange === null ? '—' : `${model.performanceChange > 0 ? '+' : ''}${model.performanceChange}%`} size={30} bold />
+        <Label text={t.performance} size={12} color={muted} bold />
+        <FlexWidget style={{ width: 'match_parent', height: 54, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around' }}>
+          {model.performanceBars.map((minutes, index) => <FlexWidget key={`${index}-${minutes}`} style={{ flex: 1, height: Math.min(48, Math.max(6, minutes / 2)), borderRadius: 6, backgroundColor: minutes > 0 ? blue : '#C7D7EF' }} />)}
+        </FlexWidget>
+        <Label text={`${model.currentWeekMinutes} ${t.minutes}`} size={10} color={muted} />
+      </Base>;
     case 'GoodNight':
-      return <Base route="breathe" dark={model.isNight}><MascotRow title={model.isNight ? t.goodNight : t.recovery} value={model.isNight ? t.recovery : t.goodNight} dark={model.isNight} /><Label text={`${model.localTime} · ${t.open}`} size={9} color={model.isNight ? '#DBEAFE' : '#64748B'} /></Base>;
+      return <ImageCard image={referenceCards.goodNight} width={445} height={280} route="breathe" />;
   }
 }
