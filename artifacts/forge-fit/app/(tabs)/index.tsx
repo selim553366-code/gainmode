@@ -13,7 +13,7 @@ import { getWorkoutForDate } from '@/lib/workoutPlan';
 import { badges, badgeText, badgeUi } from '@/lib/badges';
 import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, Card, Header, Metric, Screen, SectionTitle, triggerHaptic } from '@/components/FitUI';
-import { TodayWeightBar } from '@/components/TodayWeightBar';
+import { TodaySessionCard, WeightLogCard } from '@/components/HomeToday';
 
 function CalorieProgressFill({ progress, color }: { progress: number; color: string }) {
   const level = React.useRef(new Animated.Value(0)).current;
@@ -81,6 +81,8 @@ export default function TodayScreen() {
     fatGoal,
     workouts,
     addWeight,
+    weightLogs,
+    weight,
     profile,
     streakDates,
     unlockedBadgeIds,
@@ -255,70 +257,19 @@ export default function TodayScreen() {
         </View>
 
         <SectionTitle title={t('todayWorkout')} action={t('viewAll')} onAction={() => router.push('/(tabs)/plan')} />
-        <Card
-          onPress={() =>
-            todayWorkout
-              ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
-              : router.push('/(tabs)/plan')
-          }
-          style={[
-            styles.workoutCard,
-            {
-              backgroundColor: `${todayWorkout ? colors.orange : colors.accent}0C`,
-              borderColor: `${todayWorkout ? colors.orange : colors.accent}35`,
-              shadowColor: todayWorkout ? colors.orange : colors.accent,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.workoutIcon,
-              {
-                backgroundColor: `${todayWorkout ? colors.orange : colors.accent}18`,
-                borderColor: `${todayWorkout ? colors.orange : colors.accent}30`,
-              },
-            ]}
-          >
-            <Ionicons
-              name={todayWorkout ? 'barbell-outline' : 'moon-outline'}
-              size={24}
-              color={todayWorkout ? colors.orange : colors.blue}
-            />
-          </View>
-          <View style={styles.workoutCopy}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]} numberOfLines={1}>
-              {todayWorkout ? (translate(language, todayWorkout.name as Parameters<typeof translate>[1]) || todayWorkout.name) : t('restDayTitle')}
-            </Text>
-            <Text style={[styles.cardCaption, { color: colors.mutedForeground }]} numberOfLines={2}>
-              {todayWorkout
-                ? `${todayWorkout.duration} min  •  ${todayWorkout.exercises.length} ${t('exercises')}`
-                : t('restDaySubtitle')}
-            </Text>
-          </View>
-          <View
-            testID="open-today-workout"
-            style={[
-              styles.workoutButton,
-              {
-                backgroundColor: todayWorkout ? colors.orange : colors.blue,
-                borderColor: todayWorkout ? colors.orange : colors.blue,
-              },
-            ]}
-          >
-            <Ionicons
-              name="arrow-forward"
-              size={18}
-              color={todayWorkout ? colors.primaryForeground : colors.accentForeground}
-            />
-          </View>
-        </Card>
-        <TodayWeightBar
+        <TodaySessionCard
+          workout={todayWorkout}
           language={language}
-          tracksWeight={Boolean(profile && profile.goal !== 'muscle')}
-          onSave={addWeight}
-          testID="home-add-today-weight"
-          variant="home"
+          onOpen={() => (todayWorkout
+            ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
+            : router.push('/(tabs)/plan'))}
         />
+        {profile && profile.goal !== 'muscle' ? <WeightLogCard
+          language={language}
+          logs={weightLogs}
+          fallbackWeight={weight ?? profile.weight ?? null}
+          onSave={addWeight}
+        /> : null}
       </View>
 
     </Screen>
