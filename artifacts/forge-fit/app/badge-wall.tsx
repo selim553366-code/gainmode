@@ -121,7 +121,7 @@ function WallMedal({ badge, index, earnedAt, onPress }: { badge: BadgeDefinition
   const ribbon = badge.color;
   const date = formatBadgeDate(earnedAt, language);
   return <Pressable testID={`wall-${badge.id}`} accessibilityRole="button" accessibilityLabel={badgeText(badge.title, language)} scaleTo={1} onPress={nudge} style={styles.cell}>
-    <Animated.View style={[styles.hang, { transformOrigin: 'top' }, hangStyle]}>
+    <Animated.View style={[styles.hang, hangStyle]}>
       <Svg width={MEDAL} height={46} viewBox={`0 0 ${MEDAL} 46`} style={styles.ribbon}>
         <Path d={`M ${MEDAL / 2 - 3} 2 L ${MEDAL / 2 - 20} 44 L ${MEDAL / 2 - 8} 44 L ${MEDAL / 2 + 1} 4 Z`} fill={ribbon} />
         <Path d={`M ${MEDAL / 2 + 3} 2 L ${MEDAL / 2 + 20} 44 L ${MEDAL / 2 + 8} 44 L ${MEDAL / 2 - 1} 4 Z`} fill={shade(ribbon, -0.3)} />
