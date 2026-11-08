@@ -9,6 +9,12 @@ Forge Fit keeps onboarding profile, generated targets, workout plan, meal log, u
 
 **How to apply:** Keep new AI features behind the existing premium/usage checks and include the current profile plus app records in coach context.
 
+Keep GainMode's AI calls on Replit-managed OpenAI rather than moving them to OpenRouter.
+
+**Why:** The user reviewed the pricing comparison and confirmed Replit is preferred here.
+
+**How to apply:** Do not migrate providers unless the user revisits this choice.
+
 Every coach request must include a compact baseline user summary, whether a workout plan exists, its schedule-level overview, and the recent conversation; detailed nutrition, workout, and progress records remain intent-gated.
 
 **Why:** Greetings and vague follow-ups otherwise make FitBud appear to forget the user or invent a replacement program because only the current message is visible.
