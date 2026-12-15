@@ -1,5 +1,4 @@
 import React from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { offerQueuedWidget } from '@/components/WidgetOffer';
 import { Animated, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
@@ -50,68 +49,6 @@ const muscleLabels: Record<MuscleGroup, TranslationKey> = {
   calves: 'muscleCalves',
   other: 'muscleOther',
 };
-
-type ExerciseIconName = React.ComponentProps<typeof Ionicons>['name'];
-
-/** Movement patterns first, so two exercises for the same muscle still get different icons. */
-const MOVEMENT_ICONS: [RegExp, ExerciseIconName][] = [
-  [/burpee|jump|jack|skater|sprint|cardio/, 'ex-pulse'],
-  [/mountain/, 'body-outline'],
-  [/plank|dead.?bug|bird.?dog|hollow|side.?bridge/, 'ex-stretch'],
-  [/crunch|sit.?up|twist|leg.?raise|v.?up/, 'body-outline'],
-  [/curl/, 'ex-biceps'],
-  [/dip|extension|kickback|skull|triceps/, 'ex-zap'],
-  [/overhead|shoulder.?press|military|arnold|pike/, 'ex-press'],
-  [/lateral|front.?raise|rear.?delt|face.?pull/, 'flash-outline'],
-  [/push.?up|bench|chest|fly|floor.?press/, 'ex-dumbbell'],
-  [/pull.?up|chin.?up|pulldown|lat.?pull/, 'ex-pull'],
-  [/row|superman/, 'barbell-outline'],
-  [/deadlift|rdl|good.?morning|hamstring/, 'ex-weight'],
-  [/lunge|step.?up|split/, 'ex-footprints'],
-  [/calf/, 'ex-vertical'],
-  [/bridge|thrust|glute|kickback|clam|abduct/, 'ex-standing'],
-  [/wall.?sit|hold/, 'time-outline'],
-  [/leg.?press/, 'ex-press'],
-  [/squat/, 'ex-up'],
-];
-
-const MUSCLE_ICONS: Record<MuscleGroup, ExerciseIconName> = {
-  chest: 'ex-dumbbell',
-  back: 'barbell-outline',
-  shoulders: 'ex-press',
-  biceps: 'ex-biceps',
-  triceps: 'ex-zap',
-  core: 'ex-stretch',
-  quadriceps: 'ex-up',
-  hamstrings: 'ex-weight',
-  glutes: 'ex-standing',
-  calves: 'ex-vertical',
-  other: 'activity',
-};
-
-function exerciseIconFor(name: string, muscleGroup?: MuscleGroup): ExerciseIconName {
-  const movement = name.toLowerCase();
-  const match = MOVEMENT_ICONS.find(([pattern]) => pattern.test(movement));
-  return match ? match[1] : MUSCLE_ICONS[muscleGroup ?? 'other'];
-}
-
-/** Tile colours handed out in order down the list, so neighbouring exercises never share one (no orange: it is the calorie colour). */
-const EXERCISE_TONES: [string, string][] = [
-  ['#14B8A6', '#0F766E'],
-  ['#8B5CF6', '#5B21B6'],
-  ['#F43F5E', '#9F1239'],
-  ['#06B6D4', '#0E7490'],
-  ['#22C55E', '#15803D'],
-  ['#6366F1', '#3730A3'],
-  ['#EC4899', '#9D174D'],
-  ['#3B82F6', '#1E3A8A'],
-];
-
-function ExerciseVisual({ index, icon }: { index: number; icon: ExerciseIconName }) {
-  return <LinearGradient colors={EXERCISE_TONES[index % EXERCISE_TONES.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exerciseVisual}>
-    <Ionicons name={icon} size={26} color="#FFFFFF" />
-  </LinearGradient>;
-}
 
 function ExerciseCompletionButton({ completed, colors, label, onPress }: {
   completed: boolean;
@@ -362,12 +299,8 @@ export default function WorkoutSessionScreen() {
             opacity: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [0, 1], extrapolate: 'clamp' }),
             transform: [{ translateY: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [18, 0], extrapolate: 'clamp' }) }],
           }}>
-           <Card style={styles.exerciseCard}>
+           <Card style={[styles.exerciseCard, exercise.completed ? { backgroundColor: colors.colorScheme === 'dark' ? '#123524' : '#D6F2E1' } : null]}>
               <View style={styles.exerciseCardTop}>
-                <ExerciseVisual
-                  index={index}
-                  icon={exerciseIconFor(exercise.name, exercise.muscleGroup ?? selectedMuscle)}
-                />
                 <View style={styles.exerciseInfo}>
                   <Text numberOfLines={2} style={[styles.exerciseName, { color: colors.foreground }, exercise.completed ? styles.completedText : null]}>{label(exercise.name)}</Text>
                   <Text numberOfLines={1} style={[styles.exerciseSub, { color: colors.mutedForeground }]}>{`${String(index + 1).padStart(2, '0')} · ${t(muscleLabels[exercise.muscleGroup ?? selectedMuscle])}`}</Text>
@@ -379,17 +312,17 @@ export default function WorkoutSessionScreen() {
                   onPress={() => completeExercise(exercise.id)}
                 />
               </View>
-              <View style={[styles.exerciseStats, { borderTopColor: colors.border }]}>
+              <View style={[styles.exerciseStats, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
                 <View style={styles.exerciseStat}>
                   <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exercise.sets}</Text>
                   <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('sets')}</Text>
                 </View>
-                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: colors.border }]}>
+                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
                   <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exercise.reps}</Text>
                   <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('repetitions')}</Text>
                 </View>
-                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: colors.border }]}>
-                  <Text style={[styles.exerciseStatValue, { color: colors.orange }]}>{exerciseCalories}</Text>
+                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
+                  <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exerciseCalories}</Text>
                   <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('caloriesShort')}</Text>
                 </View>
               </View>
@@ -397,14 +330,12 @@ export default function WorkoutSessionScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('exerciseFormShow')}
                 onPress={() => setGuideExercise(exercise.name)}
-                style={[styles.formGuideButton, { borderTopColor: colors.border }]}
+                style={[styles.formGuideButton, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}
               >
-                <View style={[styles.formGuideIcon, { backgroundColor: `${colors.accent}14` }]}><Ionicons name="eye-outline" size={16} color={colors.accent} /></View>
                 <Text style={[styles.formGuideButtonText, { color: colors.foreground }]}>{t('exerciseFormShow')}</Text>
                 <View style={[styles.rowChevron, { backgroundColor: colors.secondary }]}><Ionicons name="chevron-forward" size={15} color={colors.foreground} /></View>
               </Pressable> : null}
-                {profile?.equipment !== 'bodyweight' ? <View style={[styles.dumbbellWeightRow, { borderTopColor: colors.border }]}>
-                 <View style={[styles.formGuideIcon, { backgroundColor: `${colors.orange}18` }]}><Ionicons name="barbell-outline" size={16} color={colors.orange} /></View>
+                {profile?.equipment !== 'bodyweight' ? <View style={[styles.dumbbellWeightRow, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
                  <View style={styles.dumbbellWeightCopy}>
                    <Text style={[styles.dumbbellWeightTitle, { color: colors.foreground }]}>{t('exerciseDumbbellWeight')}</Text>
                    <Text style={[styles.dumbbellWeightHint, { color: colors.mutedForeground }]}>{t('exerciseDumbbellWeightHint')}</Text>
@@ -480,9 +411,8 @@ const styles = StyleSheet.create({
   legendDot: { width: 9, height: 9, borderRadius: 5 },
   legendText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
   exerciseHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
-  exerciseCard: { padding: 16, marginBottom: 12, borderRadius: 28 },
+  exerciseCard: { padding: 16, marginBottom: 12, borderRadius: 28, borderWidth: 0 },
   exerciseCardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  exerciseVisual: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   exerciseInfo: { flex: 1, minWidth: 0 },
   exerciseName: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, lineHeight: 22, letterSpacing: -0.6 },
   completedText: { opacity: 0.78 },
@@ -494,7 +424,6 @@ const styles = StyleSheet.create({
   exerciseStatLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11.5, marginTop: 2 },
   rowChevron: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   formGuideButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  formGuideIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   formGuideButtonText: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 14.5 },
   dumbbellWeightRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 12, minWidth: 0 },
   dumbbellWeightCopy: { flex: 1, minWidth: 0 },
@@ -503,8 +432,8 @@ const styles = StyleSheet.create({
   dumbbellWeightInputShell: { width: 92, minWidth: 92, height: 40, borderRadius: 13, borderWidth: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, flexShrink: 0 },
   dumbbellWeightInput: { flex: 1, minWidth: 34, paddingVertical: 0, paddingHorizontal: 0, fontFamily: 'Inter_800ExtraBold', fontSize: 14, textAlign: 'right' },
   dumbbellWeightUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, marginLeft: 3 },
-  dumbbellWeightIncrease: { fontFamily: 'Inter_700Bold', fontSize: 11.5, marginTop: 6, marginLeft: 46 },
-  weightChartToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 10, marginLeft: 46, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1, maxWidth: '100%' },
+  dumbbellWeightIncrease: { fontFamily: 'Inter_700Bold', fontSize: 11.5, marginTop: 6 },
+  weightChartToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1, maxWidth: '100%' },
   weightChartToggleText: { flexShrink: 1, fontFamily: 'Inter_700Bold', fontSize: 12 },
   checkButton: { width: 40, height: 40, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   completionIcon: { position: 'absolute', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' },
