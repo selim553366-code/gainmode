@@ -15,7 +15,8 @@ import { getWorkoutForDate } from '@/lib/workoutPlan';
 import { badges, badgeText, badgeUi } from '@/lib/badges';
 import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, GainModeWordmark, Screen, triggerHaptic } from '@/components/FitUI';
-import { CalorieArc, MacroCard, TodaySessionCard } from '@/components/HomeToday';
+import { TodaySessionCard } from '@/components/HomeToday';
+import { MACRO_RING_COLORS, PlateDial } from '@/components/PlateDial';
 import { GameTimerCard } from '@/components/GameTimerCard';
 import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
@@ -105,17 +106,23 @@ export default function TodayScreen() {
         <LinearGradient colors={[colors.accent, HERO_DEEP]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { shadowColor: HERO_DEEP }]}>
           <View style={styles.heroTop}>
             <View style={styles.heroLead}>
-              <Text style={styles.heroEyebrow}>{t('calories').toUpperCase()}</Text>
-              <AnimatedNumber value={calories} style={styles.heroNumber} />
-              <Text style={styles.heroMeta}>/ {calorieGoal?.toLocaleString() ?? '—'} {t('caloriesShort')}</Text>
+              <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
+              <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
+              <Text style={styles.heroMeta}>{calories.toLocaleString(language)} / {calorieGoal?.toLocaleString(language) ?? '—'} {t('caloriesShort')}</Text>
+              <View style={styles.heroBar}><View style={[styles.heroBarFill, { width: `${Math.min(calorieProgress, 1) * 100}%` }]} /></View>
             </View>
-            <CalorieArc progress={calorieProgress} color="#FFFFFF" track="rgba(255,255,255,0.22)" textColor="#FFFFFF" />
+            <PlateDial meals={todayMeals} calorieGoal={calorieGoal} macros={macros} goals={{ protein: proteinGoal, carbs: carbsGoal, fat: fatGoal }} />
           </View>
-          <View style={styles.heroBottom}>
-            <View>
-              <Text style={styles.heroSmallLabel}>{t('remaining')}</Text>
-              <Text style={styles.heroSmallValue}>{calorieGoal ? `${Math.max(calorieGoal - calories, 0)} ${t('caloriesShort')}` : '—'}</Text>
-            </View>
+          <View style={styles.macroLegend}>
+            {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
+              <View key={key} style={styles.macroItem}>
+                <View style={styles.macroItemHead}>
+                  <View style={[styles.macroDot, { backgroundColor: MACRO_RING_COLORS[key] }]} />
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.macroItemLabel}>{t(key)}</Text>
+                </View>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.macroItemValue}>{Math.round(value)}<Text style={styles.macroItemGoal}> / {goal ?? '—'} g</Text></Text>
+              </View>
+            ))}
           </View>
           <Pressable
             testID="analyze-meal-photo"
@@ -135,12 +142,6 @@ export default function TodayScreen() {
             </View>
           </Pressable>
         </LinearGradient>
-
-        <View style={styles.macroRow}>
-          <MacroCard label={t('protein')} value={macros.protein} goal={proteinGoal} color={colors.blue} />
-          <MacroCard label={t('carbs')} value={macros.carbs} goal={carbsGoal} color={colors.orange} />
-          <MacroCard label={t('fat')} value={macros.fat} goal={fatGoal} color={colors.plum} />
-        </View>
 
         <View style={styles.sectionRow}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t('todayWorkout')}</Text>
@@ -172,15 +173,21 @@ const styles = StyleSheet.create({
   medalCount: { position: 'absolute', bottom: 0, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 },
   medalCountText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11.5, letterSpacing: 0.2 },
   content: { paddingTop: 4 },
-  hero: { borderRadius: 34, padding: 22, marginBottom: 14, shadowOpacity: 0.28, shadowRadius: 26, shadowOffset: { width: 0, height: 16 }, elevation: 8 },
+  hero: { borderRadius: 34, padding: 22, marginBottom: 26, shadowOpacity: 0.28, shadowRadius: 26, shadowOffset: { width: 0, height: 16 }, elevation: 8 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroLead: { flex: 1, minWidth: 0 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
   heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 58, letterSpacing: -3, marginTop: 4, fontVariant: ['tabular-nums'] },
   heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 14, marginTop: -2 },
-  heroBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
-  heroSmallLabel: { color: 'rgba(255,255,255,0.7)', fontFamily: 'Inter_500Medium', fontSize: 12 },
-  heroSmallValue: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 20, letterSpacing: -0.6, marginTop: 2 },
+  heroBar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 12, marginRight: 14, overflow: 'hidden' },
+  heroBarFill: { height: '100%', borderRadius: 3, backgroundColor: '#FFFFFF' },
+  macroLegend: { flexDirection: 'row', gap: 8, marginTop: 18 },
+  macroItem: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 9, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.1)' },
+  macroItemHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  macroDot: { width: 7, height: 7, borderRadius: 4 },
+  macroItemLabel: { flexShrink: 1, color: 'rgba(255,255,255,0.75)', fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  macroItemValue: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 15, marginTop: 3, fontVariant: ['tabular-nums'] },
+  macroItemGoal: { color: 'rgba(255,255,255,0.6)', fontFamily: 'Inter_600SemiBold', fontSize: 11 },
   heroAction: { marginTop: 18, height: 62, borderRadius: 22, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 7 },
   finder: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   finderCorner: { position: 'absolute', width: 12, height: 12, borderColor: '#000' },
@@ -191,7 +198,6 @@ const styles = StyleSheet.create({
   shutter: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   shutterCore: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
-  macroRow: { flexDirection: 'row', gap: 10, marginBottom: 26 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
   sectionAction: { fontFamily: 'Inter_700Bold', fontSize: 13 },
