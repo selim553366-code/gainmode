@@ -101,9 +101,11 @@ export function TodaySessionCard({ workout, language, onOpen }: { workout: Worko
     style={[styles.session, { backgroundColor: colors.card, borderColor: colors.border }]}
   >
     <View style={styles.sessionRow}>
-      <View style={[styles.dateStamp, { borderRightColor: colors.border }]}>
-        <Text style={[styles.dateDay, { color: colors.mutedForeground }]}>{weekdayShort.toLocaleUpperCase(language)}</Text>
-        <Text style={[styles.dateNum, { color: colors.foreground }]}>{now.getDate()}</Text>
+      <View style={[styles.calendar, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={styles.calendarStrip}>
+          <Text style={styles.calendarDay}>{weekdayShort.toLocaleUpperCase(language)}</Text>
+        </View>
+        <Text style={[styles.calendarNum, { color: colors.foreground }]}>{now.getDate()}</Text>
       </View>
       <View style={styles.stripCopy}>
         <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>{title}</Text>
@@ -124,9 +126,10 @@ export function TodaySessionCard({ workout, language, onOpen }: { workout: Worko
 const styles = StyleSheet.create({
   session: { borderRadius: 22, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 14 },
   sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  dateStamp: { width: 46, alignItems: 'center', borderRightWidth: 1, paddingRight: 12 },
-  dateDay: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.8 },
-  dateNum: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, lineHeight: 26, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  calendar: { width: 46, height: 50, borderRadius: 11, borderWidth: 1, overflow: 'hidden', alignItems: 'center' },
+  calendarStrip: { alignSelf: 'stretch', height: 16, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center' },
+  calendarDay: { fontFamily: 'Inter_800ExtraBold', fontSize: 9, letterSpacing: 0.8, color: '#FFFFFF' },
+  calendarNum: { flex: 1, textAlignVertical: 'center', fontFamily: 'Inter_800ExtraBold', fontSize: 20, lineHeight: 32, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   sessionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 16.5, letterSpacing: -0.4 },
   sessionCaption: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 2 },
   sessionAction: { fontFamily: 'Inter_700Bold', fontSize: 14 },
