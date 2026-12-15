@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, Line, RadialGradient, Stop } from 'react-native-svg';
@@ -56,39 +56,119 @@ function weekDates(now = new Date()) {
   });
 }
 
-/**
- * The week as seven capsules. Each one fills from the bottom as its workout gets done, a finished day turns green,
- * a rest day stays an outline with a moon, and the chosen day turns solid ink.
- */
-function WeekCapsules({ activeDay, onSelect, workouts, language }: { activeDay: WeekDay; onSelect: (day: WeekDay) => void; workouts: ReturnType<typeof useFit>['workouts']; language: Language }) {
-  const colors = useColors();
+type WeekProps = { activeDay: WeekDay; onSelect: (day: WeekDay) => void; workouts: ReturnType<typeof useFit>['workouts']; language: Language; restLabel: string };
+
+function useWeekInfo({ activeDay, workouts, language, restLabel }: WeekProps) {
   const dates = weekDates();
   const today = getWeekdayKey() as WeekDay;
+  return weekDays.map((day, index) => {
+    const workout = workouts.find((item) => item.day === day);
+    return {
+      day,
+      date: dates[index],
+      workout,
+      ratio: workout ? getWorkoutCompletionRatio(workout) : 0,
+      done: Boolean(workout?.completed),
+      selected: day === activeDay,
+      isToday: day === today,
+      short: translate(language, dayLabels[day]),
+      name: workout ? (translate(language, workout.name as TranslationKey) || workout.name) : restLabel,
+    };
+  });
+}
+
+/** Variant 1: the chosen day widens into a card with its workout name; the other six stay slim capsules. */
+function WeekExpand(props: WeekProps) {
+  const colors = useColors();
+  const days = useWeekInfo(props);
   return <View style={styles.capsules}>
-    {weekDays.map((day, index) => {
-      const workout = workouts.find((item) => item.day === day);
-      const ratio = workout ? getWorkoutCompletionRatio(workout) : 0;
-      const done = Boolean(workout?.completed);
-      const selected = day === activeDay;
-      const ink = selected ? colors.background : colors.foreground;
-      const muted = selected ? `${colors.background}99` : colors.mutedForeground;
-      return <Pressable key={day} testID={`plan-day-${day}`} accessibilityRole="tab" accessibilityLabel={translate(language, dayLabels[day])} accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onSelect(day); }} scaleTo={0.92} style={styles.capsuleWrap}>
+    {days.map((d) => {
+      const ink = d.selected ? colors.background : colors.foreground;
+      const muted = d.selected ? `${colors.background}99` : colors.mutedForeground;
+      return <Pressable key={d.day} testID={`plan-day-${d.day}`} accessibilityRole="tab" accessibilityLabel={d.short} accessibilityState={{ selected: d.selected }} onPress={() => { triggerHaptic(); props.onSelect(d.day); }} scaleTo={0.94} style={[styles.capsuleWrap, { flex: d.selected ? 3.6 : 1 }]}>
         <View style={[
           styles.capsule,
-          selected
+          d.selected
             ? { backgroundColor: colors.foreground, borderColor: colors.foreground }
-            : workout ? { backgroundColor: colors.card, borderColor: colors.border } : { backgroundColor: 'transparent', borderColor: colors.border, borderStyle: 'dashed' },
+            : d.workout ? { backgroundColor: colors.card, borderColor: colors.border } : { backgroundColor: 'transparent', borderColor: colors.border, borderStyle: 'dashed' },
         ]}>
-          {workout && !selected ? <View style={[styles.capsuleFill, { height: `${Math.max(done ? 100 : ratio * 100, 0)}%`, backgroundColor: done ? `${colors.success}2E` : `${colors.accent}1F` }]} /> : null}
-          <Text style={[styles.capsuleDay, { color: muted }]}>{translate(language, dayLabels[day])}</Text>
-          <Text style={[styles.capsuleDate, { color: ink }]}>{dates[index]}</Text>
-          <View style={[styles.capsuleIcon, { backgroundColor: done ? colors.success : selected ? colors.accent : workout ? `${colors.accent}18` : 'transparent' }]}>
-            {done ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : workout ? <Dumbbell size={12} color={selected ? '#FFFFFF' : colors.accent} strokeWidth={2.3} /> : <Moon size={12} color={muted} strokeWidth={2.2} />}
+          {d.workout && !d.selected ? <View style={[styles.capsuleFill, { height: `${d.done ? 100 : d.ratio * 100}%`, backgroundColor: d.done ? `${colors.success}2E` : `${colors.accent}1F` }]} /> : null}
+          <Text style={[styles.capsuleDay, { color: muted }]}>{d.short}</Text>
+          <View style={styles.expandMid}>
+            <Text style={[styles.capsuleDate, { color: ink }]}>{d.date}</Text>
+            {d.selected ? <Text numberOfLines={2} style={[styles.expandName, { color: muted }]}>{d.name}</Text> : null}
+          </View>
+          <View style={[styles.capsuleIcon, d.selected ? null : styles.capsuleIconSmall, { backgroundColor: d.done ? colors.success : d.selected ? colors.accent : d.workout ? `${colors.accent}18` : 'transparent' }]}>
+            {d.done ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : d.workout ? <Dumbbell size={12} color={d.selected ? '#FFFFFF' : colors.accent} strokeWidth={2.3} /> : <Moon size={12} color={muted} strokeWidth={2.2} />}
           </View>
         </View>
-        <View style={[styles.todayDot, { backgroundColor: day === today ? colors.accent : 'transparent' }]} />
+        <View style={[styles.todayDot, { backgroundColor: d.isToday ? colors.accent : 'transparent' }]} />
       </Pressable>;
     })}
+  </View>;
+}
+
+/** Variant 2: big day cards in a swipeable row; the chosen one is scrolled to the middle. */
+function WeekCarousel(props: WeekProps) {
+  const colors = useColors();
+  const days = useWeekInfo(props);
+  const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [width, setWidth] = React.useState(0);
+  const CARD = 92;
+  const GAP = 8;
+  const activeIndex = weekDays.indexOf(props.activeDay);
+  React.useEffect(() => {
+    if (!width) return;
+    scroll.current?.scrollTo({ x: Math.max(0, activeIndex * (CARD + GAP) - (width - CARD) / 2 + 16), animated: true });
+  }, [activeIndex, width]);
+  return <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.carousel} contentContainerStyle={{ gap: GAP, paddingHorizontal: 16 }}>
+    {days.map((d) => {
+      const ink = d.selected ? colors.background : colors.foreground;
+      const muted = d.selected ? `${colors.background}99` : colors.mutedForeground;
+      return <Pressable key={d.day} testID={`plan-day-${d.day}`} accessibilityRole="tab" accessibilityLabel={d.short} accessibilityState={{ selected: d.selected }} onPress={() => { triggerHaptic(); props.onSelect(d.day); }} scaleTo={0.95} style={[
+        styles.carouselCard,
+        { width: CARD },
+        d.selected
+          ? { backgroundColor: colors.foreground, borderColor: colors.foreground }
+          : d.workout ? { backgroundColor: colors.card, borderColor: colors.border } : { backgroundColor: 'transparent', borderColor: colors.border, borderStyle: 'dashed' },
+      ]}>
+        <View style={styles.carouselTop}>
+          <Text style={[styles.capsuleDay, { color: muted }]}>{d.short}</Text>
+          {d.isToday ? <View style={[styles.todayDot, { marginTop: 0, backgroundColor: colors.accent }]} /> : null}
+        </View>
+        <Text style={[styles.carouselDate, { color: ink }]}>{d.date}</Text>
+        <Text numberOfLines={2} style={[styles.carouselName, { color: muted }]}>{d.name}</Text>
+        <View style={[styles.carouselBar, { backgroundColor: d.selected ? `${colors.background}22` : `${colors.foreground}12` }]}>
+          <View style={{ width: `${d.done ? 100 : d.ratio * 100}%`, height: '100%', backgroundColor: d.done ? colors.success : colors.accent }} />
+        </View>
+      </Pressable>;
+    })}
+  </ScrollView>;
+}
+
+/** Variant 3: a slim week bar on top, with one big card below for the chosen day. */
+function WeekSplit(props: WeekProps) {
+  const colors = useColors();
+  const days = useWeekInfo(props);
+  const sel = days.find((d) => d.selected) ?? days[0];
+  return <View style={styles.split}>
+    <View style={styles.splitBar}>
+      {days.map((d) => <Pressable key={d.day} testID={`plan-day-${d.day}`} accessibilityRole="tab" accessibilityLabel={d.short} accessibilityState={{ selected: d.selected }} onPress={() => { triggerHaptic(); props.onSelect(d.day); }} scaleTo={0.9} style={styles.splitCell}>
+        <Text style={[styles.splitLetter, { color: d.selected ? colors.foreground : colors.mutedForeground }]}>{d.short.slice(0, 1).toLocaleUpperCase(props.language)}</Text>
+        <View style={[styles.splitDot, d.selected ? { backgroundColor: colors.foreground } : null, !d.selected && d.done ? { backgroundColor: colors.success } : null, !d.selected && !d.done && d.workout ? { backgroundColor: `${colors.accent}26` } : null, !d.workout && !d.selected ? { borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' } : null]}>
+          <Text style={[styles.splitDate, { color: d.selected ? colors.background : d.done ? '#FFFFFF' : colors.foreground }]}>{d.date}</Text>
+        </View>
+      </Pressable>)}
+    </View>
+    <View style={[styles.splitCard, { backgroundColor: colors.foreground }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.splitCardDay, { color: `${colors.background}99` }]}>{sel.short.toLocaleUpperCase(props.language)} · {sel.date}</Text>
+        <Text numberOfLines={1} style={[styles.splitCardName, { color: colors.background }]}>{sel.name}</Text>
+      </View>
+      <View style={[styles.capsuleIcon, { width: 34, height: 34, borderRadius: 17, backgroundColor: sel.done ? colors.success : sel.workout ? colors.accent : `${colors.background}22` }]}>
+        {sel.done ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : sel.workout ? <Dumbbell size={16} color="#FFFFFF" strokeWidth={2.3} /> : <Moon size={16} color={colors.background} strokeWidth={2.2} />}
+      </View>
+    </View>
   </View>;
 }
 
@@ -123,6 +203,7 @@ export default function PlanScreen() {
   const params = useLocalSearchParams<{ day?: string }>();
   const requestedDay = typeof params.day === 'string' && weekDays.includes(params.day as WeekDay) ? params.day as WeekDay : null;
   const [activeDay, setActiveDay] = React.useState<WeekDay>(requestedDay ?? getWeekdayKey());
+  const [weekVariant, setWeekVariant] = React.useState<'A' | 'B' | 'C'>('A');
   const active = workouts.find((workout) => workout.day === activeDay);
   const label = (value: string) => translate(language, value as TranslationKey) || value;
   const completedCount = active?.exercises.filter((exercise) => Boolean(exercise.completed)).length ?? 0;
@@ -163,7 +244,10 @@ export default function PlanScreen() {
           <Text style={[styles.weekCount, { color: colors.foreground }]}>{completedWorkouts}/{workouts.length}</Text>
         </View>
       </View>
-      <WeekCapsules activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} />
+      <View style={styles.variantRow}>
+        {(['A', 'B', 'C'] as const).map((v) => <Pressable key={v} testID={`week-variant-${v}`} onPress={() => setWeekVariant(v)} scaleTo={0.92} style={[styles.variantChip, { borderColor: colors.border, backgroundColor: weekVariant === v ? colors.foreground : 'transparent' }]}><Text style={[styles.variantText, { color: weekVariant === v ? colors.background : colors.foreground }]}>{v}</Text></Pressable>)}
+      </View>
+      {weekVariant === 'A' ? <WeekExpand activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} restLabel={copy.rest} /> : weekVariant === 'B' ? <WeekCarousel activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} restLabel={copy.rest} /> : <WeekSplit activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} restLabel={copy.rest} />}
 
       {active ? <>
         {/* Session stage: the 3D kettlebell stands on its shadow beside the name of the day's workout. */}
@@ -263,6 +347,27 @@ const styles = StyleSheet.create({
   capsuleDay: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.4 },
   capsuleDate: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, letterSpacing: -0.6 },
   capsuleIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  capsuleIconSmall: { width: 22, height: 22, borderRadius: 11 },
+  expandMid: { alignItems: 'center', paddingHorizontal: 6 },
+  expandName: { fontFamily: 'Inter_700Bold', fontSize: 11, textAlign: 'center', marginTop: 2 },
+  carousel: { marginHorizontal: -16, marginBottom: 18, flexGrow: 0 },
+  carouselCard: { height: 128, borderRadius: 28, borderWidth: 1.2, padding: 12, justifyContent: 'space-between' },
+  carouselTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  carouselDate: { fontFamily: 'Inter_800ExtraBold', fontSize: 30, letterSpacing: -1.2 },
+  carouselName: { fontFamily: 'Inter_700Bold', fontSize: 11, lineHeight: 14 },
+  carouselBar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  split: { marginBottom: 18, gap: 10 },
+  splitBar: { flexDirection: 'row', gap: 4 },
+  splitCell: { flex: 1, alignItems: 'center', gap: 6 },
+  splitLetter: { fontFamily: 'Inter_700Bold', fontSize: 11 },
+  splitDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  splitDate: { fontFamily: 'Inter_800ExtraBold', fontSize: 14 },
+  splitCard: { borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  splitCardDay: { fontFamily: 'Inter_800ExtraBold', fontSize: 10.5, letterSpacing: 1.3 },
+  splitCardName: { fontFamily: 'Inter_800ExtraBold', fontSize: 24, letterSpacing: -0.9, marginTop: 4 },
+  variantRow: { flexDirection: 'row', gap: 6, marginBottom: 10 },
+  variantChip: { width: 34, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  variantText: { fontFamily: 'Inter_800ExtraBold', fontSize: 12 },
   todayDot: { width: 5, height: 5, borderRadius: 3, marginTop: 6 },
   stage: { borderRadius: 32, borderWidth: 1, padding: 20, marginBottom: 22 },
   stageTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
