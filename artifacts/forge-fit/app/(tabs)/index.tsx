@@ -1,13 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useFit } from '@/context/FitContext';
-import { translate } from '@/lib/i18n';
+import { translate, type Language } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { getMealsForRange } from '@/lib/nutritionDates';
 import { getCurrentStreak } from '@/lib/streak';
@@ -24,16 +22,19 @@ const HERO_DEEP = '#123A8F';
 /** Macro bar colours that read on the blue calorie card. */
 const MACRO_COLORS = { protein: '#7DD3FC', carbs: '#A3E635', fat: '#D8B4FE' } as const;
 
-/** The medal drifts up and down a few pixels and sways, so the page feels alive without drawing the eye. */
-function FloatingMedal({ children }: { children: React.ReactNode }) {
-  const reduced = useReducedMotion();
-  const drift = useSharedValue(0);
-  React.useEffect(() => {
-    if (reduced) return;
-    drift.set(withRepeat(withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [drift, reduced]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -4 + drift.get() * 8 }, { rotate: `${-9 + drift.get() * 4}deg` }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+const GREETINGS: Record<Language, [string, string, string, string]> = {
+  tr: ['Günaydın', 'İyi günler', 'İyi akşamlar', 'İyi geceler'],
+  en: ['Good morning', 'Good afternoon', 'Good evening', 'Good night'],
+  de: ['Guten Morgen', 'Guten Tag', 'Guten Abend', 'Gute Nacht'],
+  fr: ['Bonjour', 'Bon après-midi', 'Bonsoir', 'Bonne nuit'],
+  es: ['Buenos días', 'Buenas tardes', 'Buenas noches', 'Buenas noches'],
+};
+
+/** Morning until noon, afternoon until six, evening until ten, then night. */
+function greetingFor(language: Language, now = new Date()) {
+  const hour = now.getHours();
+  const index = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 22 ? 2 : 3;
+  return (GREETINGS[language] ?? GREETINGS.en)[index];
 }
 
 export default function TodayScreen() {
@@ -66,43 +67,31 @@ export default function TodayScreen() {
   return (
     <Screen sky bottomPadding={120}>
       <View style={styles.topRow}>
-        <View accessibilityLabel="GainMode"><GainModeWordmark color={colors.foreground} width={150} height={22} /></View>
-        <StreakAvatarChip
+        <View accessibilityLabel="GainMode"><GainModeWordmark color={colors.foreground} width={132} height={19} /></View>
+        <View style={styles.topActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${badgeText(badgeUi.title, language)} ${unlockedBadgeIds.length} / ${badges.length}`}
+            onPress={() => { triggerHaptic(); router.push('/badges'); }}
+            scaleTo={0.94}
+            style={[styles.badgeChip, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
+            <BadgeMedal badge={latestBadge} size={30} locked={!unlockedBadgeIds.length} />
+            <Text style={[styles.badgeChipText, { color: colors.foreground }]}>{unlockedBadgeIds.length}/{badges.length}</Text>
+          </Pressable>
+          <StreakAvatarChip
           streak={streak}
           initial={initial}
           streakLabel={t('streak')}
           onStreakPress={() => { triggerHaptic(); router.push('/streak'); }}
           onAvatarPress={() => { triggerHaptic(); router.push('/settings'); }}
-        />
+          />
+        </View>
       </View>
 
-      <View style={styles.greeting}>
-        <View style={styles.greetingCopy}>
-          <Text style={[styles.greetingTitle, { color: colors.foreground }]}>{`${t('goodMorning')},`}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.greetingName, { color: colors.accent }]}>{username ?? ''}</Text>
-          <Text style={[styles.greetingSub, { color: colors.mutedForeground }]}>{t('ready')}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={badgeText(badgeUi.title, language)}
-          onPress={() => { triggerHaptic(); router.push('/badges'); }}
-          scaleTo={0.94}
-          style={styles.medalWrap}
-        >
-          <View pointerEvents="none" style={styles.medalShadow}>
-            <Svg width={104} height={30}>
-              <Defs><RadialGradient id="medalShadow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#0B2A66" stopOpacity={0.34} /><Stop offset="1" stopColor="#0B2A66" stopOpacity={0} /></RadialGradient></Defs>
-              <Ellipse cx={52} cy={15} rx={50} ry={12} fill="url(#medalShadow)" />
-            </Svg>
-          </View>
-          <View style={styles.medalDisc}>
-            <FloatingMedal><BadgeMedal badge={latestBadge} size={92} locked={!unlockedBadgeIds.length} /></FloatingMedal>
-          </View>
-          <View style={[styles.medalCount, { backgroundColor: colors.foreground }]}>
-            <Text style={[styles.medalCountText, { color: colors.background }]}>{unlockedBadgeIds.length} / {badges.length}</Text>
-          </View>
-        </Pressable>
-      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.greeting, { color: colors.foreground }]}>
+        {greetingFor(language)}{username ? <Text style={{ color: colors.accent }}>{`, ${username}`}</Text> : null}
+      </Text>
 
       <View style={styles.content}>
         <LinearGradient colors={[colors.accent, HERO_DEEP]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { shadowColor: HERO_DEEP }]}>
@@ -161,16 +150,10 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  greeting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 26, marginBottom: 20 },
-  greetingCopy: { flex: 1, minWidth: 0, paddingRight: 8 },
-  greetingTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5 },
-  greetingName: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 40, letterSpacing: -1.5 },
-  greetingSub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 6 },
-  medalWrap: { width: 106, height: 116, alignItems: 'center' },
-  medalShadow: { position: 'absolute', bottom: 6 },
-  medalDisc: { width: 100, height: 100, alignItems: 'center', justifyContent: 'center' },
-  medalCount: { position: 'absolute', bottom: 0, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 },
-  medalCountText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11.5, letterSpacing: 0.2 },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
+  badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
+  greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
   content: { paddingTop: 4 },
   hero: { borderRadius: 34, padding: 22, marginBottom: 26, shadowOpacity: 0.28, shadowRadius: 26, shadowOffset: { width: 0, height: 16 }, elevation: 8 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
