@@ -56,6 +56,8 @@ export default function ProgressScreen() {
         startWeight={profile?.weight ?? weight ?? null}
         registeredAt={registeredAt}
         activityLog={activityLog}
+        meals={meals}
+        calorieGoal={calorieGoal}
         tracksWeight={tracksWeight}
         unlocked={weeklyAnalysisUnlocked}
         daysLeft={weeklyAnalysisDays}
