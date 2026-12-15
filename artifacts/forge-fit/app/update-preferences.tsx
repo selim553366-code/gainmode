@@ -44,7 +44,6 @@ export default function UpdatePreferencesScreen() {
   return (
     <Screen bottomPadding={32}>
       <Header
-        eyebrow={t('coachTitle')}
         title={t('editPreferences')}
         subtitle={t('editPreferencesDescription')}
         action="close-outline"

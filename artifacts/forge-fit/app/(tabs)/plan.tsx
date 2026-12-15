@@ -143,7 +143,7 @@ export default function PlanScreen() {
     if (workouts[0]?.day && activeDay === workouts[0].day) refreshWorkoutCycleIfReady(activeDay);
   }, [activeDay, refreshWorkoutCycleIfReady, workouts]);
 
-  if (workouts.length === 0) return <Screen><Header eyebrow={t('planEyebrow')} title={t('planTitle')} subtitle={t('planSubtitle')} /><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
+  if (workouts.length === 0) return <Screen><Header title={t('planTitle')} subtitle={t('planSubtitle')} /><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
 
   const startWorkout = () => {
     if (!active) return;
@@ -156,7 +156,7 @@ export default function PlanScreen() {
 
   return <View style={styles.page}>
     <Screen sky>
-      <Header eyebrow={t('planEyebrow')} title={t('planTitle')} />
+      <Header title={t('planTitle')} />
 
       <View style={styles.weekHead}>
         <Text style={[styles.weekEyebrow, { color: colors.mutedForeground }]}>{copy.week}</Text>

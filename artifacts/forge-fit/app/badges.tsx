@@ -30,7 +30,7 @@ export default function BadgesScreen() {
 
   return <>
     <Screen sky bottomPadding={90}>
-      <Header eyebrow={ui('eyebrow')} title={ui('title')} subtitle={ui('subtitle')} action="close-outline" onAction={() => router.back()} />
+      <Header title={ui('title')} subtitle={ui('subtitle')} action="close-outline" onAction={() => router.back()} />
 
       <Pressable testID="open-badge-wall" accessibilityRole="button" onPress={() => router.push('/badge-wall')} scaleTo={0.985}>
         {/* The collection as a trophy shelf: the latest medals stand on a ledge, empty spots wait as locked ones. */}

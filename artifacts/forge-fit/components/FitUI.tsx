@@ -84,13 +84,12 @@ export function Screen({ children, scroll = true, bottomPadding = 104, ambient =
   return scroll ? <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} style={{ backgroundColor: colors.background }}>{backdrop}</ScrollView> : backdrop;
 }
 
-export function Header({ eyebrow, title, subtitle, action, actionLogo = false, onAction, actionDisabled = false, featureLabel, featureAction, streak, streakLabel, centered = false, lightBackground = false, showText = true, brandMark = false, actionAvatar }: { eyebrow?: string; title: string; subtitle?: string; action?: IconName; actionLogo?: boolean; onAction?: () => void; actionDisabled?: boolean; featureLabel?: string; featureAction?: () => void; streak?: number; streakLabel?: string; centered?: boolean; lightBackground?: boolean; showText?: boolean; brandMark?: boolean; /** Shows a profile initial instead of the action icon. */ actionAvatar?: string }) {
+export function Header({ title, subtitle, action, actionLogo = false, onAction, actionDisabled = false, featureLabel, featureAction, streak, streakLabel, centered = false, lightBackground = false, showText = true, brandMark = false, actionAvatar }: { title: string; subtitle?: string; action?: IconName; actionLogo?: boolean; onAction?: () => void; actionDisabled?: boolean; featureLabel?: string; featureAction?: () => void; streak?: number; streakLabel?: string; centered?: boolean; lightBackground?: boolean; showText?: boolean; brandMark?: boolean; /** Shows a profile initial instead of the action icon. */ actionAvatar?: string }) {
   const colors = useColors();
   const headingColor = lightBackground ? colors.primaryForeground : colors.foreground;
   const supportingColor = lightBackground ? `${colors.primaryForeground}B3` : colors.mutedForeground;
   return <View style={styles.header}>
     {showText ? <View style={[styles.headerText, centered ? styles.headerTextCentered : null]}>
-      {eyebrow ? <Text style={[styles.eyebrow, { color: lightBackground ? colors.primaryForeground : colors.mutedForeground }]}>{eyebrow.toUpperCase()}</Text> : null}
       <Text style={[styles.title, { color: headingColor }, centered ? styles.centeredText : null]}>{title}</Text>
       {subtitle ? <Text style={[styles.subtitle, { color: supportingColor }, centered ? styles.centeredText : null]}>{subtitle}</Text> : null}
     </View> : null}
@@ -272,7 +271,6 @@ export const styles = StyleSheet.create({
   streakLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 9 },
   featurePill: { minHeight: 40, borderRadius: 999, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4 },
   featurePillText: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 0 },
-  eyebrow: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 1.4, marginBottom: 10 },
   title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 36, letterSpacing: -1.4 },
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 8 },
   headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
