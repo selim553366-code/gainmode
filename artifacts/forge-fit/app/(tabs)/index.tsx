@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useFit } from '@/context/FitContext';
-import { translate, type Language } from '@/lib/i18n';
+import { translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { getMealsForRange } from '@/lib/nutritionDates';
 import { getCurrentStreak } from '@/lib/streak';
@@ -16,20 +16,21 @@ import { badges, badgeText, badgeUi } from '@/lib/badges';
 import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, GainModeWordmark, Screen, triggerHaptic } from '@/components/FitUI';
 import { TodaySessionCard } from '@/components/HomeToday';
-import { MACRO_RING_COLORS, MEAL_SLICE_COLORS, PlateDial } from '@/components/PlateDial';
 import { GameTimerCard } from '@/components/GameTimerCard';
 import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
 const HERO_DEEP = '#123A8F';
 
-/** Shown on the calorie card before the first meal, so the empty plate reads as an invitation. */
-const PLATE_HINT: Record<Language, string> = {
-  tr: 'Öğün ekledikçe tabağın renklenir',
-  en: 'Your plate fills in as you log meals',
-  de: 'Dein Teller füllt sich mit jeder Mahlzeit',
-  fr: 'Ton assiette se remplit à chaque repas',
-  es: 'Tu plato se llena con cada comida',
-};
+/** Macro bar colours that read on the blue calorie card. */
+const MACRO_COLORS = { protein: '#7DD3FC', carbs: '#A3E635', fat: '#D8B4FE' } as const;
+
+/** The day's four meal slots, filled with the meal's photo once one is logged. */
+const MEAL_SLOTS = [
+  { type: 'breakfast', icon: 'sunny-outline' },
+  { type: 'lunch', icon: 'restaurant-outline' },
+  { type: 'dinner', icon: 'moon-outline' },
+  { type: 'snack', icon: 'nutrition-outline' },
+] as const;
 
 /** The medal drifts up and down a few pixels and sways, so the page feels alive without drawing the eye. */
 function FloatingMedal({ children }: { children: React.ReactNode }) {
@@ -68,9 +69,6 @@ export default function TodayScreen() {
     { protein: 0, carbs: 0, fat: 0 },
   );
   const calorieProgress = calorieGoal ? calories / calorieGoal : 0;
-  const mealTotals = (['breakfast', 'lunch', 'dinner', 'snack'] as const)
-    .map((type) => [type, todayMeals.filter((meal) => meal.type === type).reduce((sum, meal) => sum + meal.calories, 0)] as const)
-    .filter(([, kcal]) => kcal > 0);
   const initial = (username?.trim()?.slice(0, 1) || '•').toLocaleUpperCase(language);
 
   return (
@@ -116,36 +114,40 @@ export default function TodayScreen() {
 
       <View style={styles.content}>
         <LinearGradient colors={[colors.accent, HERO_DEEP]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { shadowColor: HERO_DEEP }]}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroLead}>
-              <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
-              <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
-              <Text style={styles.heroMeta}>{calories.toLocaleString(language)} / {calorieGoal?.toLocaleString(language) ?? '—'} {t('caloriesShort')}</Text>
-              <View style={styles.heroBar}><View style={[styles.heroBarFill, { width: `${Math.min(calorieProgress, 1) * 100}%` }]} /></View>
-            </View>
-            <PlateDial meals={todayMeals} calorieGoal={calorieGoal} macros={macros} goals={{ protein: proteinGoal, carbs: carbsGoal, fat: fatGoal }} />
+          <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
+          <View style={styles.heroNumberRow}>
+            <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
+            <Text style={styles.heroMeta}>{calories.toLocaleString(language)} / {calorieGoal?.toLocaleString(language) ?? '—'} {t('caloriesShort')}</Text>
           </View>
-          <View style={styles.mealLegend}>
-            {mealTotals.length
-              ? mealTotals.map(([type, kcal]) => (
-                <View key={type} style={styles.mealChip}>
-                  <View style={[styles.mealDot, { backgroundColor: MEAL_SLICE_COLORS[type] }]} />
-                  <Text numberOfLines={1} style={styles.mealChipText}>{t(type)} <Text style={styles.mealChipKcal}>{kcal}</Text></Text>
-                </View>
-              ))
-              : <Text style={styles.mealHint}>{PLATE_HINT[language] ?? PLATE_HINT.en}</Text>}
-          </View>
-          <View style={styles.macroLegend}>
+          <View style={styles.heroBar}><View style={[styles.heroBarFill, { width: `${Math.min(calorieProgress, 1) * 100}%` }]} /></View>
+          <View style={styles.macroBars}>
             {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
-              <View key={key} style={styles.macroItem}>
-                <View style={styles.macroItemHead}>
-                  <View style={[styles.macroDot, { backgroundColor: MACRO_RING_COLORS[key] }]} />
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.macroItemLabel}>{t(key)}</Text>
+              <View key={key}>
+                <View style={styles.macroBarHead}>
+                  <Text style={styles.macroBarLabel}>{t(key)}</Text>
+                  <Text style={styles.macroBarValue}>{Math.round(value)}<Text style={styles.macroBarGoal}> / {goal ?? '—'} g</Text></Text>
                 </View>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.macroItemValue}>{Math.round(value)}<Text style={styles.macroItemGoal}> / {goal ?? '—'} g</Text></Text>
-                <View style={styles.macroItemTrack}><View style={[styles.macroItemFill, { backgroundColor: MACRO_RING_COLORS[key], width: `${goal ? Math.min(value / goal, 1) * 100 : 0}%` }]} /></View>
+                <View style={styles.macroBarTrack}><View style={[styles.macroBarFill, { backgroundColor: MACRO_COLORS[key], width: `${goal ? Math.min(value / goal, 1) * 100 : 0}%` }]} /></View>
               </View>
             ))}
+          </View>
+          <View style={styles.mealStrip}>
+            {MEAL_SLOTS.map(({ type, icon }) => {
+              const slotMeals = todayMeals.filter((meal) => meal.type === type);
+              const kcal = slotMeals.reduce((sum, meal) => sum + meal.calories, 0);
+              const photo = [...slotMeals].reverse().find((meal) => meal.imageUri)?.imageUri;
+              return (
+                <Pressable key={type} accessibilityRole="button" accessibilityLabel={`${t(type)} ${kcal} ${t('caloriesShort')}`} onPress={() => router.push('/(tabs)/nutrition')} scaleTo={0.95} style={styles.mealSlot}>
+                  <View style={[styles.mealTile, slotMeals.length ? styles.mealTileFilled : styles.mealTileEmpty]}>
+                    {photo
+                      ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} />
+                      : <Ionicons name={slotMeals.length ? 'checkmark' : icon} size={20} color={slotMeals.length ? HERO_DEEP : 'rgba(255,255,255,0.6)'} />}
+                  </View>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.mealSlotLabel}>{t(type)}</Text>
+                  <Text style={[styles.mealSlotKcal, !kcal && { color: 'rgba(255,255,255,0.45)' }]}>{kcal ? `${kcal}` : '—'}</Text>
+                </Pressable>
+              );
+            })}
           </View>
           <Pressable
             testID="analyze-meal-photo"
@@ -197,28 +199,26 @@ const styles = StyleSheet.create({
   medalCountText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11.5, letterSpacing: 0.2 },
   content: { paddingTop: 4 },
   hero: { borderRadius: 34, padding: 22, marginBottom: 26, shadowOpacity: 0.28, shadowRadius: 26, shadowOffset: { width: 0, height: 16 }, elevation: 8 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroLead: { flex: 1, minWidth: 0 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
+  heroNumberRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 58, letterSpacing: -3, marginTop: 4, fontVariant: ['tabular-nums'] },
-  heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 14, marginTop: -2 },
-  heroBar: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 12, marginRight: 14, overflow: 'hidden' },
+  heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  heroBar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 8, overflow: 'hidden' },
   heroBarFill: { height: '100%', borderRadius: 3, backgroundColor: '#FFFFFF' },
-  mealLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 },
-  mealChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.1)' },
-  mealDot: { width: 8, height: 8, borderRadius: 4 },
-  mealChipText: { color: 'rgba(255,255,255,0.85)', fontFamily: 'Inter_600SemiBold', fontSize: 11.5 },
-  mealChipKcal: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold' },
-  mealHint: { color: 'rgba(255,255,255,0.7)', fontFamily: 'Inter_500Medium', fontSize: 12 },
-  macroItemTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)', marginTop: 7, overflow: 'hidden' },
-  macroItemFill: { height: '100%', borderRadius: 2 },
-  macroLegend: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  macroItem: { flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 9, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.1)' },
-  macroItemHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  macroDot: { width: 7, height: 7, borderRadius: 4 },
-  macroItemLabel: { flexShrink: 1, color: 'rgba(255,255,255,0.75)', fontFamily: 'Inter_600SemiBold', fontSize: 11 },
-  macroItemValue: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 15, marginTop: 3, fontVariant: ['tabular-nums'] },
-  macroItemGoal: { color: 'rgba(255,255,255,0.6)', fontFamily: 'Inter_600SemiBold', fontSize: 11 },
+  macroBars: { gap: 12, marginTop: 20 },
+  macroBarHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 },
+  macroBarLabel: { color: 'rgba(255,255,255,0.85)', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  macroBarValue: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 14, fontVariant: ['tabular-nums'] },
+  macroBarGoal: { color: 'rgba(255,255,255,0.6)', fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  macroBarTrack: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  macroBarFill: { height: '100%', borderRadius: 5 },
+  mealStrip: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  mealSlot: { flex: 1, minWidth: 0, alignItems: 'center' },
+  mealTile: { width: '100%', aspectRatio: 1, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  mealTileEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)' },
+  mealTileFilled: { backgroundColor: '#FFFFFF' },
+  mealSlotLabel: { color: 'rgba(255,255,255,0.8)', fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 6, maxWidth: '100%' },
+  mealSlotKcal: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 13, marginTop: 1, fontVariant: ['tabular-nums'] },
   heroAction: { marginTop: 18, height: 62, borderRadius: 22, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 7 },
   finder: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
   finderCorner: { position: 'absolute', width: 12, height: 12, borderColor: '#000' },
