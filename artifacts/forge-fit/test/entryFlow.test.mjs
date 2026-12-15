@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getEntryRoute, requiresSubscriptionGate } from '../lib/entryFlow.ts';
+import { isExpoGoRuntime } from '../lib/expoGoRuntime.ts';
 
 const baseState = {
   onboardingComplete: false,
@@ -10,6 +11,22 @@ const baseState = {
   isExpoGo: false,
   coachIntroPending: false,
 };
+
+test('Expo Go is detected by its runtime version when ownership metadata is absent', () => {
+  assert.equal(isExpoGoRuntime({
+    appOwnership: null,
+    executionEnvironment: 'storeClient',
+    expoVersion: '58.0.0',
+  }), true);
+});
+
+test('a development client is not treated as Expo Go', () => {
+  assert.equal(isExpoGoRuntime({
+    appOwnership: null,
+    executionEnvironment: 'storeClient',
+    expoVersion: null,
+  }), false);
+});
 
 test('a clean install starts with onboarding before any paywall or tabs', () => {
   assert.equal(getEntryRoute(baseState), 'onboarding');
