@@ -303,7 +303,6 @@ export default function WorkoutSessionScreen() {
               <View style={styles.exerciseCardTop}>
                 <View style={styles.exerciseInfo}>
                   <Text numberOfLines={2} style={[styles.exerciseName, { color: colors.foreground }, exercise.completed ? styles.completedText : null]}>{label(exercise.name)}</Text>
-                  <Text numberOfLines={1} style={[styles.exerciseSub, { color: colors.mutedForeground }]}>{`${String(index + 1).padStart(2, '0')} · ${t(muscleLabels[exercise.muscleGroup ?? selectedMuscle])}`}</Text>
                 </View>
                 <ExerciseCompletionButton
                   completed={Boolean(exercise.completed)}
@@ -416,7 +415,6 @@ const styles = StyleSheet.create({
   exerciseInfo: { flex: 1, minWidth: 0 },
   exerciseName: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, lineHeight: 22, letterSpacing: -0.6 },
   completedText: { opacity: 0.78 },
-  exerciseSub: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 3 },
   exerciseStats: { flexDirection: 'row', marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
   exerciseStat: { flex: 1, alignItems: 'center' },
   exerciseStatDivided: { borderLeftWidth: StyleSheet.hairlineWidth },
