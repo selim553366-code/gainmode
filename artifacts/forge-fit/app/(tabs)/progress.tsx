@@ -10,6 +10,7 @@ import { useColors } from '@/hooks/useColors';
 import { getWeeklySummary, type WeightOutcome } from '@/lib/weeklyAnalysis';
 import { daysUntilWeeklyAnalysis, isWeeklyAnalysisUnlocked } from '@/lib/weeklyEligibility';
 import { Screen } from '@/components/FitUI';
+import { TodayWeightBar } from '@/components/TodayWeightBar';
 import { ChartStrip, WeekReport } from '@/components/ProgressReport';
 
 function formatChange(value: number | null) {
@@ -27,7 +28,7 @@ function outcomeCopy(outcome: WeightOutcome, t: (key: Parameters<typeof translat
 
 export default function ProgressScreen() {
   const colors = useColors();
-  const { language, weight, weightLogs, profile, calorieGoal, meals, workouts, dumbbellWeightHistory, registeredAt, activityLog } = useFit();
+  const { language, weight, goalWeight, weightLogs, addWeight, profile, calorieGoal, meals, workouts, dumbbellWeightHistory, registeredAt, activityLog } = useFit();
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   const [launching, setLaunching] = React.useState(false);
   const launchProgress = React.useRef(new Animated.Value(0)).current;
@@ -67,6 +68,8 @@ export default function ProgressScreen() {
     </Animated.View>
 
     <ChartStrip language={language} weightLogs={weightLogs} startWeight={profile?.weight ?? weight ?? null} registeredAt={registeredAt} activityLog={activityLog} meals={meals} calorieGoal={calorieGoal} />
+
+    <TodayWeightBar language={language} tracksWeight={tracksWeight} onSave={addWeight} logs={weightLogs} fallbackWeight={weight} goalWeight={goalWeight} testID="progress-add-today-weight" />
 
   </Screen>;
 }
