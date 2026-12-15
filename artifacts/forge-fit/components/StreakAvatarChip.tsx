@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { PressableScale as Pressable } from '@/components/Motion';
+import { Ionicons } from '@/components/AppIcon';
 import { FIRE_PALETTES } from '@/components/StreakFire';
 import { useColors } from '@/hooks/useColors';
 import { fireScale, fireTier } from '@/lib/streakFire';
@@ -36,10 +37,11 @@ function MiniFlame({ days, dim }: { days: number; dim: string }) {
  * Streak and profile in one capsule. The flame grows and changes colour at each streak
  * milestone, and the avatar wears a ring in the same fire colours while the streak is alive.
  */
-export function StreakAvatarChip({ streak, initial, streakLabel, onStreakPress, onAvatarPress }: {
+export function StreakAvatarChip({ streak, initial, streakLabel, settingsLabel = 'Settings', onStreakPress, onAvatarPress }: {
   streak: number;
   initial: string;
   streakLabel: string;
+  settingsLabel?: string;
   onStreakPress: () => void;
   onAvatarPress: () => void;
 }) {
@@ -47,27 +49,31 @@ export function StreakAvatarChip({ streak, initial, streakLabel, onStreakPress, 
   const tier = fireTier(streak);
   const ring = tier === 'none' ? [colors.border, colors.border] : [FIRE_PALETTES[tier].outer[0], FIRE_PALETTES[tier].outer[2]];
   return (
-    <View style={[styles.capsule, { backgroundColor: colors.foreground }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${streak} ${streakLabel}`} onPress={onStreakPress} hitSlop={{ top: 6, bottom: 6, left: 8, right: 0 }} style={styles.streak}>
+    <View style={styles.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${streak} ${streakLabel}`} onPress={onStreakPress} hitSlop={4} style={[styles.streakPill, { backgroundColor: colors.foreground }]}>
         <MiniFlame days={streak} dim={`${colors.background}59`} />
         <Text style={[styles.value, { color: colors.background }]}>{streak}</Text>
       </Pressable>
-      <Pressable testID="header-action" accessibilityRole="button" onPress={onAvatarPress} hitSlop={{ top: 6, bottom: 6, left: 0, right: 6 }}>
+      <Pressable testID="header-action" accessibilityRole="button" accessibilityLabel={settingsLabel} onPress={onAvatarPress} hitSlop={4}>
         <LinearGradient colors={ring as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
-          <View style={[styles.avatar, { backgroundColor: colors.background }]}>
-            <Text style={[styles.initial, { color: colors.foreground }]}>{initial}</Text>
+          <View style={[styles.avatar, { backgroundColor: colors.foreground }]}>
+            <Text style={[styles.initial, { color: colors.background }]}>{initial}</Text>
           </View>
         </LinearGradient>
+        <View style={[styles.gear, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Ionicons name="settings-outline" size={11} color={colors.foreground} />
+        </View>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  capsule: { height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', paddingLeft: 12, paddingRight: 3, gap: 10 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 46 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  streakPill: { height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 15 },
   value: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.3, minWidth: 10 },
-  ring: { width: 40, height: 40, borderRadius: 20, padding: 2.5 },
-  avatar: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: 'Inter_800ExtraBold', fontSize: 15 },
+  ring: { width: 46, height: 46, borderRadius: 23, padding: 3 },
+  avatar: { flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: 'Inter_800ExtraBold', fontSize: 16 },
+  gear: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

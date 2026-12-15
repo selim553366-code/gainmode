@@ -82,6 +82,7 @@ export default function TodayScreen() {
           streak={streak}
           initial={initial}
           streakLabel={t('streak')}
+          settingsLabel={t('settingsTitle')}
           onStreakPress={() => { triggerHaptic(); router.push('/streak'); }}
           onAvatarPress={() => { triggerHaptic(); router.push('/settings'); }}
           />
