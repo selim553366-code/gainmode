@@ -31,7 +31,7 @@ const MAX_W = 96;
 type Palette = { outer: string[]; mid: string[]; core: string[]; glow: string; ember: string; hearth: string };
 
 /** Each milestone is a different, hotter fire: orange spark, crimson blaze, blue flame, violet legend. */
-const palettes: Record<Exclude<FireTier, 'none'>, Palette> = {
+export const FIRE_PALETTES: Record<Exclude<FireTier, 'none'>, Palette> = {
   spark: { outer: ['#FF8A00', '#FF4D00', '#B91C1C'], mid: ['#FFE08A', '#FFB020', '#FF6A00'], core: ['#FFFFFF', '#FFF3B0', '#FFD36B'], glow: '#FF6A00', ember: '#FFB347', hearth: '#1A0E07' },
   blaze: { outer: ['#FF5A1F', '#E11D48', '#7F1D1D'], mid: ['#FFF1A8', '#FFC233', '#FF3D1F'], core: ['#FFFFFF', '#FFF7C2', '#FFE066'], glow: '#FF2D2D', ember: '#FFD27A', hearth: '#1C0808' },
   inferno: { outer: ['#3B82F6', '#2563EB', '#1E3A8A'], mid: ['#BAE6FD', '#60A5FA', '#2563EB'], core: ['#FFFFFF', '#E0F2FE', '#93C5FD'], glow: '#3B82F6', ember: '#93C5FD', hearth: '#070D1C' },
@@ -101,7 +101,7 @@ export function StreakFire({ days, height = 250, bare = false }: { days: number;
   const tier = fireTier(days);
   const scale = fireScale(days);
   const lit = tier !== 'none';
-  const palette = palettes[lit ? tier : 'spark'];
+  const palette = FIRE_PALETTES[lit ? tier : 'spark'];
   const tongues = React.useMemo(() => tonguesFor(tier), [tier]);
   const width = MAX_W * scale;
   const flameHeight = MAX_H * scale;

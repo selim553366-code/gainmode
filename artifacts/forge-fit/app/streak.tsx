@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@/components/AppIcon';
 import { Header, Screen } from '@/components/FitUI';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChargeButton } from '@/components/ChargeButton';
+import { HoldToStart } from '@/components/HoldToStart';
 import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
 import { translate, type TranslationKey } from '@/lib/i18n';
@@ -122,7 +122,7 @@ export default function StreakScreen() {
       </View>
 
       <Text style={[styles.keepText, { color: colors.mutedForeground }]}>{t('streakKeepGoing')}</Text>
-      <ChargeButton testID="streak-start-workout" label={t('startWorkout')} tones={['#FF6A2B', '#FFB547']} onPress={() => router.push('/(tabs)/plan')} />
+      <HoldToStart testID="streak-start-workout" label={t('startWorkout')} language={language} color="#FF6A2B" onComplete={() => router.push('/(tabs)/plan')} />
     </Screen>
   );
 }

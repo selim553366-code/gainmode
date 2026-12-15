@@ -8,7 +8,7 @@ import { LanguageList } from '@/components/SettingsControls';
 export default function SettingsLanguageScreen() {
   const { language, setLanguage } = useFit();
   return <Screen>
-    <Header title={translate(language, 'appLanguage')} subtitle={translate(language, 'languageDescription')} action="close-outline" onAction={() => router.back()} />
+    <Header title={translate(language, 'appLanguage')} subtitle={translate(language, 'languageDescription')} action="close" onAction={() => router.back()} />
     <LanguageList value={language} onChange={setLanguage} />
   </Screen>;
 }

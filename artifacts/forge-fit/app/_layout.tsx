@@ -28,6 +28,7 @@ import colors from '@/constants/colors';
 import { WidgetOfferHost } from '@/components/WidgetOffer';
 import { BadgeUnlockHost } from '@/components/BadgeUnlock';
 import { clearNotificationResponse, subscribeToNotificationResponses } from '@/lib/notifications';
+import { promptStoreUpdateIfAvailable } from '@/lib/appUpdates';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -44,6 +45,11 @@ function RootLayoutNav() {
   const { resolvedTheme } = useTheme();
   const reducedMotion = useReducedMotion();
   const handledNotificationResponse = useRef<string | null>(null);
+  const { language } = useFit();
+  useEffect(() => {
+    const timer = setTimeout(() => { void promptStoreUpdateIfAvailable(language); }, 2500);
+    return () => clearTimeout(timer);
+  }, [language]);
   useEffect(() => {
     const openNotificationDestination = (response: NotificationResponse) => {
       if (handledNotificationResponse.current === response.notification.request.identifier) return;
@@ -57,6 +63,7 @@ function RootLayoutNav() {
         'forge-fit-nutrition',
         'forge-fit-coach',
         'forge-fit-home',
+        'forge-fit-game-timer',
       ];
       if (!supportedSources.includes(String(data?.source))) return;
       handledNotificationResponse.current = response.notification.request.identifier;
@@ -76,6 +83,10 @@ function RootLayoutNav() {
         }
         if (data.source === 'forge-fit-coach') {
           router.push('/(tabs)/coach');
+          return;
+        }
+        if (data.source === 'forge-fit-game-timer') {
+          router.push('/game-timer');
           return;
         }
         if (data.source === 'forge-fit-home') {
@@ -103,6 +114,7 @@ function RootLayoutNav() {
       <Stack.Screen name="update-preferences" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="streak" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="game-timer" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="breathe" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="badges" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="badge-wall" options={{ headerShown: false, presentation: 'card' }} />

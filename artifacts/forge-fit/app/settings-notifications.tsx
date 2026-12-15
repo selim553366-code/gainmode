@@ -39,7 +39,7 @@ export default function SettingsNotificationsScreen() {
   }, []);
 
   return <Screen>
-    <Header title={t('notifications')} subtitle={t('notifScreenSubtitle')} action="close-outline" onAction={() => router.back()} />
+    <Header title={t('notifications')} subtitle={t('notifScreenSubtitle')} action="close" onAction={() => router.back()} />
     {!systemAllowed ? <View accessibilityRole="alert" style={[styles.warning, { backgroundColor: `${colors.orange}12`, borderColor: `${colors.orange}40` }]}>
       <Ionicons name="notifications-outline" size={18} color={colors.orange} />
       <Text style={[styles.warningText, { color: colors.foreground }]}>{t('notifSystemOff')}</Text>

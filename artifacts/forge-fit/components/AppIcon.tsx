@@ -104,10 +104,33 @@ import {
   Zap,
   X,
   Flag,
+  Gamepad2,
+  Play,
+  BicepsFlexed,
+  Footprints,
+  Weight,
+  ArrowUpFromLine,
+  MoveVertical,
+  StretchHorizontal,
+  ChevronsUp,
+  HeartPulse,
+  ArrowDownToLine,
 } from 'lucide-react-native';
 
 export type IconName =
   | 'activity'
+  | 'ex-biceps'
+  | 'ex-footprints'
+  | 'ex-standing'
+  | 'ex-dumbbell'
+  | 'ex-weight'
+  | 'ex-press'
+  | 'ex-vertical'
+  | 'ex-stretch'
+  | 'ex-zap'
+  | 'ex-up'
+  | 'ex-pulse'
+  | 'ex-pull'
   | 'coach-outline'
   | 'restore-outline'
   | 'send-outline'
@@ -178,6 +201,8 @@ export type IconName =
   | 'moon-outline'
   | 'star'
   | 'flag'
+  | 'game-controller-outline'
+  | 'play'
   | 'shield-checkmark-outline'
   | 'trash-outline'
   | 'ticket-outline'
@@ -280,6 +305,8 @@ const iconMap: Record<IconName, IconComponent> = {
   'moon-outline': Moon,
   star: Star,
   flag: Flag,
+  'game-controller-outline': Gamepad2,
+  play: Play,
   'coach-outline': MessagesSquare,
   'restore-outline': RotateCcw,
   'send-outline': Send,
@@ -323,6 +350,18 @@ const iconMap: Record<IconName, IconComponent> = {
   'badge-change': Timer,
   'badge-sets': BadgeCheck,
   'badge-lock': LockKeyhole,
+  'ex-biceps': BicepsFlexed,
+  'ex-footprints': Footprints,
+  'ex-standing': PersonStanding,
+  'ex-dumbbell': Dumbbell,
+  'ex-weight': Weight,
+  'ex-press': ArrowUpFromLine,
+  'ex-vertical': MoveVertical,
+  'ex-stretch': StretchHorizontal,
+  'ex-zap': Zap,
+  'ex-up': ChevronsUp,
+  'ex-pulse': HeartPulse,
+  'ex-pull': ArrowDownToLine,
 };
 
 export function AppIcon({ name, size = 24, color }: { name: IconName; size?: number; color?: string }) {

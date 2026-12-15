@@ -162,7 +162,7 @@ export default function SettingsScreen() {
 
   return <>
     <Screen sky>
-      <Header title={t('settingsTitle')} action="close-outline" onAction={() => router.back()} />
+      <Header title={t('settingsTitle')} action="close" onAction={() => router.back()} />
 
       <ProfileCard onPress={() => router.push('/update-preferences')} />
 
