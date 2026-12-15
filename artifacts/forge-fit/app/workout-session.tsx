@@ -204,14 +204,13 @@ export default function WorkoutSessionScreen() {
 
   return <View style={styles.page}>
     <SkyBackdrop />
-    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 36 }]}>
+    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 4, paddingBottom: insets.bottom + 36 }]}>
       <View style={styles.header}>
         <Pressable accessibilityLabel={t('backToPlan')} onPress={() => router.back()} style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Ionicons name="arrow-back" size={20} color={colors.foreground} />
         </Pressable>
         <View style={styles.headerText}>
-          <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>{t('activeMuscles').toUpperCase()}</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>{label(workout.name)}</Text>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{label(workout.name)}</Text>
         </View>
         <View style={[styles.counter, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.counterText, { color: colors.foreground }]}>{completedCount}/{workout.exercises.length}</Text>
@@ -397,10 +396,10 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   iconButton: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  headerText: { flex: 1 },
-  eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.1 },
-  title: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1.1, marginTop: 3 },
-  counter: { minWidth: 56, height: 42, borderRadius: 21, paddingHorizontal: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  headerText: { flex: 1, minWidth: 0, alignItems: 'center' },
+  title: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1.1, textAlign: 'center' },
+  // Same footprint as the back button, so the title sits in the true centre.
+  counter: { minWidth: 48, height: 48, borderRadius: 24, paddingHorizontal: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   counterText: { fontFamily: 'Inter_800ExtraBold', fontSize: 14 },
   anatomyCard: { padding: 18, marginBottom: 22, borderRadius: 34 },
   anatomyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 13 },
