@@ -95,23 +95,20 @@ function exerciseIconFor(name: string, muscleGroup?: MuscleGroup): ExerciseIconN
   return match ? match[1] : MUSCLE_ICONS[muscleGroup ?? 'other'];
 }
 
-/** Each muscle group gets its own colour so the exercise list is not one blue block. */
-const MUSCLE_TONES: Record<MuscleGroup, [string, string]> = {
-  chest: ['#F43F5E', '#9F1239'],
-  back: ['#14B8A6', '#0F766E'],
-  shoulders: ['#F59E0B', '#B45309'],
-  biceps: ['#8B5CF6', '#5B21B6'],
-  triceps: ['#6366F1', '#3730A3'],
-  core: ['#EAB308', '#A16207'],
-  quadriceps: ['#F97316', '#C2410C'],
-  hamstrings: ['#EF4444', '#991B1B'],
-  glutes: ['#EC4899', '#9D174D'],
-  calves: ['#06B6D4', '#0E7490'],
-  other: ['#64748B', '#334155'],
-};
+/** Tile colours handed out in order down the list, so neighbouring exercises never share one (no orange: it is the calorie colour). */
+const EXERCISE_TONES: [string, string][] = [
+  ['#14B8A6', '#0F766E'],
+  ['#8B5CF6', '#5B21B6'],
+  ['#F43F5E', '#9F1239'],
+  ['#06B6D4', '#0E7490'],
+  ['#22C55E', '#15803D'],
+  ['#6366F1', '#3730A3'],
+  ['#EC4899', '#9D174D'],
+  ['#3B82F6', '#1E3A8A'],
+];
 
-function ExerciseVisual({ muscle, icon }: { muscle: MuscleGroup; icon: ExerciseIconName }) {
-  return <LinearGradient colors={MUSCLE_TONES[muscle] ?? MUSCLE_TONES.other} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exerciseVisual}>
+function ExerciseVisual({ index, icon }: { index: number; icon: ExerciseIconName }) {
+  return <LinearGradient colors={EXERCISE_TONES[index % EXERCISE_TONES.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.exerciseVisual}>
     <Ionicons name={icon} size={26} color="#FFFFFF" />
   </LinearGradient>;
 }
@@ -368,7 +365,7 @@ export default function WorkoutSessionScreen() {
            <Card style={styles.exerciseCard}>
               <View style={styles.exerciseCardTop}>
                 <ExerciseVisual
-                  muscle={exercise.muscleGroup ?? selectedMuscle}
+                  index={index}
                   icon={exerciseIconFor(exercise.name, exercise.muscleGroup ?? selectedMuscle)}
                 />
                 <View style={styles.exerciseInfo}>
