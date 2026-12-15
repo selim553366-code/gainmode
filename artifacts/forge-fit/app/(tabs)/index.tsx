@@ -120,14 +120,10 @@ export default function TodayScreen() {
             scaleTo={0.98}
             style={styles.heroAction}
           >
-            <View style={styles.finder}>
-              {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => <View key={corner} style={[styles.finderCorner, styles[`finder_${corner}`], { borderColor: colors.accent }]} />)}
-              <Ionicons name="restaurant-outline" size={17} color={HERO_DEEP} />
+            <View style={[styles.heroActionIcon, { backgroundColor: `${colors.accent}1A` }]}>
+              <Ionicons name="camera-outline" size={19} color={colors.accent} />
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.heroActionText, { color: HERO_DEEP }]}>{t('analyzeMealPhoto')}</Text>
-            <View style={[styles.shutter, { borderColor: colors.accent }]}>
-              <View style={[styles.shutterCore, { backgroundColor: colors.accent }]}><Ionicons name="camera-outline" size={17} color="#FFFFFF" /></View>
-            </View>
           </Pressable>
         </LinearGradient>
 
@@ -169,15 +165,8 @@ const styles = StyleSheet.create({
   macroBarGoal: { color: 'rgba(255,255,255,0.6)', fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   macroBarTrack: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
   macroBarFill: { height: '100%', borderRadius: 5 },
-  heroAction: { marginTop: 18, height: 62, borderRadius: 22, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 7 },
-  finder: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  finderCorner: { position: 'absolute', width: 12, height: 12, borderColor: '#000' },
-  finder_tl: { top: 0, left: 0, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 6 },
-  finder_tr: { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 6 },
-  finder_bl: { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 6 },
-  finder_br: { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 6 },
-  shutter: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  shutterCore: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  heroAction: { marginTop: 18, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 10, paddingRight: 20 },
+  heroActionIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
