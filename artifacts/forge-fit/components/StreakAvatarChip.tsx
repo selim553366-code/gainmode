@@ -50,9 +50,9 @@ export function StreakAvatarChip({ streak, initial, streakLabel, settingsLabel =
   const ring = tier === 'none' ? [colors.border, colors.border] : [FIRE_PALETTES[tier].outer[0], FIRE_PALETTES[tier].outer[2]];
   return (
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${streak} ${streakLabel}`} onPress={onStreakPress} hitSlop={4} style={[styles.streakPill, { backgroundColor: colors.foreground }]}>
-        <MiniFlame days={streak} dim={`${colors.background}59`} />
-        <Text style={[styles.value, { color: colors.background }]}>{streak}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${streak} ${streakLabel}`} onPress={onStreakPress} hitSlop={4} style={styles.streakPill}>
+        <MiniFlame days={streak} dim={`${colors.foreground}33`} />
+        <Text style={[styles.value, { color: colors.foreground }]}>{streak}</Text>
       </Pressable>
       <Pressable testID="header-action" accessibilityRole="button" accessibilityLabel={settingsLabel} onPress={onAvatarPress} hitSlop={4}>
         <LinearGradient colors={ring as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
@@ -69,8 +69,8 @@ export function StreakAvatarChip({ streak, initial, streakLabel, settingsLabel =
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  streakPill: { height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 15 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  streakPill: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
   value: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.3, minWidth: 10 },
   ring: { width: 46, height: 46, borderRadius: 23, padding: 3 },
   avatar: { flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
