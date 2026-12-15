@@ -14,6 +14,7 @@ import { getWorkoutForDate } from '@/lib/workoutPlan';
 import { badges, badgeText, badgeUi } from '@/lib/badges';
 import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, GainModeWordmark, Screen, triggerHaptic } from '@/components/FitUI';
+import { MacroIcon } from '@/components/MacroIcon';
 import { TodaySessionCard } from '@/components/HomeToday';
 import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
@@ -123,6 +124,7 @@ export default function TodayScreen() {
           <View style={styles.macroRow}>
             {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
               <View key={key} style={[styles.macroTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.macroTileIcon, { backgroundColor: `${MACRO_TILE_COLORS[key]}1A` }]}><MacroIcon macro={key} size={23} color={MACRO_TILE_COLORS[key]} /></View>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.macroTileLabel, { color: colors.mutedForeground }]}>{t(key)}</Text>
                 <Text style={[styles.macroTileValue, { color: colors.foreground }]}>{Math.round(value)}<Text style={[styles.macroTileUnit, { color: colors.mutedForeground }]}> g</Text></Text>
                 <Text style={[styles.macroTileGoal, { color: colors.mutedForeground }]}>/ {goal ?? '—'} g</Text>
@@ -178,8 +180,9 @@ const styles = StyleSheet.create({
   ringText: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.5 },
   macroRow: { flexDirection: 'row', gap: 10 },
   macroTile: { flex: 1, minWidth: 0, borderRadius: 24, borderWidth: 1, padding: 14 },
+  macroTileIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   macroTileLabel: { fontFamily: 'Inter_700Bold', fontSize: 12 },
-  macroTileValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1, marginTop: 6, fontVariant: ['tabular-nums'] },
+  macroTileValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] },
   macroTileUnit: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 0 },
   macroTileGoal: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 1 },
   macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
