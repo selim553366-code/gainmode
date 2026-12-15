@@ -1,13 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { useFit } from '@/context/FitContext';
-import { translate } from '@/lib/i18n';
+import { translate, type Language } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { getMealsForRange } from '@/lib/nutritionDates';
 import { getCurrentStreak } from '@/lib/streak';
@@ -15,21 +13,43 @@ import { getWorkoutForDate } from '@/lib/workoutPlan';
 import { badges, badgeText, badgeUi } from '@/lib/badges';
 import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, GainModeWordmark, Screen, triggerHaptic } from '@/components/FitUI';
-import { CalorieArc, MacroCard, TodaySessionCard } from '@/components/HomeToday';
-import { GameTimerCard } from '@/components/GameTimerCard';
+import { MacroIcon } from '@/components/MacroIcon';
+import { TodaySessionCard } from '@/components/HomeToday';
+import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
-const HERO_DEEP = '#123A8F';
 
-/** The medal drifts up and down a few pixels and sways, so the page feels alive without drawing the eye. */
-function FloatingMedal({ children }: { children: React.ReactNode }) {
-  const reduced = useReducedMotion();
-  const drift = useSharedValue(0);
-  React.useEffect(() => {
-    if (reduced) return;
-    drift.set(withRepeat(withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [drift, reduced]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -4 + drift.get() * 8 }, { rotate: `${-9 + drift.get() * 4}deg` }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+/** One colour per macro on the light tiles. */
+const MACRO_TILE_COLORS = { protein: '#2F6BFF', carbs: '#16A34A', fat: '#8B5CF6' } as const;
+
+/** Calorie progress as a ring on the blue tile; the share eaten is printed in the middle. */
+function CalorieRing({ progress }: { progress: number }) {
+  const size = 84;
+  const stroke = 9;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const shown = Math.min(Math.max(progress, 0), 1);
+  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+      <Circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.22)" strokeWidth={stroke} fill="none" />
+      <Circle cx={size / 2} cy={size / 2} r={radius} stroke="#FFFFFF" strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${circumference * shown} ${circumference}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />
+    </Svg>
+    <Text style={styles.ringText}>{Math.round(progress * 100)}%</Text>
+  </View>;
+}
+
+const GREETINGS: Record<Language, [string, string, string, string]> = {
+  tr: ['Günaydın', 'İyi günler', 'İyi akşamlar', 'İyi geceler'],
+  en: ['Good morning', 'Good afternoon', 'Good evening', 'Good night'],
+  de: ['Guten Morgen', 'Guten Tag', 'Guten Abend', 'Gute Nacht'],
+  fr: ['Bonjour', 'Bon après-midi', 'Bonsoir', 'Bonne nuit'],
+  es: ['Buenos días', 'Buenas tardes', 'Buenas noches', 'Buenas noches'],
+};
+
+/** Morning until noon, afternoon until six, evening until ten, then night. */
+function greetingFor(language: Language, now = new Date()) {
+  const hour = now.getHours();
+  const index = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 22 ? 2 : 3;
+  return (GREETINGS[language] ?? GREETINGS.en)[index];
 }
 
 export default function TodayScreen() {
@@ -62,71 +82,52 @@ export default function TodayScreen() {
   return (
     <Screen sky bottomPadding={120}>
       <View style={styles.topRow}>
-        <View accessibilityLabel="GainMode"><GainModeWordmark color={colors.foreground} width={150} height={22} /></View>
+        <View accessibilityLabel="GainMode" style={styles.wordmarkSlot}><GainModeWordmark color={colors.foreground} width="100%" height={19} /></View>
         <View style={styles.topActions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${streak} ${t('streak')}`}
-            onPress={() => { triggerHaptic(); router.push('/streak'); }}
-            style={[styles.streakChip, { backgroundColor: colors.orange }]}
+            accessibilityLabel={`${badgeText(badgeUi.title, language)} ${unlockedBadgeIds.length} / ${badges.length}`}
+            onPress={() => { triggerHaptic(); router.push('/badges'); }}
+            scaleTo={0.94}
+            style={[styles.badgeChip, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <Ionicons name="flame" size={16} color="#FFFFFF" />
-            <Text style={[styles.streakValue, { color: '#FFFFFF' }]}>{streak}</Text>
+            <BadgeMedal badge={latestBadge} size={30} locked={!unlockedBadgeIds.length} />
+            <Text style={[styles.badgeChipText, { color: colors.foreground }]}>{unlockedBadgeIds.length}/{badges.length}</Text>
           </Pressable>
-          <Pressable
-            testID="header-action"
-            accessibilityRole="button"
-            onPress={() => { triggerHaptic(); router.push('/settings'); }}
-            style={[styles.avatar, { backgroundColor: colors.foreground }]}
-          >
-            <Text style={[styles.avatarText, { color: colors.background }]}>{initial}</Text>
-          </Pressable>
+          <StreakAvatarChip
+          streak={streak}
+          initial={initial}
+          streakLabel={t('streak')}
+          settingsLabel={t('settingsTitle')}
+          onStreakPress={() => { triggerHaptic(); router.push('/streak'); }}
+          onAvatarPress={() => { triggerHaptic(); router.push('/settings'); }}
+          />
         </View>
       </View>
 
-      <View style={styles.greeting}>
-        <View style={styles.greetingCopy}>
-          <Text style={[styles.greetingTitle, { color: colors.foreground }]}>{`${t('goodMorning')},`}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.greetingName, { color: colors.accent }]}>{username ?? ''}</Text>
-          <Text style={[styles.greetingSub, { color: colors.mutedForeground }]}>{t('ready')}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={badgeText(badgeUi.title, language)}
-          onPress={() => { triggerHaptic(); router.push('/badges'); }}
-          scaleTo={0.94}
-          style={styles.medalWrap}
-        >
-          <View pointerEvents="none" style={styles.medalShadow}>
-            <Svg width={104} height={30}>
-              <Defs><RadialGradient id="medalShadow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#0B2A66" stopOpacity={0.34} /><Stop offset="1" stopColor="#0B2A66" stopOpacity={0} /></RadialGradient></Defs>
-              <Ellipse cx={52} cy={15} rx={50} ry={12} fill="url(#medalShadow)" />
-            </Svg>
-          </View>
-          <View style={styles.medalDisc}>
-            <FloatingMedal><BadgeMedal badge={latestBadge} size={92} locked={!unlockedBadgeIds.length} /></FloatingMedal>
-          </View>
-          <View style={[styles.medalCount, { backgroundColor: colors.foreground }]}>
-            <Text style={[styles.medalCountText, { color: colors.background }]}>{unlockedBadgeIds.length} / {badges.length}</Text>
-          </View>
-        </Pressable>
-      </View>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.greeting, { color: colors.foreground }]}>
+        {greetingFor(language)}{username ? <Text style={{ color: colors.accent }}>{`, ${username}`}</Text> : null}
+      </Text>
 
       <View style={styles.content}>
-        <LinearGradient colors={[colors.accent, HERO_DEEP]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { shadowColor: HERO_DEEP }]}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroLead}>
-              <Text style={styles.heroEyebrow}>{t('calories').toUpperCase()}</Text>
-              <AnimatedNumber value={calories} style={styles.heroNumber} />
-              <Text style={styles.heroMeta}>/ {calorieGoal?.toLocaleString() ?? '—'} {t('caloriesShort')}</Text>
+        <View style={styles.bento}>
+          <View style={[styles.calorieTile, { backgroundColor: colors.accent }]}>
+            <View style={styles.calorieCopy}>
+              <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
+              <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
             </View>
-            <CalorieArc progress={calorieProgress} color="#FFFFFF" track="rgba(255,255,255,0.22)" textColor="#FFFFFF" />
+            <CalorieRing progress={calorieProgress} />
           </View>
-          <View style={styles.heroBottom}>
-            <View>
-              <Text style={styles.heroSmallLabel}>{t('remaining')}</Text>
-              <Text style={styles.heroSmallValue}>{calorieGoal ? `${Math.max(calorieGoal - calories, 0)} ${t('caloriesShort')}` : '—'}</Text>
-            </View>
+          <View style={styles.macroRow}>
+            {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
+              <View key={key} style={[styles.macroTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.macroTileIcon, { backgroundColor: `${MACRO_TILE_COLORS[key]}1A` }]}><MacroIcon macro={key} size={23} color={MACRO_TILE_COLORS[key]} /></View>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.macroTileLabel, { color: colors.mutedForeground }]}>{t(key)}</Text>
+                <Text style={[styles.macroTileValue, { color: colors.foreground }]}>{Math.round(value)}<Text style={[styles.macroTileUnit, { color: colors.mutedForeground }]}> g</Text></Text>
+                <Text style={[styles.macroTileGoal, { color: colors.mutedForeground }]}>/ {goal ?? '—'} g</Text>
+                <View style={[styles.macroTileTrack, { backgroundColor: `${MACRO_TILE_COLORS[key]}22` }]}><View style={[styles.macroTileFill, { backgroundColor: MACRO_TILE_COLORS[key], width: `${goal ? Math.min(value / goal, 1) * 100 : 0}%` }]} /></View>
+              </View>
+            ))}
           </View>
           <Pressable
             testID="analyze-meal-photo"
@@ -134,18 +135,13 @@ export default function TodayScreen() {
             accessibilityLabel={t('analyzeMealPhoto')}
             onPress={() => router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } })}
             scaleTo={0.98}
-            style={styles.heroAction}
+            style={[styles.heroAction, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <View style={styles.heroActionCamera}><Ionicons name="camera-outline" size={20} color={colors.accent} /></View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.heroActionText, { color: HERO_DEEP }]}>{t('analyzeMealPhoto')}</Text>
-            <View style={[styles.heroActionArrow, { backgroundColor: colors.accent }]}><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></View>
+            <View style={[styles.heroActionIcon, { backgroundColor: `${colors.accent}1A` }]}>
+              <Ionicons name="camera-outline" size={19} color={colors.accent} />
+            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.heroActionText, { color: colors.foreground }]}>{t('analyzeMealPhoto')}</Text>
           </Pressable>
-        </LinearGradient>
-
-        <View style={styles.macroRow}>
-          <MacroCard label={t('protein')} value={macros.protein} goal={proteinGoal} color={colors.blue} />
-          <MacroCard label={t('carbs')} value={macros.carbs} goal={carbsGoal} color={colors.orange} />
-          <MacroCard label={t('fat')} value={macros.fat} goal={fatGoal} color={colors.plum} />
         </View>
 
         <View style={styles.sectionRow}>
@@ -159,44 +155,37 @@ export default function TodayScreen() {
             ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
             : router.push('/(tabs)/plan'))}
         />
-        <GameTimerCard language={language} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streakChip: { height: 42, borderRadius: 21, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  streakValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.3 },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16 },
-  greeting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 26, marginBottom: 20 },
-  greetingCopy: { flex: 1, minWidth: 0, paddingRight: 8 },
-  greetingTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5 },
-  greetingName: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 40, letterSpacing: -1.5 },
-  greetingSub: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 6 },
-  medalWrap: { width: 106, height: 116, alignItems: 'center' },
-  medalShadow: { position: 'absolute', bottom: 6 },
-  medalDisc: { width: 100, height: 100, alignItems: 'center', justifyContent: 'center' },
-  medalCount: { position: 'absolute', bottom: 0, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 },
-  medalCountText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11.5, letterSpacing: 0.2 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wordmarkSlot: { flexShrink: 1, minWidth: 0, maxWidth: 132, flexBasis: 132, alignItems: 'flex-start' },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
+  badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
+  greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
   content: { paddingTop: 4 },
-  hero: { borderRadius: 34, padding: 22, marginBottom: 14, shadowOpacity: 0.28, shadowRadius: 26, shadowOffset: { width: 0, height: 16 }, elevation: 8 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroLead: { flex: 1, minWidth: 0 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
-  heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 58, letterSpacing: -3, marginTop: 4, fontVariant: ['tabular-nums'] },
-  heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 14, marginTop: -2 },
-  heroBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
-  heroSmallLabel: { color: 'rgba(255,255,255,0.7)', fontFamily: 'Inter_500Medium', fontSize: 12 },
-  heroSmallValue: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 20, letterSpacing: -0.6, marginTop: 2 },
-  heroAction: { marginTop: 18, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 20, paddingRight: 7 },
-  heroActionCamera: { marginRight: 2 },
+  heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 46, letterSpacing: -2.4, marginTop: 4, fontVariant: ['tabular-nums'] },
+  bento: { gap: 10, marginBottom: 26 },
+  calorieTile: { borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, },
+  calorieCopy: { flex: 1, minWidth: 0 },
+  ringText: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.5 },
+  macroRow: { flexDirection: 'row', gap: 10 },
+  macroTile: { flex: 1, minWidth: 0, borderRadius: 24, borderWidth: 1, padding: 14 },
+  macroTileIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  macroTileLabel: { fontFamily: 'Inter_700Bold', fontSize: 12 },
+  macroTileValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] },
+  macroTileUnit: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 0 },
+  macroTileGoal: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 1 },
+  macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
+  macroTileFill: { height: '100%', borderRadius: 4 },
+  heroAction: { height: 56, borderRadius: 28, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 9, paddingRight: 20 },
+  heroActionIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
-  heroActionArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  macroRow: { flexDirection: 'row', gap: 10, marginBottom: 26 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
   sectionAction: { fontFamily: 'Inter_700Bold', fontSize: 13 },

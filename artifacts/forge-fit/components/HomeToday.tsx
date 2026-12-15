@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, G } from 'react-native-svg';
 import { Ionicons } from '@/components/AppIcon';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
@@ -17,19 +16,6 @@ const copy: Record<Language, { today: string; done: string; start: string; resum
   fr: { today: 'Aujourd’hui', done: 'faits', start: 'Commencer la séance', resume: 'Reprendre la séance', finished: 'Séance du jour terminée', viewPlan: 'Voir la semaine', last: 'Dernière pesée', saved: 'Enregistré aujourd’hui', save: 'Enregistrer', update: 'Mettre à jour', noLog: 'Ajoute ta première pesée' },
   es: { today: 'Hoy', done: 'hechos', start: 'Empezar entrenamiento', resume: 'Continuar donde lo dejaste', finished: 'Entrenamiento de hoy hecho', viewPlan: 'Ver la semana', last: 'Último registro', saved: 'Registrado hoy', save: 'Guardar', update: 'Actualizar', noLog: 'Registra tu primer peso' },
 };
-
-/** A ring that keeps swelling out of the start button so the next step is obvious. */
-function PulseRing({ color }: { color: string }) {
-  const reduced = useReducedMotion();
-  const pulse = useSharedValue(0);
-  React.useEffect(() => {
-    if (reduced) return undefined;
-    pulse.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.cubic) }), -1));
-    return () => cancelAnimation(pulse);
-  }, [pulse, reduced]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - pulse.get()), transform: [{ scale: 1 + pulse.get() * 0.7 }] }));
-  return <Animated.View pointerEvents="none" style={[styles.pulse, { borderColor: color }, style]} />;
-}
 
 const AnimatedCircle = Animated.createAnimatedComponent(SvgCircle);
 
@@ -77,68 +63,79 @@ export function MacroCard({ label, value, goal, color }: { label: string; value:
   </View>;
 }
 
+const MINUTE_UNIT: Record<Language, string> = { tr: 'dk', en: 'min', de: 'Min.', fr: 'min', es: 'min' };
+
+const SESSION: Record<Language, { exercises: string; start: string; resume: string; done: string }> = {
+  tr: { exercises: 'hareket', start: 'Başla', resume: 'Devam et', done: 'Bitti' },
+  en: { exercises: 'exercises', start: 'Start', resume: 'Resume', done: 'Done' },
+  de: { exercises: 'Übungen', start: 'Starten', resume: 'Weiter', done: 'Fertig' },
+  fr: { exercises: 'exercices', start: 'Commencer', resume: 'Reprendre', done: 'Fini' },
+  es: { exercises: 'ejercicios', start: 'Empezar', resume: 'Seguir', done: 'Hecho' },
+};
+
 /**
- * Today's session as one slim strip: an icon, the session name with weekday, duration and how many
- * exercises are done, a hairline along the bottom that fills with that progress, and a small
- * arrow with a ring pulsing out of it. On rest days it reads as a calm reminder instead.
+ * Today's session as a plain card: a small date stamp, the session name with its length and size,
+ * one short segment per exercise that fills as each is done, and a single word saying what a tap does.
  */
 export function TodaySessionCard({ workout, language, onOpen }: { workout: Workout | undefined; language: Language; onOpen: () => void }) {
   const colors = useColors();
   const c = copy[language] ?? copy.en;
+  const s = SESSION[language] ?? SESSION.en;
   const t = (key: TranslationKey) => translate(language, key);
-  const reduced = useReducedMotion();
-  const ink = '#FFFFFF';
-  const weekday = new Intl.DateTimeFormat(language, { weekday: 'long' }).format(new Date());
+  const now = new Date();
+  const weekdayShort = new Intl.DateTimeFormat(language, { weekday: 'short' }).format(now).replace('.', '');
   const done = workout ? workout.exercises.filter((exercise) => exercise.completed).length : 0;
   const total = workout?.exercises.length ?? 0;
   const finished = total > 0 && done === total;
-  const accent = '#FFFFFF';
   const label = !workout ? c.viewPlan : finished ? c.finished : done > 0 ? c.resume : c.start;
-  const ratio = total ? done / total : 0;
-  const fill = useSharedValue(reduced ? ratio : 0);
-  React.useEffect(() => {
-    fill.set(reduced ? ratio : withTiming(ratio, { duration: 700, easing: EASE_OUT }));
-  }, [fill, ratio, reduced]);
-  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+  const action = finished ? s.done : done > 0 ? s.resume : s.start;
   const title = workout ? (translate(language, workout.name as TranslationKey) || workout.name) : t('restDayTitle');
-  const caption = workout
-    ? `${weekday} · ${workout.duration} min · ${done}/${total} ${c.done}`
-    : `${weekday} · ${c.viewPlan}`;
+  const caption = workout ? `${workout.duration} ${MINUTE_UNIT[language] ?? 'min'} · ${total} ${s.exercises}` : c.viewPlan;
 
-  return <Pressable testID="open-today-workout" accessibilityRole="button" accessibilityLabel={`${title}. ${label}`} onPress={() => { triggerHaptic(); onOpen(); }} scaleTo={0.98}>
-    <View style={styles.strip}>
-      <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={[styles.stripIcon, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
-        <Ionicons name={!workout ? 'moon-outline' : finished ? 'checkmark' : 'barbell-outline'} size={19} color="#FFFFFF" />
+  return <Pressable
+    testID="open-today-workout"
+    accessibilityRole="button"
+    accessibilityLabel={`${title}. ${caption}. ${label}`}
+    onPress={() => { triggerHaptic(); onOpen(); }}
+    scaleTo={0.985}
+    style={[styles.session, { backgroundColor: colors.card, borderColor: colors.border }]}
+  >
+    <View style={styles.sessionRow}>
+      <View style={[styles.calendar, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={styles.calendarStrip}>
+          <Text style={styles.calendarDay}>{weekdayShort.toLocaleUpperCase(language)}</Text>
+        </View>
+        <Text style={[styles.calendarNum, { color: colors.foreground }]}>{now.getDate()}</Text>
       </View>
       <View style={styles.stripCopy}>
-        <Text numberOfLines={1} style={[styles.stripTitle, { color: ink }]}>{title}</Text>
-        <Text numberOfLines={1} style={[styles.stripCaption, { color: `${ink}A6` }]}>{caption}</Text>
+        <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text numberOfLines={1} style={[styles.sessionCaption, { color: colors.mutedForeground }]}>{caption}</Text>
       </View>
-      <View style={styles.stripArrowWrap}>
-        {workout && !finished ? <PulseRing color={accent} /> : null}
-        <View style={[styles.stripArrow, { backgroundColor: '#FFFFFF' }]}>
-          <Ionicons name="arrow-forward" size={17} color={colors.accent} />
-        </View>
-      </View>
-      {workout && total > 0 ? <View style={[styles.stripTrack, { backgroundColor: `${ink}38` }]}>
-        <Animated.View style={[styles.stripFill, { backgroundColor: accent }, fillStyle]} />
-      </View> : null}
+      {workout
+        ? <Text style={[styles.sessionAction, { color: finished ? colors.mutedForeground : colors.accent }]}>{action}</Text>
+        : <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />}
     </View>
+    {workout && total > 0 ? <View style={styles.segments}>
+      {workout.exercises.map((exercise, index) => (
+        <View key={index} style={[styles.segment, { backgroundColor: exercise.completed ? colors.accent : colors.muted }]} />
+      ))}
+    </View> : null}
   </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  strip: { height: 76, borderRadius: 30, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 11, marginBottom: 14 },
-  stripIcon: { width: 46, height: 46, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  session: { borderRadius: 22, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 14 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  calendar: { width: 46, height: 50, borderRadius: 11, borderWidth: 1, overflow: 'hidden', alignItems: 'center' },
+  calendarStrip: { alignSelf: 'stretch', height: 16, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center' },
+  calendarDay: { fontFamily: 'Inter_800ExtraBold', fontSize: 9, letterSpacing: 0.8, color: '#FFFFFF' },
+  calendarNum: { flex: 1, textAlignVertical: 'center', fontFamily: 'Inter_800ExtraBold', fontSize: 20, lineHeight: 32, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  sessionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 16.5, letterSpacing: -0.4 },
+  sessionCaption: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 2 },
+  sessionAction: { fontFamily: 'Inter_700Bold', fontSize: 14 },
+  segments: { flexDirection: 'row', gap: 4, marginTop: 14 },
+  segment: { flex: 1, height: 4, borderRadius: 2 },
   stripCopy: { flex: 1, minWidth: 0 },
-  stripTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4 },
-  stripCaption: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 2 },
-  stripArrowWrap: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  stripArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  stripTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
-  stripFill: { height: '100%' },
-  pulse: { position: 'absolute', width: 46, height: 46, borderRadius: 23, borderWidth: 2 },
   arcPercent: { position: 'absolute', fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1 },
   arcPercentSign: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   macro: { flex: 1, borderRadius: 24, borderWidth: 1, padding: 12 },

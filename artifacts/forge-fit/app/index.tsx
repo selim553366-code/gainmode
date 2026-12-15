@@ -3,6 +3,7 @@ import { Animated, Easing, Image, PanResponder, Platform, ScrollView, StyleSheet
 import ReAnimated, { Easing as ReEasing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, Defs, G as SvgG, Line as SvgLine, LinearGradient as SvgLinearGradient, Ellipse as SvgEllipse, Path as SvgPath, RadialGradient, Stop } from 'react-native-svg';
 import { PressableScale as Pressable } from '@/components/Motion';
+import { MacroIcon } from '@/components/MacroIcon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/AppIcon';
@@ -204,7 +205,7 @@ function UnitToggle({ unit, onChange, metricLabel, imperialLabel }: { unit: Meas
   return <View style={[styles.unitToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
     {(['metric', 'imperial'] as const).map((option) => {
       const selected = unit === option;
-      return <Pressable key={option} onPress={() => { triggerHaptic(); onChange(option); }} style={[styles.unitOption, selected ? { backgroundColor: colors.primary } : null]}>
+      return <Pressable key={option} scaleTo={1} onPress={() => { triggerHaptic(); onChange(option); }} style={[styles.unitOption, selected ? { backgroundColor: colors.primary } : null]}>
         <Text style={[styles.unitOptionText, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>{option === 'metric' ? metricLabel : imperialLabel}</Text>
       </Pressable>;
     })}
@@ -803,22 +804,19 @@ function Rise({ delay = 0, children, style }: { delay?: number; children: React.
 
 /**
  * An answer tile. Tiles sit two to a row and a lone last tile stretches across. Picking one fills
- * it with the accent gradient, pops it slightly and springs a check into the corner badge.
+ * it with the accent gradient and fades a check into the corner badge, without any bounce.
  */
 function ChoiceButton({ label, selected, onPress, icon }: { label: string; selected: boolean; onPress: () => void; icon?: React.ComponentProps<typeof Ionicons>['name'] }) {
   const colors = useColors();
   const pick = useSharedValue(selected ? 1 : 0);
-  const pop = useSharedValue(1);
   React.useEffect(() => {
-    pick.set(withSpring(selected ? 1 : 0, { damping: 16, stiffness: 240 }));
-    if (selected) pop.set(withSequence(withTiming(1.035, { duration: 110 }), withSpring(1, { damping: 12, stiffness: 260 })));
-  }, [pick, pop, selected]);
+    pick.set(withTiming(selected ? 1 : 0, { duration: 180, easing: ReEasing.out(ReEasing.quad) }));
+  }, [pick, selected]);
   const fillStyle = useAnimatedStyle(() => ({ opacity: pick.get() }));
-  const tileStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
-  const checkStyle = useAnimatedStyle(() => ({ opacity: pick.get(), transform: [{ scale: 0.4 + pick.get() * 0.6 }, { rotate: `${(1 - pick.get()) * -40}deg` }] }));
+  const checkStyle = useAnimatedStyle(() => ({ opacity: pick.get() }));
   const ink = selected ? '#FFFFFF' : colors.foreground;
-  return <ReAnimated.View style={[ui.choiceSlot, tileStyle]}>
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={0.96} style={[ui.choice, icon ? ui.choiceTall : null, { backgroundColor: colors.card, borderColor: selected ? colors.accent : colors.border }]}>
+  return <View style={ui.choiceSlot}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={1} style={[ui.choice, icon ? ui.choiceTall : null, { backgroundColor: colors.card, borderColor: selected ? colors.accent : colors.border }]}>
       <ReAnimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fillStyle]}>
         <LinearGradient colors={['#7FA6FF', colors.accent, '#2F5BD8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       </ReAnimated.View>
@@ -828,7 +826,7 @@ function ChoiceButton({ label, selected, onPress, icon }: { label: string; selec
         <ReAnimated.View style={[ui.choiceBadgeFill, checkStyle]}><Ionicons name="checkmark" size={13} color={colors.accent} /></ReAnimated.View>
       </View>
     </Pressable>
-  </ReAnimated.View>;
+  </View>;
 }
 
 function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: OnboardingMode) => void; onBack: () => void }) {
@@ -843,7 +841,7 @@ function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: Onboardin
       <Rise delay={60}><Text style={[ui.title, { color: colors.foreground }]}>{t('onboardingModeTitle')}</Text></Rise>
       <Rise delay={120}><Text style={[ui.subtitle, { color: colors.mutedForeground }]}>{t('onboardingModeSubtitle')}</Text></Rise>
       <Rise delay={200} style={{ marginTop: 26 }}>
-        <Pressable testID="mode-quick" accessibilityRole="button" onPress={() => onSelect('quick')} scaleTo={0.98}>
+        <Pressable testID="mode-quick" accessibilityRole="button" onPress={() => onSelect('quick')} scaleTo={1}>
           <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ui.modeHero}>
             <Image source={BUMPER_PLATES.yellow} resizeMode="contain" style={ui.modeHeroPlate} />
             <View style={ui.modeHeroTop}>
@@ -857,7 +855,7 @@ function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: Onboardin
         </Pressable>
       </Rise>
       <Rise delay={280} style={{ marginTop: 12 }}>
-        <Pressable testID="mode-detailed" accessibilityRole="button" onPress={() => onSelect('detailed')} scaleTo={0.98} style={[ui.modeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable testID="mode-detailed" accessibilityRole="button" onPress={() => onSelect('detailed')} scaleTo={1} style={[ui.modeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[ui.modeHeroIcon, { backgroundColor: colors.secondary }]}><Ionicons name="analytics-outline" size={22} color={colors.foreground} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[ui.modeCardTitle, { color: colors.foreground }]}>{t('onboardingDetailedTitle')}</Text>
@@ -1447,7 +1445,7 @@ function DemoPreviewFrame({ kind, lockedLabel, t }: { kind: ExploreDemoKind; loc
       <Text style={[styles.demoMuted, { color: colors.mutedForeground }]}>{t('mealCaptureHint')}</Text>
     </View>
     {lockedChip}
-    <View style={[styles.demoNutritionRow, { backgroundColor: colors.card, borderColor: colors.border }]}>{[['flame-outline', t('calories')], ['barbell-outline', t('protein')], ['analytics-outline', t('carbs')]].map(([icon, label]) => <View key={label} style={styles.demoNutritionMetric}><Ionicons name={icon as React.ComponentProps<typeof Ionicons>['name']} size={14} color={colors.primary} /><Text style={[styles.demoMetricLabel, { color: colors.mutedForeground }]}>{label}</Text><Text style={[styles.demoMiniValue, { color: colors.foreground }]}>—</Text></View>)}</View>
+    <View style={[styles.demoNutritionRow, { backgroundColor: colors.card, borderColor: colors.border }]}>{[['flame', t('calories')], ['protein', t('protein')], ['carbs', t('carbs')]].map(([icon, label]) => <View key={label} style={styles.demoNutritionMetric}>{icon === 'protein' || icon === 'carbs' ? <MacroIcon macro={icon} size={15} color={colors.primary} /> : <Ionicons name="flame-outline" size={14} color={colors.primary} />}<Text style={[styles.demoMetricLabel, { color: colors.mutedForeground }]}>{label}</Text><Text style={[styles.demoMiniValue, { color: colors.foreground }]}>—</Text></View>)}</View>
   </View>;
 
   if (kind === 'workout') return <View style={[styles.demoFrame, { backgroundColor: colors.background, borderColor: colors.border }]}>
@@ -1804,7 +1802,7 @@ const ui = StyleSheet.create({
   ctaWrap: { paddingHorizontal: 20, paddingTop: 10 },
   cta: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 26, paddingRight: 7 },
   ctaText: { flexShrink: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  ctaArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
   title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 38, letterSpacing: -1.3, marginTop: 10 },
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 10 },
@@ -1825,7 +1823,7 @@ const ui = StyleSheet.create({
   readyText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 7, marginTop: 18 },
   startText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  startArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  startArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   featureLine: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginTop: 12 },
   welcomeTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5, textAlign: 'center', paddingHorizontal: 4 },
   welcomeSubtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },

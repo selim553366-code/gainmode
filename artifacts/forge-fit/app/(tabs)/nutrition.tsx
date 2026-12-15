@@ -10,7 +10,7 @@ import { useFit, Meal } from '@/context/FitContext';
 import { translate } from '@/lib/i18n';
 import { apiUrl } from '@/lib/api';
 import { useColors } from '@/hooks/useColors';
-import { Card, Header, InlineStatus, Screen } from '@/components/FitUI';
+import { Card, InlineStatus, Screen } from '@/components/FitUI';
 import { HOURLY_PHOTO_ANALYSIS_LIMIT } from '@/lib/usageLimits';
 import { getMealsForRange } from '@/lib/nutritionDates';
 import { AiAccessError, getAiAccessToken, getAiClientId } from '@/lib/aiUsage';
@@ -360,7 +360,6 @@ export default function NutritionScreen() {
     Alert.alert(t('addSavedMeal'), t('foodAdded'));
   };
 
-  const dateLabel = new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const mealGroups = (['breakfast', 'lunch', 'dinner', 'snack'] as const)
     .map((type) => ({ type, items: loggedMeals.filter((meal) => meal.type === type) }))
     .filter((group) => group.items.length > 0);
@@ -393,7 +392,6 @@ export default function NutritionScreen() {
   };
 
   return <Screen sky>
-    <Header eyebrow={dateLabel.toLocaleUpperCase(language)} title={t('nutritionTitle')} />
 
     <WeekCalories days={calorieAdherence(meals, calorieGoal, 7).series} goal={calorieGoal} language={language} colors={colors} />
 

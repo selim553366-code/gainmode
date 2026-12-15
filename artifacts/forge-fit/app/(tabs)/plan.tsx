@@ -4,14 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, Line, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { ArrowRight, Check, Clock, Dumbbell, Layers, Moon } from 'lucide-react-native';
+import { ArrowRight, Check, Clock, Droplets, Dumbbell, Layers, Moon, Wind } from 'lucide-react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { useFit } from '@/context/FitContext';
 import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { getWeekdayKey, getWorkoutCompletionRatio, type MuscleGroup } from '@/lib/workoutPlan';
 import { liveTranslate, type LiveWorkoutCopyKey } from '@/lib/liveWorkoutCopy';
 import { useColors } from '@/hooks/useColors';
-import { EmptyState, Header, Screen, triggerHaptic } from '@/components/FitUI';
+import { EmptyState, Screen, triggerHaptic } from '@/components/FitUI';
 
 const muscleGroupLabels: Record<MuscleGroup, TranslationKey> = {
   chest: 'muscleChest',
@@ -39,12 +39,12 @@ const dayLabels: Record<WeekDay, TranslationKey> = {
   SUN: 'daySun',
 };
 
-const planCopy: Record<Language, { week: string; workouts: string; more: string; done: string; resume: string; live: string; rest: string; today: string; moves: string; time: string; sets: string; minutes: string }> = {
-  tr: { week: 'BU HAFTA', workouts: 'antrenman tamamlandı', more: '+{n} hareket daha', done: 'Tamamlandı', resume: 'Kaldığın yerden devam et', live: 'CANLI', rest: 'Toparlanma', today: 'Bugün', moves: 'Hareketler', time: 'Süre', sets: 'Set', minutes: 'dk' },
-  en: { week: 'THIS WEEK', workouts: 'workouts done', more: '+{n} more exercises', done: 'Completed', resume: 'Pick up where you left off', live: 'LIVE', rest: 'Recovery', today: 'Today', moves: 'Exercises', time: 'Time', sets: 'Sets', minutes: 'min' },
-  de: { week: 'DIESE WOCHE', workouts: 'Trainings erledigt', more: '+{n} weitere Übungen', done: 'Erledigt', resume: 'Dort weitermachen, wo du warst', live: 'LIVE', rest: 'Erholung', today: 'Heute', moves: 'Übungen', time: 'Dauer', sets: 'Sätze', minutes: 'Min' },
-  fr: { week: 'CETTE SEMAINE', workouts: 'séances terminées', more: '+{n} autres exercices', done: 'Terminé', resume: 'Reprendre où tu t’es arrêté', live: 'LIVE', rest: 'Récupération', today: 'Aujourd’hui', moves: 'Exercices', time: 'Durée', sets: 'Séries', minutes: 'min' },
-  es: { week: 'ESTA SEMANA', workouts: 'entrenos hechos', more: '+{n} ejercicios más', done: 'Completado', resume: 'Sigue donde lo dejaste', live: 'EN VIVO', rest: 'Recuperación', today: 'Hoy', moves: 'Ejercicios', time: 'Tiempo', sets: 'Series', minutes: 'min' },
+const planCopy: Record<Language, { week: string; workouts: string; more: string; done: string; resume: string; live: string; rest: string; today: string; moves: string; time: string; sets: string; minutes: string; tips: [string, string, string] }> = {
+  tr: { week: 'BU HAFTA', workouts: 'antrenman tamamlandı', more: '+{n} hareket daha', done: 'Tamamlandı', resume: 'Kaldığın yerden devam et', live: 'CANLI', rest: 'Toparlanma', today: 'Bugün', moves: 'Hareketler', time: 'Süre', sets: 'Set', minutes: 'dk', tips: ['Esneme', 'Su', 'Uyku'] },
+  en: { week: 'THIS WEEK', workouts: 'workouts done', more: '+{n} more exercises', done: 'Completed', resume: 'Pick up where you left off', live: 'LIVE', rest: 'Recovery', today: 'Today', moves: 'Exercises', time: 'Time', sets: 'Sets', minutes: 'min', tips: ['Stretch', 'Water', 'Sleep'] },
+  de: { week: 'DIESE WOCHE', workouts: 'Trainings erledigt', more: '+{n} weitere Übungen', done: 'Erledigt', resume: 'Dort weitermachen, wo du warst', live: 'LIVE', rest: 'Erholung', today: 'Heute', moves: 'Übungen', time: 'Dauer', sets: 'Sätze', minutes: 'Min', tips: ['Dehnen', 'Wasser', 'Schlaf'] },
+  fr: { week: 'CETTE SEMAINE', workouts: 'séances terminées', more: '+{n} autres exercices', done: 'Terminé', resume: 'Reprendre où tu t’es arrêté', live: 'LIVE', rest: 'Récupération', today: 'Aujourd’hui', moves: 'Exercices', time: 'Durée', sets: 'Séries', minutes: 'min', tips: ['Étirements', 'Eau', 'Sommeil'] },
+  es: { week: 'ESTA SEMANA', workouts: 'entrenos hechos', more: '+{n} ejercicios más', done: 'Completado', resume: 'Sigue donde lo dejaste', live: 'EN VIVO', rest: 'Recuperación', today: 'Hoy', moves: 'Ejercicios', time: 'Tiempo', sets: 'Series', minutes: 'min', tips: ['Estirar', 'Agua', 'Sueño'] },
 };
 
 /** Calendar date for each weekday of the current Monday-first week. */
@@ -56,37 +56,53 @@ function weekDates(now = new Date()) {
   });
 }
 
-/**
- * The week as seven capsules. Each one fills from the bottom as its workout gets done, a finished day turns green,
- * a rest day stays an outline with a moon, and the chosen day turns solid ink.
- */
-function WeekCapsules({ activeDay, onSelect, workouts, language }: { activeDay: WeekDay; onSelect: (day: WeekDay) => void; workouts: ReturnType<typeof useFit>['workouts']; language: Language }) {
-  const colors = useColors();
+type WeekProps = { activeDay: WeekDay; onSelect: (day: WeekDay) => void; workouts: ReturnType<typeof useFit>['workouts']; language: Language; restLabel: string };
+
+function useWeekInfo({ activeDay, workouts, language, restLabel }: WeekProps) {
   const dates = weekDates();
   const today = getWeekdayKey() as WeekDay;
+  return weekDays.map((day, index) => {
+    const workout = workouts.find((item) => item.day === day);
+    return {
+      day,
+      date: dates[index],
+      workout,
+      ratio: workout ? getWorkoutCompletionRatio(workout) : 0,
+      done: Boolean(workout?.completed),
+      selected: day === activeDay,
+      isToday: day === today,
+      short: translate(language, dayLabels[day]),
+      name: workout ? (translate(language, workout.name as TranslationKey) || workout.name) : restLabel,
+    };
+  });
+}
+
+/** The week: the chosen day widens into a card with its workout name; the other six stay slim capsules. */
+function WeekCapsules(props: WeekProps) {
+  const colors = useColors();
+  const days = useWeekInfo(props);
   return <View style={styles.capsules}>
-    {weekDays.map((day, index) => {
-      const workout = workouts.find((item) => item.day === day);
-      const ratio = workout ? getWorkoutCompletionRatio(workout) : 0;
-      const done = Boolean(workout?.completed);
-      const selected = day === activeDay;
-      const ink = selected ? colors.background : colors.foreground;
-      const muted = selected ? `${colors.background}99` : colors.mutedForeground;
-      return <Pressable key={day} testID={`plan-day-${day}`} accessibilityRole="tab" accessibilityLabel={translate(language, dayLabels[day])} accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onSelect(day); }} scaleTo={0.92} style={styles.capsuleWrap}>
+    {days.map((d) => {
+      const ink = d.selected ? colors.background : colors.foreground;
+      const muted = d.selected ? `${colors.background}99` : colors.mutedForeground;
+      return <Pressable key={d.day} testID={`plan-day-${d.day}`} accessibilityRole="tab" accessibilityLabel={d.short} accessibilityState={{ selected: d.selected }} onPress={() => { triggerHaptic(); props.onSelect(d.day); }} scaleTo={0.94} style={[styles.capsuleWrap, { flex: d.selected ? 3.6 : 1 }]}>
         <View style={[
           styles.capsule,
-          selected
+          d.selected
             ? { backgroundColor: colors.foreground, borderColor: colors.foreground }
-            : workout ? { backgroundColor: colors.card, borderColor: colors.border } : { backgroundColor: 'transparent', borderColor: colors.border, borderStyle: 'dashed' },
+            : d.workout ? { backgroundColor: colors.card, borderColor: colors.border } : { backgroundColor: 'transparent', borderColor: colors.border, borderStyle: 'dashed' },
         ]}>
-          {workout && !selected ? <View style={[styles.capsuleFill, { height: `${Math.max(done ? 100 : ratio * 100, 0)}%`, backgroundColor: done ? `${colors.success}2E` : `${colors.accent}1F` }]} /> : null}
-          <Text style={[styles.capsuleDay, { color: muted }]}>{translate(language, dayLabels[day])}</Text>
-          <Text style={[styles.capsuleDate, { color: ink }]}>{dates[index]}</Text>
-          <View style={[styles.capsuleIcon, { backgroundColor: done ? colors.success : selected ? colors.accent : workout ? `${colors.accent}18` : 'transparent' }]}>
-            {done ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : workout ? <Dumbbell size={12} color={selected ? '#FFFFFF' : colors.accent} strokeWidth={2.3} /> : <Moon size={12} color={muted} strokeWidth={2.2} />}
+          {d.workout && !d.selected ? <View style={[styles.capsuleFill, { height: `${d.done ? 100 : d.ratio * 100}%`, backgroundColor: d.done ? `${colors.success}2E` : `${colors.accent}1F` }]} /> : null}
+          <Text style={[styles.capsuleDay, { color: muted }]}>{d.short}</Text>
+          <View style={styles.expandMid}>
+            <Text style={[styles.capsuleDate, { color: ink }]}>{d.date}</Text>
+            {d.selected ? <Text numberOfLines={2} style={[styles.expandName, { color: muted }]}>{d.name}</Text> : null}
+          </View>
+          <View style={[styles.capsuleIcon, d.selected ? null : styles.capsuleIconSmall, { backgroundColor: d.done ? colors.success : d.selected ? colors.accent : d.workout ? `${colors.accent}18` : 'transparent' }]}>
+            {d.done ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : d.workout ? <Dumbbell size={12} color={d.selected ? '#FFFFFF' : colors.accent} strokeWidth={2.3} /> : <Moon size={12} color={muted} strokeWidth={2.2} />}
           </View>
         </View>
-        <View style={[styles.todayDot, { backgroundColor: day === today ? colors.accent : 'transparent' }]} />
+        <View style={[styles.todayDot, { backgroundColor: d.isToday ? colors.accent : 'transparent' }]} />
       </Pressable>;
     })}
   </View>;
@@ -143,7 +159,7 @@ export default function PlanScreen() {
     if (workouts[0]?.day && activeDay === workouts[0].day) refreshWorkoutCycleIfReady(activeDay);
   }, [activeDay, refreshWorkoutCycleIfReady, workouts]);
 
-  if (workouts.length === 0) return <Screen><Header eyebrow={t('planEyebrow')} title={t('planTitle')} subtitle={t('planSubtitle')} /><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
+  if (workouts.length === 0) return <Screen><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
 
   const startWorkout = () => {
     if (!active) return;
@@ -151,12 +167,10 @@ export default function PlanScreen() {
     router.push({ pathname: '/workout-session', params: { workoutId: active.id } });
   };
   const totalSets = active?.exercises.reduce((sum, exercise) => sum + (Number(exercise.sets) || 0), 0) ?? 0;
-  const nextIndex = active?.exercises.findIndex((exercise) => !exercise.completed) ?? -1;
   const dayName = (isToday ? copy.today : t(dayLabels[activeDay])).toLocaleUpperCase(language);
 
   return <View style={styles.page}>
     <Screen sky>
-      <Header eyebrow={t('planEyebrow')} title={t('planTitle')} />
 
       <View style={styles.weekHead}>
         <Text style={[styles.weekEyebrow, { color: colors.mutedForeground }]}>{copy.week}</Text>
@@ -165,7 +179,7 @@ export default function PlanScreen() {
           <Text style={[styles.weekCount, { color: colors.foreground }]}>{completedWorkouts}/{workouts.length}</Text>
         </View>
       </View>
-      <WeekCapsules activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} />
+      <WeekCapsules activeDay={activeDay} onSelect={setActiveDay} workouts={workouts} language={language} restLabel={copy.rest} />
 
       {active ? <>
         {/* Session stage: the 3D kettlebell stands on its shadow beside the name of the day's workout. */}
@@ -212,38 +226,6 @@ export default function PlanScreen() {
           </Pressable>
         </View>
 
-        {/* The exercises as a route: done stops are green, the next one is ringed, the rest wait in line. */}
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{copy.moves}</Text>
-          <Text style={[styles.sectionCount, { color: colors.mutedForeground }]}>{active.exercises.length}</Text>
-        </View>
-        <View style={[styles.route, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {active.exercises.map((exercise, index) => {
-            const done = Boolean(exercise.completed);
-            const next = index === nextIndex;
-            const last = index === active.exercises.length - 1;
-            return <Pressable key={exercise.id} accessibilityRole="button" onPress={startWorkout} scaleTo={0.985} style={styles.stop}>
-              <View style={styles.rail}>
-                <View style={[styles.node, done
-                  ? { backgroundColor: colors.success, borderColor: colors.success }
-                  : next ? { backgroundColor: colors.card, borderColor: colors.accent, borderWidth: 2.5 } : { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  {done ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : <Text style={[styles.nodeText, { color: next ? colors.accent : colors.mutedForeground }]}>{index + 1}</Text>}
-                </View>
-                {!last ? <View style={[styles.railLine, { backgroundColor: done ? colors.success : colors.border }]} /> : null}
-              </View>
-              <View style={[styles.stopBody, !last ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border } : null]}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={[styles.stopName, { color: colors.foreground, opacity: done ? 0.5 : 1 }]}>{label(exercise.name)}</Text>
-                  {exercise.muscleGroup ? <Text numberOfLines={1} style={[styles.stopMuscle, { color: colors.mutedForeground }]}>{t(muscleGroupLabels[exercise.muscleGroup as MuscleGroup] ?? 'muscleOther')}</Text> : null}
-                </View>
-                <View style={[styles.setsPill, { backgroundColor: next ? `${colors.accent}14` : `${colors.foreground}0A` }]}>
-                  <Text style={[styles.setsText, { color: next ? colors.accent : colors.foreground }]}>{exercise.sets} × {exercise.reps}</Text>
-                </View>
-              </View>
-            </Pressable>;
-          })}
-        </View>
-
         {/* Live form check: always a night-blue panel, like the camera view it opens. */}
         <LinearGradient testID="live-form-analysis-bar" colors={['#0E1730', '#16264D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.live}>
           <View style={styles.liveTop}>
@@ -269,15 +251,22 @@ export default function PlanScreen() {
           </View>
         </LinearGradient>
       </> : <View style={[styles.rest, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Svg width={140} height={140} viewBox="0 0 140 140" style={styles.restArt}>
-          <Circle cx={70} cy={70} r={66} fill={colors.accent} opacity={0.06} />
-          <Circle cx={70} cy={70} r={46} fill={colors.accent} opacity={0.1} />
-          {[[24, 34], [112, 26], [118, 96], [20, 104], [98, 58]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.8} fill={colors.foreground} opacity={0.45} />)}
-        </Svg>
-        <View style={[styles.restIcon, { backgroundColor: colors.foreground }]}><Moon size={26} color={colors.background} strokeWidth={2.2} /></View>
-        <Text style={[styles.restEyebrow, { color: colors.accent }]}>{copy.rest.toLocaleUpperCase(language)}</Text>
+        <View style={styles.restHead}>
+          <Text style={[styles.restEyebrow, { color: colors.accent }]}>{copy.rest.toLocaleUpperCase(language)}</Text>
+          <View style={[styles.restMoon, { backgroundColor: colors.foreground }]}><Moon size={20} color={colors.background} strokeWidth={2.2} /></View>
+        </View>
         <Text style={[styles.restTitle, { color: colors.foreground }]}>{t('restDayTitle')}</Text>
         <Text style={[styles.restBody, { color: colors.mutedForeground }]}>{t('restDaySubtitle')}</Text>
+        <View style={styles.restTips}>
+          {[
+            { label: copy.tips[0], tone: '#16A34A', icon: Wind },
+            { label: copy.tips[1], tone: '#2F6BFF', icon: Droplets },
+            { label: copy.tips[2], tone: '#8B5CF6', icon: Moon },
+          ].map(({ label: tip, tone, icon: Icon }) => <View key={tip} style={[styles.restTip, { backgroundColor: `${tone}14` }]}>
+            <View style={[styles.restTipIcon, { backgroundColor: `${tone}26` }]}><Icon size={18} color={tone} strokeWidth={2.3} /></View>
+            <Text style={[styles.restTipText, { color: colors.foreground }]}>{tip}</Text>
+          </View>)}
+        </View>
       </View>}
     </Screen>
   </View>;
@@ -297,6 +286,9 @@ const styles = StyleSheet.create({
   capsuleDay: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.4 },
   capsuleDate: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, letterSpacing: -0.6 },
   capsuleIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  capsuleIconSmall: { width: 22, height: 22, borderRadius: 11 },
+  expandMid: { alignItems: 'center', paddingHorizontal: 6 },
+  expandName: { fontFamily: 'Inter_700Bold', fontSize: 11, textAlign: 'center', marginTop: 2 },
   todayDot: { width: 5, height: 5, borderRadius: 3, marginTop: 6 },
   stage: { borderRadius: 32, borderWidth: 1, padding: 20, marginBottom: 22 },
   stageTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
@@ -320,21 +312,7 @@ const styles = StyleSheet.create({
   progressText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13 },
   cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', paddingLeft: 26, paddingRight: 8 },
   ctaText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
-  ctaArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
-  sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
-  sectionCount: { fontFamily: 'Inter_700Bold', fontSize: 14 },
-  route: { borderRadius: 28, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 22 },
-  stop: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  rail: { width: 30, alignItems: 'center', paddingTop: 14 },
-  node: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  nodeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 12 },
-  railLine: { position: 'absolute', top: 44, bottom: -14, width: 2, borderRadius: 1 },
-  stopBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
-  stopName: { fontFamily: 'Inter_700Bold', fontSize: 14.5, letterSpacing: -0.2 },
-  stopMuscle: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 2 },
-  setsPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  setsText: { fontFamily: 'Inter_700Bold', fontSize: 12, fontVariant: ['tabular-nums'] },
+  ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   livePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(61,214,140,0.16)' },
@@ -348,10 +326,14 @@ const styles = StyleSheet.create({
   liveChoices: { flexDirection: 'row', gap: 8, marginTop: 16 },
   liveChoice: { flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   liveChoiceText: { fontFamily: 'Inter_700Bold', fontSize: 12.5, color: '#FFFFFF', flexShrink: 1 },
-  rest: { borderRadius: 32, borderWidth: 1, paddingVertical: 34, paddingHorizontal: 24, alignItems: 'center', marginBottom: 18, overflow: 'hidden' },
-  restArt: { position: 'absolute', top: 6 },
-  restIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
-  restEyebrow: { fontFamily: 'Inter_800ExtraBold', fontSize: 10.5, letterSpacing: 1.4, marginTop: 40 },
-  restTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, letterSpacing: -1.2, textAlign: 'center', marginTop: 6 },
-  restBody: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8, maxWidth: 290 },
+  rest: { borderRadius: 32, borderWidth: 1, padding: 22, marginBottom: 18 },
+  restHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  restMoon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  restEyebrow: { fontFamily: 'Inter_800ExtraBold', fontSize: 10.5, letterSpacing: 1.4 },
+  restTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, letterSpacing: -1.6, marginTop: 14 },
+  restBody: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginTop: 8 },
+  restTips: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  restTip: { flex: 1, borderRadius: 22, paddingVertical: 14, alignItems: 'center', gap: 8 },
+  restTipIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  restTipText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
 });

@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { triggerHaptic } from '@/components/FitUI';
@@ -44,10 +43,8 @@ export function TodayWeightBar({ language, tracksWeight, onSave, logs = [], fall
   const start = round1(last?.value ?? fallbackWeight ?? 70);
   const [value, setValue] = React.useState(start);
   const [text, setText] = React.useState(start.toFixed(1));
-  const check = useSharedValue(loggedToday ? 1 : 0);
 
   React.useEffect(() => { setValue(start); setText(start.toFixed(1)); }, [start]);
-  React.useEffect(() => { check.set(withSpring(loggedToday ? 1 : 0, { damping: 12, stiffness: 200 })); }, [check, loggedToday]);
 
   const setFromKg = (kg: number) => {
     const next = round1(Math.min(200, Math.max(35, kg)));
@@ -65,7 +62,6 @@ export function TodayWeightBar({ language, tracksWeight, onSave, logs = [], fall
     onSave(value);
   };
 
-  const checkStyle = useAnimatedStyle(() => ({ opacity: check.get(), transform: [{ scale: 0.5 + check.get() * 0.5 }] }));
 
   if (!tracksWeight) return null;
 
@@ -79,24 +75,6 @@ export function TodayWeightBar({ language, tracksWeight, onSave, logs = [], fall
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: `${colors.accent}18` }]}>
-          <Ionicons name="scale-outline" size={19} color={colors.accent} />
-        </View>
-        <View style={styles.copy}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{t('weeklyAddWeight')}</Text>
-          <View style={styles.subRow}>
-            <Text numberOfLines={1} style={[styles.sub, { color: colors.mutedForeground }]}>{last ? `${c.last}: ${last.value.toFixed(1)} kg` : c.noLog}</Text>
-            {loggedToday ? (
-              <Animated.View style={[styles.savedBadge, { backgroundColor: `${colors.success}18` }, checkStyle]}>
-                <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-                <Text numberOfLines={1} style={[styles.savedText, { color: colors.success }]}>{c.logged}</Text>
-              </Animated.View>
-            ) : null}
-          </View>
-        </View>
-      </View>
-
       <WeightDial value={value} unit="metric" inputValue={text} onInputChange={onType} onChange={setFromKg} />
 
       <View style={styles.footer}>
@@ -124,19 +102,11 @@ export function TodayWeightBar({ language, tracksWeight, onSave, logs = [], fall
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 12 },
-  icon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, minWidth: 0 },
-  title: { fontFamily: 'Inter_800ExtraBold', fontSize: 19, letterSpacing: -0.7 },
-  subRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  sub: { flexShrink: 1, fontFamily: 'Inter_500Medium', fontSize: 12 },
-  savedBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
-  savedText: { fontFamily: 'Inter_700Bold', fontSize: 10.5 },
   footer: { marginTop: 12, gap: 12 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 28, justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
   pillText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   save: { height: 62, borderRadius: 31, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 8 },
   saveText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  saveArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  saveArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });
