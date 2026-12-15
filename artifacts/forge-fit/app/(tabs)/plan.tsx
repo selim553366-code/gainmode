@@ -151,7 +151,6 @@ export default function PlanScreen() {
     router.push({ pathname: '/workout-session', params: { workoutId: active.id } });
   };
   const totalSets = active?.exercises.reduce((sum, exercise) => sum + (Number(exercise.sets) || 0), 0) ?? 0;
-  const nextIndex = active?.exercises.findIndex((exercise) => !exercise.completed) ?? -1;
   const dayName = (isToday ? copy.today : t(dayLabels[activeDay])).toLocaleUpperCase(language);
 
   return <View style={styles.page}>
@@ -209,38 +208,6 @@ export default function PlanScreen() {
             <Text style={[styles.ctaText, { color: colors.background }]}>{active.completed ? copy.done : completedCount > 0 ? copy.resume : t('startWorkout')}</Text>
             <View style={[styles.ctaArrow, { backgroundColor: colors.accent }]}>{active.completed ? <Check size={17} color="#FFFFFF" strokeWidth={3} /> : <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.4} />}</View>
           </Pressable>
-        </View>
-
-        {/* The exercises as a route: done stops are green, the next one is ringed, the rest wait in line. */}
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{copy.moves}</Text>
-          <Text style={[styles.sectionCount, { color: colors.mutedForeground }]}>{active.exercises.length}</Text>
-        </View>
-        <View style={[styles.route, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          {active.exercises.map((exercise, index) => {
-            const done = Boolean(exercise.completed);
-            const next = index === nextIndex;
-            const last = index === active.exercises.length - 1;
-            return <Pressable key={exercise.id} accessibilityRole="button" onPress={startWorkout} scaleTo={0.985} style={styles.stop}>
-              <View style={styles.rail}>
-                <View style={[styles.node, done
-                  ? { backgroundColor: colors.success, borderColor: colors.success }
-                  : next ? { backgroundColor: colors.card, borderColor: colors.accent, borderWidth: 2.5 } : { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  {done ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : <Text style={[styles.nodeText, { color: next ? colors.accent : colors.mutedForeground }]}>{index + 1}</Text>}
-                </View>
-                {!last ? <View style={[styles.railLine, { backgroundColor: done ? colors.success : colors.border }]} /> : null}
-              </View>
-              <View style={[styles.stopBody, !last ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border } : null]}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={[styles.stopName, { color: colors.foreground, opacity: done ? 0.5 : 1 }]}>{label(exercise.name)}</Text>
-                  {exercise.muscleGroup ? <Text numberOfLines={1} style={[styles.stopMuscle, { color: colors.mutedForeground }]}>{t(muscleGroupLabels[exercise.muscleGroup as MuscleGroup] ?? 'muscleOther')}</Text> : null}
-                </View>
-                <View style={[styles.setsPill, { backgroundColor: next ? `${colors.accent}14` : `${colors.foreground}0A` }]}>
-                  <Text style={[styles.setsText, { color: next ? colors.accent : colors.foreground }]}>{exercise.sets} × {exercise.reps}</Text>
-                </View>
-              </View>
-            </Pressable>;
-          })}
         </View>
 
         {/* Live form check: always a night-blue panel, like the camera view it opens. */}
@@ -320,20 +287,6 @@ const styles = StyleSheet.create({
   cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', paddingLeft: 26, paddingRight: 8 },
   ctaText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   ctaArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
-  sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
-  sectionCount: { fontFamily: 'Inter_700Bold', fontSize: 14 },
-  route: { borderRadius: 28, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 22 },
-  stop: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  rail: { width: 30, alignItems: 'center', paddingTop: 14 },
-  node: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  nodeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 12 },
-  railLine: { position: 'absolute', top: 44, bottom: -14, width: 2, borderRadius: 1 },
-  stopBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
-  stopName: { fontFamily: 'Inter_700Bold', fontSize: 14.5, letterSpacing: -0.2 },
-  stopMuscle: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 2 },
-  setsPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  setsText: { fontFamily: 'Inter_700Bold', fontSize: 12, fontVariant: ['tabular-nums'] },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   livePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(61,214,140,0.16)' },
