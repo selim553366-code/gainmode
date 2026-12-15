@@ -204,7 +204,7 @@ function UnitToggle({ unit, onChange, metricLabel, imperialLabel }: { unit: Meas
   return <View style={[styles.unitToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
     {(['metric', 'imperial'] as const).map((option) => {
       const selected = unit === option;
-      return <Pressable key={option} onPress={() => { triggerHaptic(); onChange(option); }} style={[styles.unitOption, selected ? { backgroundColor: colors.primary } : null]}>
+      return <Pressable key={option} scaleTo={1} onPress={() => { triggerHaptic(); onChange(option); }} style={[styles.unitOption, selected ? { backgroundColor: colors.primary } : null]}>
         <Text style={[styles.unitOptionText, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>{option === 'metric' ? metricLabel : imperialLabel}</Text>
       </Pressable>;
     })}
@@ -803,22 +803,19 @@ function Rise({ delay = 0, children, style }: { delay?: number; children: React.
 
 /**
  * An answer tile. Tiles sit two to a row and a lone last tile stretches across. Picking one fills
- * it with the accent gradient, pops it slightly and springs a check into the corner badge.
+ * it with the accent gradient and fades a check into the corner badge, without any bounce.
  */
 function ChoiceButton({ label, selected, onPress, icon }: { label: string; selected: boolean; onPress: () => void; icon?: React.ComponentProps<typeof Ionicons>['name'] }) {
   const colors = useColors();
   const pick = useSharedValue(selected ? 1 : 0);
-  const pop = useSharedValue(1);
   React.useEffect(() => {
-    pick.set(withSpring(selected ? 1 : 0, { damping: 16, stiffness: 240 }));
-    if (selected) pop.set(withSequence(withTiming(1.035, { duration: 110 }), withSpring(1, { damping: 12, stiffness: 260 })));
-  }, [pick, pop, selected]);
+    pick.set(withTiming(selected ? 1 : 0, { duration: 180, easing: ReEasing.out(ReEasing.quad) }));
+  }, [pick, selected]);
   const fillStyle = useAnimatedStyle(() => ({ opacity: pick.get() }));
-  const tileStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
-  const checkStyle = useAnimatedStyle(() => ({ opacity: pick.get(), transform: [{ scale: 0.4 + pick.get() * 0.6 }, { rotate: `${(1 - pick.get()) * -40}deg` }] }));
+  const checkStyle = useAnimatedStyle(() => ({ opacity: pick.get() }));
   const ink = selected ? '#FFFFFF' : colors.foreground;
-  return <ReAnimated.View style={[ui.choiceSlot, tileStyle]}>
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={0.96} style={[ui.choice, icon ? ui.choiceTall : null, { backgroundColor: colors.card, borderColor: selected ? colors.accent : colors.border }]}>
+  return <View style={ui.choiceSlot}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={1} style={[ui.choice, icon ? ui.choiceTall : null, { backgroundColor: colors.card, borderColor: selected ? colors.accent : colors.border }]}>
       <ReAnimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fillStyle]}>
         <LinearGradient colors={['#7FA6FF', colors.accent, '#2F5BD8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       </ReAnimated.View>
@@ -828,7 +825,7 @@ function ChoiceButton({ label, selected, onPress, icon }: { label: string; selec
         <ReAnimated.View style={[ui.choiceBadgeFill, checkStyle]}><Ionicons name="checkmark" size={13} color={colors.accent} /></ReAnimated.View>
       </View>
     </Pressable>
-  </ReAnimated.View>;
+  </View>;
 }
 
 function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: OnboardingMode) => void; onBack: () => void }) {
@@ -843,7 +840,7 @@ function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: Onboardin
       <Rise delay={60}><Text style={[ui.title, { color: colors.foreground }]}>{t('onboardingModeTitle')}</Text></Rise>
       <Rise delay={120}><Text style={[ui.subtitle, { color: colors.mutedForeground }]}>{t('onboardingModeSubtitle')}</Text></Rise>
       <Rise delay={200} style={{ marginTop: 26 }}>
-        <Pressable testID="mode-quick" accessibilityRole="button" onPress={() => onSelect('quick')} scaleTo={0.98}>
+        <Pressable testID="mode-quick" accessibilityRole="button" onPress={() => onSelect('quick')} scaleTo={1}>
           <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ui.modeHero}>
             <Image source={BUMPER_PLATES.yellow} resizeMode="contain" style={ui.modeHeroPlate} />
             <View style={ui.modeHeroTop}>
@@ -857,7 +854,7 @@ function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: Onboardin
         </Pressable>
       </Rise>
       <Rise delay={280} style={{ marginTop: 12 }}>
-        <Pressable testID="mode-detailed" accessibilityRole="button" onPress={() => onSelect('detailed')} scaleTo={0.98} style={[ui.modeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable testID="mode-detailed" accessibilityRole="button" onPress={() => onSelect('detailed')} scaleTo={1} style={[ui.modeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[ui.modeHeroIcon, { backgroundColor: colors.secondary }]}><Ionicons name="analytics-outline" size={22} color={colors.foreground} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[ui.modeCardTitle, { color: colors.foreground }]}>{t('onboardingDetailedTitle')}</Text>
