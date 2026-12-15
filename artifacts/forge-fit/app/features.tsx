@@ -57,7 +57,7 @@ export default function FeaturesScreen() {
 
   return (
     <Screen bottomPadding={120}>
-      <Header title={t('featuresTitle')} subtitle={t('featuresSubtitle')} action="close-outline" onAction={() => router.back()} />
+      <Header title={t('featuresTitle')} subtitle={t('featuresSubtitle')} action="close" onAction={() => router.back()} />
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <Image source={require('@/assets/images/coach-background.jpeg')} resizeMode="cover" style={styles.heroImage} />
         <View style={styles.heroOverlay} />
