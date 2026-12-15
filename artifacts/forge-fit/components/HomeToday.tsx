@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, G } from 'react-native-svg';
 import { Ionicons } from '@/components/AppIcon';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
@@ -17,19 +17,6 @@ const copy: Record<Language, { today: string; done: string; start: string; resum
   fr: { today: 'Aujourd’hui', done: 'faits', start: 'Commencer la séance', resume: 'Reprendre la séance', finished: 'Séance du jour terminée', viewPlan: 'Voir la semaine', last: 'Dernière pesée', saved: 'Enregistré aujourd’hui', save: 'Enregistrer', update: 'Mettre à jour', noLog: 'Ajoute ta première pesée' },
   es: { today: 'Hoy', done: 'hechos', start: 'Empezar entrenamiento', resume: 'Continuar donde lo dejaste', finished: 'Entrenamiento de hoy hecho', viewPlan: 'Ver la semana', last: 'Último registro', saved: 'Registrado hoy', save: 'Guardar', update: 'Actualizar', noLog: 'Registra tu primer peso' },
 };
-
-/** A ring that keeps swelling out of the start button so the next step is obvious. */
-function PulseRing({ color }: { color: string }) {
-  const reduced = useReducedMotion();
-  const pulse = useSharedValue(0);
-  React.useEffect(() => {
-    if (reduced) return undefined;
-    pulse.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.cubic) }), -1));
-    return () => cancelAnimation(pulse);
-  }, [pulse, reduced]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.55 * (1 - pulse.get()), transform: [{ scale: 1 + pulse.get() * 0.7 }] }));
-  return <Animated.View pointerEvents="none" style={[styles.pulse, { borderColor: color }, style]} />;
-}
 
 const AnimatedCircle = Animated.createAnimatedComponent(SvgCircle);
 
@@ -82,63 +69,84 @@ export function MacroCard({ label, value, goal, color }: { label: string; value:
  * exercises are done, a hairline along the bottom that fills with that progress, and a small
  * arrow with a ring pulsing out of it. On rest days it reads as a calm reminder instead.
  */
+const MINUTE_UNIT: Record<Language, string> = { tr: 'dk', en: 'min', de: 'Min.', fr: 'min', es: 'min' };
+
+/**
+ * Today's workout as a ticket: the session on the main part, the length on a perforated stub.
+ * Tapping tears the stub off a little before the session opens.
+ */
 export function TodaySessionCard({ workout, language, onOpen }: { workout: Workout | undefined; language: Language; onOpen: () => void }) {
   const colors = useColors();
   const c = copy[language] ?? copy.en;
   const t = (key: TranslationKey) => translate(language, key);
   const reduced = useReducedMotion();
-  const ink = '#FFFFFF';
   const weekday = new Intl.DateTimeFormat(language, { weekday: 'long' }).format(new Date());
   const done = workout ? workout.exercises.filter((exercise) => exercise.completed).length : 0;
   const total = workout?.exercises.length ?? 0;
   const finished = total > 0 && done === total;
-  const accent = '#FFFFFF';
   const label = !workout ? c.viewPlan : finished ? c.finished : done > 0 ? c.resume : c.start;
   const ratio = total ? done / total : 0;
   const fill = useSharedValue(reduced ? ratio : 0);
+  const tear = useSharedValue(0);
+  const opening = React.useRef(false);
   React.useEffect(() => {
     fill.set(reduced ? ratio : withTiming(ratio, { duration: 700, easing: EASE_OUT }));
   }, [fill, ratio, reduced]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+  const stubStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tear.get() * 6 }, { translateY: tear.get() * 3 }, { rotate: `${tear.get() * 7}deg` }] }));
   const title = workout ? (translate(language, workout.name as TranslationKey) || workout.name) : t('restDayTitle');
-  const caption = workout
-    ? `${weekday} · ${workout.duration} min · ${done}/${total} ${c.done}`
-    : `${weekday} · ${c.viewPlan}`;
+  const caption = workout ? `${weekday} · ${done}/${total} ${c.done}` : weekday;
+  const open = () => {
+    if (opening.current) return;
+    triggerHaptic();
+    if (reduced) { onOpen(); return; }
+    opening.current = true;
+    tear.set(withSequence(withTiming(1, { duration: 170, easing: EASE_OUT }), withDelay(320, withTiming(0, { duration: 0 }))));
+    setTimeout(() => { opening.current = false; onOpen(); }, 210);
+  };
+  const deep = '#123A8F';
 
-  return <Pressable testID="open-today-workout" accessibilityRole="button" accessibilityLabel={`${title}. ${label}`} onPress={() => { triggerHaptic(); onOpen(); }} scaleTo={0.98}>
-    <View style={styles.strip}>
-      <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={[styles.stripIcon, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
-        <Ionicons name={!workout ? 'moon-outline' : finished ? 'checkmark' : 'barbell-outline'} size={19} color="#FFFFFF" />
-      </View>
-      <View style={styles.stripCopy}>
-        <Text numberOfLines={1} style={[styles.stripTitle, { color: ink }]}>{title}</Text>
-        <Text numberOfLines={1} style={[styles.stripCaption, { color: `${ink}A6` }]}>{caption}</Text>
-      </View>
-      <View style={styles.stripArrowWrap}>
-        {workout && !finished ? <PulseRing color={accent} /> : null}
-        <View style={[styles.stripArrow, { backgroundColor: '#FFFFFF' }]}>
-          <Ionicons name="arrow-forward" size={17} color={colors.accent} />
+  return <Pressable testID="open-today-workout" accessibilityRole="button" accessibilityLabel={`${title}. ${label}`} onPress={open} scaleTo={0.985}>
+    <View style={styles.ticket}>
+      <View style={styles.ticketMain}>
+        <LinearGradient colors={[colors.accent, deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.ticketIcon}>
+          <Ionicons name={!workout ? 'moon-outline' : finished ? 'checkmark' : 'barbell-outline'} size={19} color="#FFFFFF" />
         </View>
+        <View style={styles.stripCopy}>
+          <Text numberOfLines={1} style={styles.ticketKicker}>{label.toLocaleUpperCase(language)}</Text>
+          <Text numberOfLines={1} style={styles.stripTitle}>{title}</Text>
+          <Text numberOfLines={1} style={styles.stripCaption}>{caption}</Text>
+        </View>
+        {workout && total > 0 ? <View style={styles.stripTrack}>
+          <Animated.View style={[styles.stripFill, fillStyle]} />
+        </View> : null}
       </View>
-      {workout && total > 0 ? <View style={[styles.stripTrack, { backgroundColor: `${ink}38` }]}>
-        <Animated.View style={[styles.stripFill, { backgroundColor: accent }, fillStyle]} />
-      </View> : null}
+      <Animated.View style={[styles.ticketStub, { backgroundColor: colors.card, borderColor: `${colors.accent}55` }, stubStyle]}>
+        {workout
+          ? <>
+            <Text style={[styles.stubValue, { color: deep }]}>{workout.duration}</Text>
+            <Text style={[styles.stubUnit, { color: colors.accent }]}>{MINUTE_UNIT[language] ?? 'min'}</Text>
+          </>
+          : <Ionicons name="calendar-outline" size={22} color={colors.accent} />}
+      </Animated.View>
     </View>
   </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  strip: { height: 76, borderRadius: 30, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 11, marginBottom: 14 },
-  stripIcon: { width: 46, height: 46, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  ticket: { height: 84, flexDirection: 'row', marginBottom: 14 },
+  ticketMain: { flex: 1, borderTopLeftRadius: 26, borderBottomLeftRadius: 26, borderTopRightRadius: 8, borderBottomRightRadius: 8, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 12 },
+  ticketIcon: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
+  ticketKicker: { fontFamily: 'Inter_800ExtraBold', fontSize: 9.5, letterSpacing: 1.1, color: 'rgba(255,255,255,0.72)' },
+  ticketStub: { width: 76, marginLeft: 3, borderTopRightRadius: 26, borderBottomRightRadius: 26, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, borderLeftWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', transformOrigin: 'left bottom' },
+  stubValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, lineHeight: 28, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  stubUnit: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 0.4 },
   stripCopy: { flex: 1, minWidth: 0 },
-  stripTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4 },
-  stripCaption: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 2 },
-  stripArrowWrap: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  stripArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  stripTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
-  stripFill: { height: '100%' },
-  pulse: { position: 'absolute', width: 46, height: 46, borderRadius: 23, borderWidth: 2 },
+  stripTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4, color: '#FFFFFF' },
+  stripCaption: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 1, color: 'rgba(255,255,255,0.68)' },
+  stripTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.22)' },
+  stripFill: { height: '100%', backgroundColor: '#FFFFFF' },
   arcPercent: { position: 'absolute', fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1 },
   arcPercentSign: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   macro: { flex: 1, borderRadius: 24, borderWidth: 1, padding: 12 },
