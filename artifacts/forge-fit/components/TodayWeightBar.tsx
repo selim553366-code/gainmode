@@ -108,5 +108,5 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   save: { height: 62, borderRadius: 31, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 8 },
   saveText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  saveArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  saveArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

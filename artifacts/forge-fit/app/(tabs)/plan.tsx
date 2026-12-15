@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   progressText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13 },
   cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', paddingLeft: 26, paddingRight: 8 },
   ctaText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
-  ctaArrow: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   livePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(61,214,140,0.16)' },
