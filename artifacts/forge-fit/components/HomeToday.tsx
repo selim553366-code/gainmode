@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, G } from 'react-native-svg';
 import { Ionicons } from '@/components/AppIcon';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
@@ -64,89 +63,76 @@ export function MacroCard({ label, value, goal, color }: { label: string; value:
   </View>;
 }
 
-/**
- * Today's session as one slim strip: an icon, the session name with weekday, duration and how many
- * exercises are done, a hairline along the bottom that fills with that progress, and a small
- * arrow with a ring pulsing out of it. On rest days it reads as a calm reminder instead.
- */
 const MINUTE_UNIT: Record<Language, string> = { tr: 'dk', en: 'min', de: 'Min.', fr: 'min', es: 'min' };
 
+const SESSION: Record<Language, { exercises: string; start: string; resume: string; done: string }> = {
+  tr: { exercises: 'hareket', start: 'Başla', resume: 'Devam et', done: 'Bitti' },
+  en: { exercises: 'exercises', start: 'Start', resume: 'Resume', done: 'Done' },
+  de: { exercises: 'Übungen', start: 'Starten', resume: 'Weiter', done: 'Fertig' },
+  fr: { exercises: 'exercices', start: 'Commencer', resume: 'Reprendre', done: 'Fini' },
+  es: { exercises: 'ejercicios', start: 'Empezar', resume: 'Seguir', done: 'Hecho' },
+};
+
 /**
- * Today's workout as a ticket: the session on the main part, the length on a perforated stub.
- * Tapping tears the stub off a little before the session opens.
+ * Today's session as a plain card: a small date stamp, the session name with its length and size,
+ * one short segment per exercise that fills as each is done, and a single word saying what a tap does.
  */
 export function TodaySessionCard({ workout, language, onOpen }: { workout: Workout | undefined; language: Language; onOpen: () => void }) {
   const colors = useColors();
   const c = copy[language] ?? copy.en;
+  const s = SESSION[language] ?? SESSION.en;
   const t = (key: TranslationKey) => translate(language, key);
-  const reduced = useReducedMotion();
-  const weekday = new Intl.DateTimeFormat(language, { weekday: 'long' }).format(new Date());
+  const now = new Date();
+  const weekdayShort = new Intl.DateTimeFormat(language, { weekday: 'short' }).format(now).replace('.', '');
   const done = workout ? workout.exercises.filter((exercise) => exercise.completed).length : 0;
   const total = workout?.exercises.length ?? 0;
   const finished = total > 0 && done === total;
   const label = !workout ? c.viewPlan : finished ? c.finished : done > 0 ? c.resume : c.start;
-  const ratio = total ? done / total : 0;
-  const fill = useSharedValue(reduced ? ratio : 0);
-  const tear = useSharedValue(0);
-  const opening = React.useRef(false);
-  React.useEffect(() => {
-    fill.set(reduced ? ratio : withTiming(ratio, { duration: 700, easing: EASE_OUT }));
-  }, [fill, ratio, reduced]);
-  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
-  const stubStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tear.get() * 6 }, { translateY: tear.get() * 3 }, { rotate: `${tear.get() * 7}deg` }] }));
+  const action = finished ? s.done : done > 0 ? s.resume : s.start;
   const title = workout ? (translate(language, workout.name as TranslationKey) || workout.name) : t('restDayTitle');
-  const caption = workout ? `${weekday} · ${done}/${total} ${c.done}` : weekday;
-  const open = () => {
-    if (opening.current) return;
-    triggerHaptic();
-    if (reduced) { onOpen(); return; }
-    opening.current = true;
-    tear.set(withSequence(withTiming(1, { duration: 170, easing: EASE_OUT }), withDelay(320, withTiming(0, { duration: 0 }))));
-    setTimeout(() => { opening.current = false; onOpen(); }, 210);
-  };
-  const deep = '#123A8F';
+  const caption = workout ? `${workout.duration} ${MINUTE_UNIT[language] ?? 'min'} · ${total} ${s.exercises}` : c.viewPlan;
 
-  return <Pressable testID="open-today-workout" accessibilityRole="button" accessibilityLabel={`${title}. ${label}`} onPress={open} scaleTo={0.985}>
-    <View style={styles.ticket}>
-      <View style={styles.ticketMain}>
-        <LinearGradient colors={[colors.accent, deep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <View style={styles.ticketIcon}>
-          <Ionicons name={!workout ? 'moon-outline' : finished ? 'checkmark' : 'barbell-outline'} size={19} color="#FFFFFF" />
-        </View>
-        <View style={styles.stripCopy}>
-          <Text numberOfLines={1} style={styles.ticketKicker}>{label.toLocaleUpperCase(language)}</Text>
-          <Text numberOfLines={1} style={styles.stripTitle}>{title}</Text>
-          <Text numberOfLines={1} style={styles.stripCaption}>{caption}</Text>
-        </View>
-        {workout && total > 0 ? <View style={styles.stripTrack}>
-          <Animated.View style={[styles.stripFill, fillStyle]} />
-        </View> : null}
+  return <Pressable
+    testID="open-today-workout"
+    accessibilityRole="button"
+    accessibilityLabel={`${title}. ${caption}. ${label}`}
+    onPress={() => { triggerHaptic(); onOpen(); }}
+    scaleTo={0.985}
+    style={[styles.session, { backgroundColor: colors.card, borderColor: colors.border }]}
+  >
+    <View style={styles.sessionRow}>
+      <View style={[styles.dateStamp, { borderRightColor: colors.border }]}>
+        <Text style={[styles.dateDay, { color: colors.mutedForeground }]}>{weekdayShort.toLocaleUpperCase(language)}</Text>
+        <Text style={[styles.dateNum, { color: colors.foreground }]}>{now.getDate()}</Text>
       </View>
-      <Animated.View style={[styles.ticketStub, { backgroundColor: colors.card, borderColor: `${colors.accent}55` }, stubStyle]}>
-        {workout
-          ? <>
-            <Text style={[styles.stubValue, { color: deep }]}>{workout.duration}</Text>
-            <Text style={[styles.stubUnit, { color: colors.accent }]}>{MINUTE_UNIT[language] ?? 'min'}</Text>
-          </>
-          : <Ionicons name="calendar-outline" size={22} color={colors.accent} />}
-      </Animated.View>
+      <View style={styles.stripCopy}>
+        <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text numberOfLines={1} style={[styles.sessionCaption, { color: colors.mutedForeground }]}>{caption}</Text>
+      </View>
+      {workout
+        ? <Text style={[styles.sessionAction, { color: finished ? colors.mutedForeground : colors.accent }]}>{action}</Text>
+        : <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />}
     </View>
+    {workout && total > 0 ? <View style={styles.segments}>
+      {workout.exercises.map((exercise, index) => (
+        <View key={index} style={[styles.segment, { backgroundColor: exercise.completed ? colors.accent : colors.muted }]} />
+      ))}
+    </View> : null}
   </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  ticket: { height: 84, flexDirection: 'row', marginBottom: 14 },
-  ticketMain: { flex: 1, borderTopLeftRadius: 26, borderBottomLeftRadius: 26, borderTopRightRadius: 8, borderBottomRightRadius: 8, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, paddingRight: 12 },
-  ticketIcon: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
-  ticketKicker: { fontFamily: 'Inter_800ExtraBold', fontSize: 9.5, letterSpacing: 1.1, color: 'rgba(255,255,255,0.72)' },
-  ticketStub: { width: 76, marginLeft: 3, borderTopRightRadius: 26, borderBottomRightRadius: 26, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, borderLeftWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', transformOrigin: 'left bottom' },
-  stubValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, lineHeight: 28, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  stubUnit: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 0.4 },
+  session: { borderRadius: 22, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 14 },
+  sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dateStamp: { width: 46, alignItems: 'center', borderRightWidth: 1, paddingRight: 12 },
+  dateDay: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.8 },
+  dateNum: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, lineHeight: 26, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  sessionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 16.5, letterSpacing: -0.4 },
+  sessionCaption: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 2 },
+  sessionAction: { fontFamily: 'Inter_700Bold', fontSize: 14 },
+  segments: { flexDirection: 'row', gap: 4, marginTop: 14 },
+  segment: { flex: 1, height: 4, borderRadius: 2 },
   stripCopy: { flex: 1, minWidth: 0 },
-  stripTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4, color: '#FFFFFF' },
-  stripCaption: { fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 1, color: 'rgba(255,255,255,0.68)' },
-  stripTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.22)' },
-  stripFill: { height: '100%', backgroundColor: '#FFFFFF' },
   arcPercent: { position: 'absolute', fontFamily: 'Inter_800ExtraBold', fontSize: 26, letterSpacing: -1 },
   arcPercentSign: { fontFamily: 'Inter_700Bold', fontSize: 13 },
   macro: { flex: 1, borderRadius: 24, borderWidth: 1, padding: 12 },
