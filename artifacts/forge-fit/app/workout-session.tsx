@@ -75,15 +75,15 @@ function ExerciseCompletionButton({ completed, colors, label, onPress }: {
     accessibilityLabel={label}
     onPress={onPress}
     style={[styles.checkButton, {
-      backgroundColor: completed ? colors.success : colors.secondary,
-      borderColor: completed ? colors.success : colors.border,
+      backgroundColor: completed ? '#FFFFFF' : colors.secondary,
+      borderColor: completed ? '#FFFFFF' : colors.border,
     }]}
   >
     <Animated.View style={[styles.completionIcon, { opacity: arrowOpacity, transform: [{ scale: arrowScale }] }]}>
       <Ionicons name="checkmark" size={18} color={colors.mutedForeground} />
     </Animated.View>
     <Animated.View style={[styles.completionIcon, styles.completionIconOverlay, { opacity: checkOpacity, transform: [{ scale: checkScale }] }]}>
-      <Ionicons name="checkmark" size={19} color="#FFFFFF" />
+      <Ionicons name="checkmark" size={19} color="#16A34A" />
     </Animated.View>
   </Pressable>;
 }
@@ -253,7 +253,7 @@ export default function WorkoutSessionScreen() {
         </View>
         <View
           accessibilityLabel={t('clickToViewWorkouts')}
-          style={[styles.mapCta, { backgroundColor: `${colors.accent}14`, borderColor: `${colors.accent}40` }]}
+          style={styles.mapCta}
         >
           <Ionicons name="hand-pointer" size={15} color={colors.accent} />
           <Text style={[styles.mapCtaText, { color: colors.accent }]}>{t('clickToViewWorkouts')}</Text>
@@ -295,14 +295,17 @@ export default function WorkoutSessionScreen() {
            const weightChartExpanded = expandedWeightChartId === exercise.id;
            const canShowWeightChart = profile?.equipment !== 'bodyweight'
              && (exercise.dumbbellWeightKg !== undefined || exerciseWeightHistory.length > 0);
+          const ink = exercise.completed
+            ? { fg: '#FFFFFF', mf: 'rgba(255,255,255,0.8)', line: 'rgba(255,255,255,0.28)', chip: 'rgba(255,255,255,0.2)', chipBorder: 'rgba(255,255,255,0.32)', unit: '#FFFFFF' }
+            : { fg: colors.foreground, mf: colors.mutedForeground, line: colors.border, chip: colors.secondary, chipBorder: colors.border, unit: colors.accent };
           return <Animated.View key={exercise.id} style={{
             opacity: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [0, 1], extrapolate: 'clamp' }),
             transform: [{ translateY: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [18, 0], extrapolate: 'clamp' }) }],
           }}>
-           <Card style={[styles.exerciseCard, exercise.completed ? { backgroundColor: colors.colorScheme === 'dark' ? '#123524' : '#D6F2E1' } : null]}>
+           <Card style={[styles.exerciseCard, exercise.completed ? { backgroundColor: '#16A34A' } : null]}>
               <View style={styles.exerciseCardTop}>
                 <View style={styles.exerciseInfo}>
-                  <Text numberOfLines={2} style={[styles.exerciseName, { color: colors.foreground }, exercise.completed ? styles.completedText : null]}>{label(exercise.name)}</Text>
+                  <Text numberOfLines={2} style={[styles.exerciseName, { color: ink.fg }]}>{label(exercise.name)}</Text>
                 </View>
                 <ExerciseCompletionButton
                   completed={Boolean(exercise.completed)}
@@ -311,35 +314,35 @@ export default function WorkoutSessionScreen() {
                   onPress={() => completeExercise(exercise.id)}
                 />
               </View>
-              <View style={[styles.exerciseStats, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
+              <View style={[styles.exerciseStats, { borderTopColor: ink.line }]}>
                 <View style={styles.exerciseStat}>
-                  <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exercise.sets}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('sets')}</Text>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.sets}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('sets')}</Text>
                 </View>
-                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
-                  <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exercise.reps}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('repetitions')}</Text>
+                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.reps}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('repetitions')}</Text>
                 </View>
-                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
-                  <Text style={[styles.exerciseStatValue, { color: colors.foreground }]}>{exerciseCalories}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: colors.mutedForeground }]}>{t('caloriesShort')}</Text>
+                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exerciseCalories}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('caloriesShort')}</Text>
                 </View>
               </View>
               {hasExerciseFormGuide(exercise.name) ? <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('exerciseFormShow')}
                 onPress={() => setGuideExercise(exercise.name)}
-                style={[styles.formGuideButton, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}
+                style={[styles.formGuideButton, { borderTopColor: ink.line }]}
               >
-                <Text style={[styles.formGuideButtonText, { color: colors.foreground }]}>{t('exerciseFormShow')}</Text>
-                <View style={[styles.rowChevron, { backgroundColor: colors.secondary }]}><Ionicons name="chevron-forward" size={15} color={colors.foreground} /></View>
+                <Text style={[styles.formGuideButtonText, { color: ink.fg }]}>{t('exerciseFormShow')}</Text>
+                <View style={[styles.rowChevron, { backgroundColor: ink.chip }]}><Ionicons name="chevron-forward" size={15} color={ink.fg} /></View>
               </Pressable> : null}
-                {profile?.equipment !== 'bodyweight' ? <View style={[styles.dumbbellWeightRow, { borderTopColor: exercise.completed ? `${colors.success}40` : colors.border }]}>
+                {profile?.equipment !== 'bodyweight' ? <View style={[styles.dumbbellWeightRow, { borderTopColor: ink.line }]}>
                  <View style={styles.dumbbellWeightCopy}>
-                   <Text style={[styles.dumbbellWeightTitle, { color: colors.foreground }]}>{t('exerciseDumbbellWeight')}</Text>
-                   <Text style={[styles.dumbbellWeightHint, { color: colors.mutedForeground }]}>{t('exerciseDumbbellWeightHint')}</Text>
+                   <Text style={[styles.dumbbellWeightTitle, { color: ink.fg }]}>{t('exerciseDumbbellWeight')}</Text>
+                   <Text style={[styles.dumbbellWeightHint, { color: ink.mf }]}>{t('exerciseDumbbellWeightHint')}</Text>
                  </View>
-                 <View style={[styles.dumbbellWeightInputShell, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                 <View style={[styles.dumbbellWeightInputShell, { backgroundColor: ink.chip, borderColor: ink.chipBorder }]}>
                    <TextInput
                      accessibilityLabel={t('exerciseDumbbellWeight')}
                       value={Object.prototype.hasOwnProperty.call(weightDrafts, exercise.id)
@@ -349,10 +352,10 @@ export default function WorkoutSessionScreen() {
                       onEndEditing={({ nativeEvent }) => updateDumbbellWeight(exercise.id, nativeEvent.text)}
                      keyboardType="decimal-pad"
                      placeholder="—"
-                     placeholderTextColor={colors.mutedForeground}
-                     style={[styles.dumbbellWeightInput, { color: colors.foreground }]}
+                     placeholderTextColor={ink.mf}
+                     style={[styles.dumbbellWeightInput, { color: ink.fg }]}
                    />
-                   <Text style={[styles.dumbbellWeightUnit, { color: colors.accent }]}>kg</Text>
+                   <Text style={[styles.dumbbellWeightUnit, { color: ink.unit }]}>kg</Text>
                  </View>
                </View> : null}
                {profile?.equipment !== 'bodyweight' && dumbbellWeightIncrease !== null ? <Text style={[styles.dumbbellWeightIncrease, { color: dumbbellWeightIncrease >= 0 ? colors.success : colors.orange }]}>{t('exerciseDumbbellIncrease')}: {dumbbellWeightIncrease >= 0 ? '+' : ''}{dumbbellWeightIncrease} kg</Text> : null}
@@ -401,7 +404,7 @@ const styles = StyleSheet.create({
   sideButton: { width: 56, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   sideText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11 },
   anatomyStage: { height: 440, borderRadius: 28, paddingHorizontal: 28, paddingVertical: 8, overflow: 'hidden' },
-  mapCta: { minHeight: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 10, paddingHorizontal: 12 },
+  mapCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, paddingVertical: 4 },
   mapCtaText: { fontFamily: 'Inter_800ExtraBold', fontSize: 12 },
   tapHint: { position: 'absolute', right: 10, top: 118, maxWidth: 126, borderRadius: 16, borderWidth: 1, padding: 8, alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   tapHintIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
