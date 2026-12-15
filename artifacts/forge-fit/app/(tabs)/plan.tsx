@@ -11,7 +11,7 @@ import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { getWeekdayKey, getWorkoutCompletionRatio, type MuscleGroup } from '@/lib/workoutPlan';
 import { liveTranslate, type LiveWorkoutCopyKey } from '@/lib/liveWorkoutCopy';
 import { useColors } from '@/hooks/useColors';
-import { EmptyState, Header, Screen, triggerHaptic } from '@/components/FitUI';
+import { EmptyState, Screen, triggerHaptic } from '@/components/FitUI';
 
 const muscleGroupLabels: Record<MuscleGroup, TranslationKey> = {
   chest: 'muscleChest',
@@ -143,7 +143,7 @@ export default function PlanScreen() {
     if (workouts[0]?.day && activeDay === workouts[0].day) refreshWorkoutCycleIfReady(activeDay);
   }, [activeDay, refreshWorkoutCycleIfReady, workouts]);
 
-  if (workouts.length === 0) return <Screen><Header title={t('planTitle')} subtitle={t('planSubtitle')} /><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
+  if (workouts.length === 0) return <Screen><EmptyState icon="barbell-outline" title={t('noWorkout')} text={t('createPlan')} /></Screen>;
 
   const startWorkout = () => {
     if (!active) return;
@@ -156,7 +156,6 @@ export default function PlanScreen() {
 
   return <View style={styles.page}>
     <Screen sky>
-      <Header title={t('planTitle')} />
 
       <View style={styles.weekHead}>
         <Text style={[styles.weekEyebrow, { color: colors.mutedForeground }]}>{copy.week}</Text>

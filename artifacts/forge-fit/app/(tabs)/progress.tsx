@@ -9,7 +9,7 @@ import { translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { getWeeklySummary, type WeightOutcome } from '@/lib/weeklyAnalysis';
 import { daysUntilWeeklyAnalysis, isWeeklyAnalysisUnlocked } from '@/lib/weeklyEligibility';
-import { Header, Screen } from '@/components/FitUI';
+import { Screen } from '@/components/FitUI';
 import { TodayWeightBar } from '@/components/TodayWeightBar';
 import { ChartStrip, WeekReport } from '@/components/ProgressReport';
 
@@ -48,7 +48,6 @@ export default function ProgressScreen() {
   };
 
   return <Screen sky>
-     <Header title={t('weeklyAiTitle')} subtitle={t('weeklyAiSubtitle')} action={weeklyAnalysisUnlocked ? 'analytics-outline' : 'badge-lock'} actionDisabled={!weeklyAnalysisUnlocked || launching} onAction={requestAnalysis} />
     <Animated.View style={{ opacity: launchProgress.interpolate({ inputRange: [0, 0.72, 1], outputRange: [1, 0.94, 0.55] }), transform: [{ translateY: launchProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { scale: launchProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) }] }}>
       <WeekReport
         language={language}
