@@ -1,6 +1,6 @@
 import React from 'react';
 import { offerQueuedWidget } from '@/components/WidgetOffer';
-import { Animated, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -104,6 +104,8 @@ export default function WorkoutSessionScreen() {
   const [expandedWeightChartId, setExpandedWeightChartId] = React.useState<string | null>(null);
   const [weightDrafts, setWeightDrafts] = React.useState<Record<string, string>>({});
   const listAnimation = React.useRef(new Animated.Value(0)).current;
+  const mapAnimation = React.useRef(new Animated.Value(1)).current;
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tapHintAnimation = React.useRef(new Animated.Value(0)).current;
   const activeMuscles = React.useMemo(() => {
     if (!workout) return [];
@@ -155,11 +157,22 @@ export default function WorkoutSessionScreen() {
 
   const selectMuscle = (muscle: MuscleGroup) => {
     triggerHaptic();
-    setSelectedMuscle(muscle);
+    Animated.timing(mapAnimation, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      setSelectedMuscle(muscle);
+    });
     if (showTapHint) {
       setShowTapHint(false);
       AsyncStorage.setItem(MUSCLE_TAP_HINT_SEEN_KEY, 'true').catch(() => undefined);
     }
+  };
+
+  const closeMuscle = () => {
+    triggerHaptic();
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setSelectedMuscle(null);
+    mapAnimation.setValue(0);
+    Animated.timing(mapAnimation, { toValue: 1, duration: 240, useNativeDriver: true }).start();
   };
 
   const completeExercise = (exerciseId: string) => {
@@ -191,7 +204,7 @@ export default function WorkoutSessionScreen() {
 
   return <View style={styles.page}>
     <SkyBackdrop />
-    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 36 }]}>
+    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 36 }]}>
       <View style={styles.header}>
         <Pressable accessibilityLabel={t('backToPlan')} onPress={() => router.back()} style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Ionicons name="arrow-back" size={20} color={colors.foreground} />
@@ -205,6 +218,7 @@ export default function WorkoutSessionScreen() {
         </View>
       </View>
 
+      {!selectedMuscle ? <Animated.View style={{ opacity: mapAnimation, transform: [{ scale: mapAnimation.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
       <Card style={styles.anatomyCard}>
         <View style={styles.anatomyTop}>
           <View style={styles.anatomyTopCopy}>
@@ -259,6 +273,7 @@ export default function WorkoutSessionScreen() {
           <Text style={[styles.mapCtaText, { color: colors.accent }]}>{t('clickToViewWorkouts')}</Text>
         </View>
       </Card>
+      </Animated.View> : null}
 
       {selectedMuscle ? <Animated.View style={{
         opacity: listAnimation,
@@ -269,7 +284,9 @@ export default function WorkoutSessionScreen() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t(muscleLabels[selectedMuscle])}</Text>
             <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>{selectedExercises.length} {t('exercises')}</Text>
           </View>
-          <Ionicons name="barbell-outline" size={22} color={colors.accent} />
+          <Pressable testID="close-muscle-exercises" accessibilityRole="button" accessibilityLabel={t('close')} onPress={closeMuscle} hitSlop={8} style={[styles.closeButton, { backgroundColor: colors.card }]}>
+            <Ionicons name="close" size={20} color={colors.foreground} />
+          </Pressable>
         </View>
         {selectedExercises.map((exercise, index) => {
           const revealStart = Math.min(0.65, index * 0.1);
@@ -369,11 +386,7 @@ export default function WorkoutSessionScreen() {
           </Card>
         </Animated.View>;
         })}
-      </Animated.View> : <View style={[styles.emptyPrompt, { borderColor: colors.border }]}>
-        <Image source={require('@/assets/images/props/dumbbell.png')} resizeMode="contain" style={styles.emptyDumbbell} />
-        <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t('selectMuscleTitle')}</Text>
-        <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{t('selectMuscleBody')}</Text>
-      </View>}
+      </Animated.View> : null}
     </ScrollView>
     <ExerciseFormGuide visible={Boolean(guideExercise)} exerciseName={guideExercise ?? 'exercisePlank'} language={language} onClose={() => setGuideExercise(null)} />
     <CelebrationBurst visible={celebrating} title={t('workoutCompleteTitle')} subtitle={t('workoutCompleteSubtitle')} onDone={() => { setCelebrating(false); void offerQueuedWidget({ afterWorkout: true }); }} />
@@ -404,6 +417,7 @@ const styles = StyleSheet.create({
   tapHint: { position: 'absolute', right: 10, top: 118, maxWidth: 126, borderRadius: 16, borderWidth: 1, padding: 8, alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   tapHintIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tapHintText: { fontFamily: 'Inter_700Bold', fontSize: 10, lineHeight: 14, textAlign: 'center', marginTop: 6 },
+  closeButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   exerciseHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
   exerciseCard: { padding: 16, marginBottom: 12, borderRadius: 28, borderWidth: 0 },
   exerciseCardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -431,10 +445,6 @@ const styles = StyleSheet.create({
   checkButton: { width: 40, height: 40, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   completionIcon: { position: 'absolute', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' },
   completionIconOverlay: { top: 0, left: 0 },
-  emptyPrompt: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 34, alignItems: 'center', padding: 26, marginBottom: 20 },
-  emptyDumbbell: { width: 96, height: 96 },
-  emptyTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 19, letterSpacing: -0.6, marginTop: 6 },
-  emptyText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 5, maxWidth: 280 },
   missingPage: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   missingTitle: { fontFamily: 'Inter_700Bold', fontSize: 20, textAlign: 'center' },
   backLink: { fontFamily: 'Inter_700Bold', fontSize: 14, marginTop: 14 },
