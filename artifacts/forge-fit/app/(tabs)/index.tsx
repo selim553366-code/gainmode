@@ -17,6 +17,7 @@ import { BadgeMedal } from '@/components/BadgeMedal';
 import { AnimatedNumber, GainModeWordmark, Screen, triggerHaptic } from '@/components/FitUI';
 import { CalorieArc, MacroCard, TodaySessionCard } from '@/components/HomeToday';
 import { GameTimerCard } from '@/components/GameTimerCard';
+import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
 const HERO_DEEP = '#123A8F';
 
@@ -63,25 +64,13 @@ export default function TodayScreen() {
     <Screen sky bottomPadding={120}>
       <View style={styles.topRow}>
         <View accessibilityLabel="GainMode"><GainModeWordmark color={colors.foreground} width={150} height={22} /></View>
-        <View style={styles.topActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${streak} ${t('streak')}`}
-            onPress={() => { triggerHaptic(); router.push('/streak'); }}
-            style={[styles.streakChip, { backgroundColor: colors.orange }]}
-          >
-            <Ionicons name="flame" size={16} color="#FFFFFF" />
-            <Text style={[styles.streakValue, { color: '#FFFFFF' }]}>{streak}</Text>
-          </Pressable>
-          <Pressable
-            testID="header-action"
-            accessibilityRole="button"
-            onPress={() => { triggerHaptic(); router.push('/settings'); }}
-            style={[styles.avatar, { backgroundColor: colors.foreground }]}
-          >
-            <Text style={[styles.avatarText, { color: colors.background }]}>{initial}</Text>
-          </Pressable>
-        </View>
+        <StreakAvatarChip
+          streak={streak}
+          initial={initial}
+          streakLabel={t('streak')}
+          onStreakPress={() => { triggerHaptic(); router.push('/streak'); }}
+          onAvatarPress={() => { triggerHaptic(); router.push('/settings'); }}
+        />
       </View>
 
       <View style={styles.greeting}>
@@ -167,11 +156,6 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streakChip: { height: 42, borderRadius: 21, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  streakValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.3 },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16 },
   greeting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 26, marginBottom: 20 },
   greetingCopy: { flex: 1, minWidth: 0, paddingRight: 8 },
   greetingTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5 },
