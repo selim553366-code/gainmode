@@ -240,7 +240,7 @@ export function MuscleAnatomy({ side, activeMuscles, mapKey, selectedMuscle, onS
   const hotspots = side === 'front' ? frontHotspots : backHotspots;
   const workoutMap = (isDark ? darkWorkoutMaps : lightWorkoutMaps)[mapKey];
   return <View style={styles.crop}>
-    {/* The map image is wrapped in a box of its own aspect ratio so its corners can be rounded. */}
+    {/* Every crop places the body at the same scale, so front and back match. */}
     <View pointerEvents="none" style={styles.imageFrame}>
       <View style={[styles.imageClip, { aspectRatio: MAP_ASPECT }]}>
         <Image
@@ -289,7 +289,7 @@ export function MuscleAnatomy({ side, activeMuscles, mapKey, selectedMuscle, onS
 const styles = StyleSheet.create({
   crop: { width: '100%', height: '100%', position: 'relative', overflow: 'hidden' },
   imageFrame: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
-  imageClip: { maxWidth: '100%', maxHeight: '100%', height: '100%', borderRadius: 24, overflow: 'hidden' },
+  imageClip: { maxWidth: '100%', maxHeight: '100%', height: '100%' },
   fill: { width: '100%', height: '100%' },
   calloutLines: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 3 },
   calloutLabel: { position: 'absolute', width: '28%', minHeight: 26, borderWidth: 1, borderRadius: 10, paddingHorizontal: 4, paddingVertical: 3, alignItems: 'center', justifyContent: 'center', zIndex: 4, elevation: 3 },

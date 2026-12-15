@@ -236,7 +236,7 @@ export default function WorkoutSessionScreen() {
             </Pressable>)}
           </View>
         </View>
-        <View style={[styles.anatomyStage, { backgroundColor: colors.secondary }]}>
+        <View style={[styles.anatomyStage, { backgroundColor: colors.card }]}>
           <MuscleAnatomy
             side={side}
             activeMuscles={activeMuscles}
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   sideSwitch: { flexDirection: 'row', flexShrink: 0, padding: 3, borderRadius: 20, borderWidth: 1 },
   sideButton: { width: 56, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   sideText: { fontFamily: 'Inter_800ExtraBold', fontSize: 11 },
-  anatomyStage: { height: 440, borderRadius: 28, paddingHorizontal: 28, paddingVertical: 8, overflow: 'hidden' },
+  anatomyStage: { height: 440, paddingHorizontal: 28, paddingVertical: 8 },
   mapCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, paddingVertical: 4 },
   mapCtaText: { fontFamily: 'Inter_800ExtraBold', fontSize: 12 },
   tapHint: { position: 'absolute', right: 10, top: 118, maxWidth: 126, borderRadius: 16, borderWidth: 1, padding: 8, alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
