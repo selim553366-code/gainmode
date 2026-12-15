@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { useFit } from '@/context/FitContext';
 import { translate, type Language } from '@/lib/i18n';
@@ -18,7 +17,6 @@ import { MacroIcon } from '@/components/MacroIcon';
 import { TodaySessionCard } from '@/components/HomeToday';
 import { StreakAvatarChip } from '@/components/StreakAvatarChip';
 
-const HERO_DEEP = '#123A8F';
 
 /** One colour per macro on the light tiles. */
 const MACRO_TILE_COLORS = { protein: '#2F6BFF', carbs: '#16A34A', fat: '#8B5CF6' } as const;
@@ -113,14 +111,14 @@ export default function TodayScreen() {
 
       <View style={styles.content}>
         <View style={styles.bento}>
-          <LinearGradient colors={[colors.accent, HERO_DEEP]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.calorieTile, { shadowColor: HERO_DEEP }]}>
+          <View style={[styles.calorieTile, { backgroundColor: colors.accent }]}>
             <View style={styles.calorieCopy}>
               <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
               <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
               <Text style={styles.heroMeta}>{calories.toLocaleString(language)} / {calorieGoal?.toLocaleString(language) ?? '—'} {t('caloriesShort')}</Text>
             </View>
             <CalorieRing progress={calorieProgress} />
-          </LinearGradient>
+          </View>
           <View style={styles.macroRow}>
             {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
               <View key={key} style={[styles.macroTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -175,7 +173,7 @@ const styles = StyleSheet.create({
   heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 46, letterSpacing: -2.4, marginTop: 4, fontVariant: ['tabular-nums'] },
   heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   bento: { gap: 10, marginBottom: 26 },
-  calorieTile: { borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, shadowOpacity: 0.22, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
+  calorieTile: { borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, },
   calorieCopy: { flex: 1, minWidth: 0 },
   ringText: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.5 },
   macroRow: { flexDirection: 'row', gap: 10 },
