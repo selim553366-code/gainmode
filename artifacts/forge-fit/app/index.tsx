@@ -5,6 +5,7 @@ import Svg, { Circle as SvgCircle, Defs, G as SvgG, Line as SvgLine, LinearGradi
 import { PressableScale as Pressable } from '@/components/Motion';
 import { MacroIcon } from '@/components/MacroIcon';
 import { LinearGradient } from 'expo-linear-gradient';
+import Constants, { AppOwnership } from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -258,7 +259,14 @@ export default function EntryScreen() {
   const editMode = params.edit === '1';
   const previewHome = Platform.OS === 'web' && params.preview === 'home';
   const selectedFields = React.useMemo(() => parseProfileEditFields(params.fields), [params.fields]);
-  const entryRoute = getEntryRoute({ onboardingComplete, introSeen, isPremium, subscriptionPurchaseEnabled: SUBSCRIPTION_PURCHASE_ENABLED, coachIntroPending });
+  const entryRoute = getEntryRoute({
+    onboardingComplete,
+    introSeen,
+    isPremium,
+    subscriptionPurchaseEnabled: SUBSCRIPTION_PURCHASE_ENABLED,
+    isExpoGo: Constants.appOwnership === AppOwnership.Expo,
+    coachIntroPending,
+  });
   const [premiumCelebrationVisible, setPremiumCelebrationVisible] = React.useState(false);
   // True once this run has shown the subscription gate: leaving it means the user just subscribed.
   const passedPaywallRef = React.useRef(false);

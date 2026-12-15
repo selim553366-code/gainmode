@@ -7,6 +7,7 @@ const baseState = {
   introSeen: false,
   isPremium: false,
   subscriptionPurchaseEnabled: true,
+  isExpoGo: false,
   coachIntroPending: false,
 };
 
@@ -20,6 +21,25 @@ test('completed onboarding shows the intro exactly once', () => {
 
 test('a non-premium user reaches the Premium offer after the intro', () => {
   assert.equal(getEntryRoute({ ...baseState, onboardingComplete: true, introSeen: true }), 'premium');
+});
+
+test('Expo Go users can continue after the intro without a subscription', () => {
+  assert.equal(getEntryRoute({
+    ...baseState,
+    onboardingComplete: true,
+    introSeen: true,
+    isExpoGo: true,
+  }), 'tabs');
+});
+
+test('Expo Go still shows the coach introduction when it is pending', () => {
+  assert.equal(getEntryRoute({
+    ...baseState,
+    onboardingComplete: true,
+    introSeen: true,
+    isExpoGo: true,
+    coachIntroPending: true,
+  }), 'coach');
 });
 
 test('Premium users go to Coach first when the coach intro is pending', () => {
