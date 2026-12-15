@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/AppIcon';
 import { MuscleAnatomy, type WorkoutMapKey } from '@/components/MuscleAnatomy';
-import { Card, CelebrationBurst, ProgressBar, triggerHaptic } from '@/components/FitUI';
+import { Card, CelebrationBurst, triggerHaptic } from '@/components/FitUI';
 import { SkyBackdrop } from '@/components/SkyBackdrop';
 import { ExerciseFormGuide, hasExerciseFormGuide } from '@/components/ExerciseFormGuide';
 import { ExerciseWeightProgressChart } from '@/components/ExerciseWeightProgressChart';
@@ -258,11 +258,6 @@ export default function WorkoutSessionScreen() {
           <Ionicons name="hand-pointer" size={15} color={colors.accent} />
           <Text style={[styles.mapCtaText, { color: colors.accent }]}>{t('clickToViewWorkouts')}</Text>
         </View>
-        <View style={styles.legend}>
-          <View style={[styles.legendDot, { backgroundColor: colors.accent }]} />
-          <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{t('todayTargetMuscles')}</Text>
-        </View>
-        <ProgressBar value={workout.exercises.length ? completedCount / workout.exercises.length : 0} color={colors.success} />
       </Card>
 
       {selectedMuscle ? <Animated.View style={{
@@ -409,9 +404,6 @@ const styles = StyleSheet.create({
   tapHint: { position: 'absolute', right: 10, top: 118, maxWidth: 126, borderRadius: 16, borderWidth: 1, padding: 8, alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   tapHintIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tapHintText: { fontFamily: 'Inter_700Bold', fontSize: 10, lineHeight: 14, textAlign: 'center', marginTop: 6 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 12 },
-  legendDot: { width: 9, height: 9, borderRadius: 5 },
-  legendText: { fontFamily: 'Inter_500Medium', fontSize: 11 },
   exerciseHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
   exerciseCard: { padding: 16, marginBottom: 12, borderRadius: 28, borderWidth: 0 },
   exerciseCardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
