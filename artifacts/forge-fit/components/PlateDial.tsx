@@ -24,8 +24,10 @@ function Ring({ c, r, stroke, track, segments }: { c: number; r: number; stroke:
     {segments.map((segment, index) => {
       const length = Math.max(0, (segment.to - segment.from) * circumference);
       if (length < 0.5) return null;
-      return <Circle key={index} cx={c} cy={c} r={r} stroke={segment.color} strokeWidth={stroke} fill="none" strokeLinecap="butt"
-        strokeDasharray={`${length} ${circumference}`} strokeDashoffset={-segment.from * circumference} />;
+      // Round caps reach half a stroke past each end, so the dash is drawn that much shorter.
+      const dash = Math.max(0.01, length - stroke);
+      return <Circle key={index} cx={c} cy={c} r={r} stroke={segment.color} strokeWidth={stroke} fill="none" strokeLinecap="round"
+        strokeDasharray={`${dash} ${circumference}`} strokeDashoffset={-(segment.from * circumference + Math.min(stroke, length) / 2)} />;
     })}
   </>;
 }
@@ -45,7 +47,7 @@ export function PlateDial({ meals, calorieGoal, macros, goals, size = 132 }: {
   const rim = 10;
   const thin = 5;
   const rimR = c - rim / 2;
-  const gap = 0.006;
+  const gap = 0.018;
   let cursor = 0;
   const slices: { from: number; to: number; color: string }[] = [];
   if (calorieGoal) {
