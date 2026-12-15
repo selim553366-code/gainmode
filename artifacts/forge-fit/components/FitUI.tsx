@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Animated, Image, Linking, Modal, Platform, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, Animated, DimensionValue, Image, Linking, Modal, Platform, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 import { AnimatedFill, PressableScale as Pressable, Reveal } from '@/components/Motion';
 import { queueWidgetOffer } from '@/components/WidgetOffer';
 import { queueCoachKickoff } from '@/lib/coachKickoffStore';
@@ -30,7 +30,7 @@ export function ForgeFitMark({ size = 28, style }: { size?: number; style?: obje
   </View>;
 }
 
-export function GainModeWordmark({ color, width = 150, height = 20 }: { color: string; width?: number; height?: number }) {
+export function GainModeWordmark({ color, width = 150, height = 20 }: { color: string; width?: DimensionValue; height?: number }) {
   const colors = useColors();
   return <Image
     accessibilityLabel="GainMode"

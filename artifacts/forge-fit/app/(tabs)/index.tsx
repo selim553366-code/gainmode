@@ -67,7 +67,7 @@ export default function TodayScreen() {
   return (
     <Screen sky bottomPadding={120}>
       <View style={styles.topRow}>
-        <View accessibilityLabel="GainMode"><GainModeWordmark color={colors.foreground} width={132} height={19} /></View>
+        <View accessibilityLabel="GainMode" style={styles.wordmarkSlot}><GainModeWordmark color={colors.foreground} width="100%" height={19} /></View>
         <View style={styles.topActions}>
           <Pressable
             accessibilityRole="button"
@@ -149,8 +149,9 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wordmarkSlot: { flexShrink: 1, minWidth: 0, maxWidth: 132, flexBasis: 132, alignItems: 'flex-start' },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
   badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
   greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
