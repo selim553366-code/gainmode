@@ -10,7 +10,6 @@ import { useColors } from '@/hooks/useColors';
 import { getWeeklySummary, type WeightOutcome } from '@/lib/weeklyAnalysis';
 import { daysUntilWeeklyAnalysis, isWeeklyAnalysisUnlocked } from '@/lib/weeklyEligibility';
 import { Screen } from '@/components/FitUI';
-import { TodayWeightBar } from '@/components/TodayWeightBar';
 import { ChartStrip, WeekReport } from '@/components/ProgressReport';
 
 function formatChange(value: number | null) {
@@ -28,7 +27,7 @@ function outcomeCopy(outcome: WeightOutcome, t: (key: Parameters<typeof translat
 
 export default function ProgressScreen() {
   const colors = useColors();
-  const { language, weight, goalWeight, weightLogs, addWeight, profile, calorieGoal, meals, workouts, dumbbellWeightHistory, registeredAt, activityLog } = useFit();
+  const { language, weight, weightLogs, profile, calorieGoal, meals, workouts, dumbbellWeightHistory, registeredAt, activityLog } = useFit();
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   const [launching, setLaunching] = React.useState(false);
   const launchProgress = React.useRef(new Animated.Value(0)).current;
@@ -48,6 +47,7 @@ export default function ProgressScreen() {
   };
 
   return <Screen sky>
+    <Text accessibilityRole="header" style={[styles.pageTitle, { color: colors.foreground }]}>{t('progress')}</Text>
     <Animated.View style={{ opacity: launchProgress.interpolate({ inputRange: [0, 0.72, 1], outputRange: [1, 0.94, 0.55] }), transform: [{ translateY: launchProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { scale: launchProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) }] }}>
       <WeekReport
         language={language}
@@ -68,11 +68,11 @@ export default function ProgressScreen() {
 
     <ChartStrip language={language} weightLogs={weightLogs} startWeight={profile?.weight ?? weight ?? null} registeredAt={registeredAt} activityLog={activityLog} meals={meals} calorieGoal={calorieGoal} />
 
-     <TodayWeightBar language={language} tracksWeight={tracksWeight} onSave={addWeight} logs={weightLogs} fallbackWeight={weight} goalWeight={goalWeight} testID="progress-add-today-weight" />
   </Screen>;
 }
 
 const styles = StyleSheet.create({
+  pageTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginBottom: 16 },
   heroCard: { borderRadius: 34, padding: 22, overflow: 'hidden', marginBottom: 16 },
   heroOrb: { position: 'absolute', width: 230, height: 230, borderRadius: 115, right: -68, top: -82 },
   heroOrbSmall: { position: 'absolute', width: 110, height: 110, borderRadius: 55, left: -40, bottom: 40 },
