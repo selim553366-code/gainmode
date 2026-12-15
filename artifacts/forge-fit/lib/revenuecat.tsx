@@ -1,11 +1,14 @@
 import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
+import Constants, { AppOwnership } from 'expo-constants';
 import Purchases, { CustomerInfo, PurchasesOfferings, PurchasesPackage } from 'react-native-purchases';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hasActivePremiumEntitlement, PREMIUM_ENTITLEMENT_IDENTIFIER } from '@/lib/premiumAccess';
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = PREMIUM_ENTITLEMENT_IDENTIFIER;
 export const SUBSCRIPTION_PURCHASE_ENABLED = true;
+// Only Expo Go skips the app-entry subscription gate; development and store builds keep it.
+export const EXPO_GO_ACCESS_BYPASS = Constants.appOwnership === AppOwnership.Expo;
 // The preview is a product walkthrough, so it always has access without
 // changing the native iOS/Android entitlement flow.
 export const PREVIEW_SUBSCRIPTION_ACTIVE = Platform.OS === 'web';

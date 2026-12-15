@@ -9,7 +9,8 @@ import { useFit } from '@/context/FitContext';
 import { translate } from '@/lib/i18n';
 import { Feather, Ionicons } from '@/components/AppIcon';
 import { router, Tabs } from 'expo-router';
-import { SUBSCRIPTION_PURCHASE_ENABLED, useSubscription } from '@/lib/revenuecat';
+import { EXPO_GO_ACCESS_BYPASS, SUBSCRIPTION_PURCHASE_ENABLED, useSubscription } from '@/lib/revenuecat';
+import { requiresSubscriptionGate } from '@/lib/entryFlow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dailyMoodPromptWindow, shouldShowDailyMoodPrompt } from '@/lib/dailyMood';
@@ -225,13 +226,18 @@ export default function TabLayout() {
   const colors = useColors();
   const { isPremium } = useFit();
   const { language } = useFit();
+  const subscriptionGateActive = requiresSubscriptionGate({
+    isPremium,
+    subscriptionPurchaseEnabled: SUBSCRIPTION_PURCHASE_ENABLED,
+    isExpoGo: EXPO_GO_ACCESS_BYPASS,
+  });
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   React.useEffect(() => {
-    if (!isPremium && SUBSCRIPTION_PURCHASE_ENABLED) router.replace('/');
-  }, [isPremium]);
+    if (subscriptionGateActive) router.replace('/');
+  }, [subscriptionGateActive]);
   // A widget offer queued by a purchase in an earlier session shows once the app opens again.
   React.useEffect(() => { if (isPremium) void offerQueuedWidget(); }, [isPremium]);
-  if (!isPremium && SUBSCRIPTION_PURCHASE_ENABLED) return null;
+  if (subscriptionGateActive) return null;
   return (
     <View style={{ flex: 1 }}>
       <Tabs tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}>

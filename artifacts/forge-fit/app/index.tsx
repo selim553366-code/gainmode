@@ -5,7 +5,6 @@ import Svg, { Circle as SvgCircle, Defs, G as SvgG, Line as SvgLine, LinearGradi
 import { PressableScale as Pressable } from '@/components/Motion';
 import { MacroIcon } from '@/components/MacroIcon';
 import { LinearGradient } from 'expo-linear-gradient';
-import Constants, { AppOwnership } from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +26,7 @@ import { languageLabels, Language, translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { ForgeFitMark, GainModeWordmark, PremiumLock, PremiumSuccessCelebration, Screen, triggerHaptic } from '@/components/FitUI';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { SUBSCRIPTION_PURCHASE_ENABLED, useSubscription } from '@/lib/revenuecat';
+import { EXPO_GO_ACCESS_BYPASS, SUBSCRIPTION_PURCHASE_ENABLED, useSubscription } from '@/lib/revenuecat';
 import { getProfileEditStepIds, parseProfileEditFields, type ProfileEditField } from '@/lib/profileEdit';
 import { getEntryRoute } from '@/lib/entryFlow';
 import { queueWidgetOffer } from '@/components/WidgetOffer';
@@ -264,7 +263,7 @@ export default function EntryScreen() {
     introSeen,
     isPremium,
     subscriptionPurchaseEnabled: SUBSCRIPTION_PURCHASE_ENABLED,
-    isExpoGo: Constants.appOwnership === AppOwnership.Expo,
+    isExpoGo: EXPO_GO_ACCESS_BYPASS,
     coachIntroPending,
   });
   const [premiumCelebrationVisible, setPremiumCelebrationVisible] = React.useState(false);

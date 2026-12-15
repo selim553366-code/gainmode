@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getEntryRoute } from '../lib/entryFlow.ts';
+import { getEntryRoute, requiresSubscriptionGate } from '../lib/entryFlow.ts';
 
 const baseState = {
   onboardingComplete: false,
@@ -21,6 +21,22 @@ test('completed onboarding shows the intro exactly once', () => {
 
 test('a non-premium user reaches the Premium offer after the intro', () => {
   assert.equal(getEntryRoute({ ...baseState, onboardingComplete: true, introSeen: true }), 'premium');
+});
+
+test('Expo Go bypasses every app-entry subscription gate', () => {
+  assert.equal(requiresSubscriptionGate({
+    isPremium: false,
+    subscriptionPurchaseEnabled: true,
+    isExpoGo: true,
+  }), false);
+});
+
+test('native store builds keep the subscription gate for non-premium users', () => {
+  assert.equal(requiresSubscriptionGate({
+    isPremium: false,
+    subscriptionPurchaseEnabled: true,
+    isExpoGo: false,
+  }), true);
 });
 
 test('Expo Go users can continue after the intro without a subscription', () => {
