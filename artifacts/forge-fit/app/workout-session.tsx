@@ -223,7 +223,6 @@ export default function WorkoutSessionScreen() {
         <View style={styles.anatomyTop}>
           <View style={styles.anatomyTopCopy}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t('muscleMap')}</Text>
-            <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>{t('tapHighlightedMuscle')}</Text>
           </View>
           <View style={[styles.sideSwitch, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {(['front', 'back'] as BodySide[]).map((item) => <Pressable
