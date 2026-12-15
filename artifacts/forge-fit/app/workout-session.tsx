@@ -51,18 +51,48 @@ const muscleLabels: Record<MuscleGroup, TranslationKey> = {
   other: 'muscleOther',
 };
 
-type ExerciseIconName = 'activity' | 'barbell-outline' | 'body-outline' | 'flash-outline';
+type ExerciseIconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** Movement patterns first, so two exercises for the same muscle still get different icons. */
+const MOVEMENT_ICONS: [RegExp, ExerciseIconName][] = [
+  [/burpee|jump|jack|skater|sprint|cardio/, 'ex-pulse'],
+  [/mountain/, 'body-outline'],
+  [/plank|dead.?bug|bird.?dog|hollow|side.?bridge/, 'ex-stretch'],
+  [/crunch|sit.?up|twist|leg.?raise|v.?up/, 'body-outline'],
+  [/curl/, 'ex-biceps'],
+  [/dip|extension|kickback|skull|triceps/, 'ex-zap'],
+  [/overhead|shoulder.?press|military|arnold|pike/, 'ex-press'],
+  [/lateral|front.?raise|rear.?delt|face.?pull/, 'flash-outline'],
+  [/push.?up|bench|chest|fly|floor.?press/, 'ex-dumbbell'],
+  [/pull.?up|chin.?up|pulldown|lat.?pull/, 'ex-pull'],
+  [/row|superman/, 'barbell-outline'],
+  [/deadlift|rdl|good.?morning|hamstring/, 'ex-weight'],
+  [/lunge|step.?up|split/, 'ex-footprints'],
+  [/calf/, 'ex-vertical'],
+  [/bridge|thrust|glute|kickback|clam|abduct/, 'ex-standing'],
+  [/wall.?sit|hold/, 'time-outline'],
+  [/leg.?press/, 'ex-press'],
+  [/squat/, 'ex-up'],
+];
+
+const MUSCLE_ICONS: Record<MuscleGroup, ExerciseIconName> = {
+  chest: 'ex-dumbbell',
+  back: 'barbell-outline',
+  shoulders: 'ex-press',
+  biceps: 'ex-biceps',
+  triceps: 'ex-zap',
+  core: 'ex-stretch',
+  quadriceps: 'ex-up',
+  hamstrings: 'ex-weight',
+  glutes: 'ex-standing',
+  calves: 'ex-vertical',
+  other: 'activity',
+};
 
 function exerciseIconFor(name: string, muscleGroup?: MuscleGroup): ExerciseIconName {
   const movement = name.toLowerCase();
-  if (/squat|lunge|step.?up|deadlift|calf|hamstring/.test(movement)) return 'activity';
-  if (/plank|crunch|twist|dead.?bug|mountain/.test(movement)) return 'body-outline';
-  if (/curl|press|push|row|raise|fly|extension|pull.?up/.test(movement)) return 'barbell-outline';
-  if (muscleGroup === 'core') return 'body-outline';
-  if (muscleGroup === 'quadriceps' || muscleGroup === 'hamstrings' || muscleGroup === 'glutes' || muscleGroup === 'calves') return 'activity';
-  if (muscleGroup === 'back') return 'barbell-outline';
-  if (muscleGroup === 'shoulders') return 'flash-outline';
-  return 'barbell-outline';
+  const match = MOVEMENT_ICONS.find(([pattern]) => pattern.test(movement));
+  return match ? match[1] : MUSCLE_ICONS[muscleGroup ?? 'other'];
 }
 
 /** Each muscle group gets its own colour so the exercise list is not one blue block. */
