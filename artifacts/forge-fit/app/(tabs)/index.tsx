@@ -115,7 +115,6 @@ export default function TodayScreen() {
             <View style={styles.calorieCopy}>
               <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
               <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
-              <Text style={styles.heroMeta}>{calories.toLocaleString(language)} / {calorieGoal?.toLocaleString(language) ?? '—'} {t('caloriesShort')}</Text>
             </View>
             <CalorieRing progress={calorieProgress} />
           </View>
@@ -171,7 +170,6 @@ const styles = StyleSheet.create({
   content: { paddingTop: 4 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
   heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 46, letterSpacing: -2.4, marginTop: 4, fontVariant: ['tabular-nums'] },
-  heroMeta: { color: 'rgba(255,255,255,0.78)', fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   bento: { gap: 10, marginBottom: 26 },
   calorieTile: { borderRadius: 28, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, },
   calorieCopy: { flex: 1, minWidth: 0 },
