@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { ChevronRight, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,10 +21,16 @@ export function WrappedDrop({ language }: { language: Language }) {
   React.useEffect(() => {
     let alive = true;
     if (!weekKey) return undefined;
-    if (preview) { const t = setTimeout(() => alive && setVisible(true), 800); return () => { alive = false; clearTimeout(t); }; }
+    if (preview) return undefined;
     void wrappedSeen(weekKey).then((seen) => { if (alive && !seen) setTimeout(() => alive && setVisible(true), 500); });
     return () => { alive = false; };
   }, [weekKey, preview]);
+  // In the web preview the banner drops in again every time Home comes into view.
+  useFocusEffect(React.useCallback(() => {
+    if (!preview) return undefined;
+    const t = setTimeout(() => setVisible(true), 800);
+    return () => { clearTimeout(t); setVisible(false); };
+  }, [preview]));
   if (!visible || !weekKey) return null;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const dismiss = () => { if (!preview) markWrappedSeen(weekKey); setVisible(false); };
