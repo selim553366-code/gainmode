@@ -46,7 +46,7 @@ export function GiftWonCard({ language, percent, monthlyPercent, annualPercent }
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 70, paddingHorizontal: 14, paddingVertical: 18, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)' },
   sweep: { position: 'absolute', top: -20, bottom: -20, width: 50, backgroundColor: 'rgba(255,255,255,0.25)' },
   gift: { width: 58, alignItems: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 2 },

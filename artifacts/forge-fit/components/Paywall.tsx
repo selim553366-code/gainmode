@@ -456,7 +456,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
 
       <View style={styles.content}>
         {/* The free-trial story only for the plan that has a trial; otherwise how the selected plan is charged. */}
-        {monthlyTrial !== null && monthly ? <Animated.View style={titleEntrance}>
+        {giftOn && monthly && annual ? null : monthlyTrial !== null && monthly ? <Animated.View style={titleEntrance}>
           <Text style={[styles.title, styles.trialTitle, { color: '#FFFFFF' }]}>
             {trialCopy.titlePre}<Text style={styles.trialFree}>{` ${trialCopy.titleFree} `}</Text>{trialCopy.titlePost}
           </Text>
