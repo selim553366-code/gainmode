@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isWinterSeason, seasonGreeting } from '../lib/season.ts';
+import { snowShape } from '../lib/snowShape.ts';
+
+test('the winter look runs from 1 December to 2 January', () => {
+  assert.equal(isWinterSeason(new Date(2026, 10, 30)), false);
+  assert.equal(isWinterSeason(new Date(2026, 11, 1)), true);
+  assert.equal(isWinterSeason(new Date(2026, 11, 31)), true);
+  assert.equal(isWinterSeason(new Date(2027, 0, 2)), true);
+  assert.equal(isWinterSeason(new Date(2027, 0, 3)), false);
+});
+
+test('the seasonal greeting follows the date and falls back to English', () => {
+  assert.equal(seasonGreeting('tr', new Date(2026, 5, 1)), null);
+  assert.match(seasonGreeting('tr', new Date(2026, 11, 24)), /Noel/);
+  assert.match(seasonGreeting('en', new Date(2026, 11, 31)), /new year/i);
+  assert.match(seasonGreeting('tr', new Date(2027, 0, 1)), /Mutlu yıllar/);
+});
+
+test('snow shapes are deterministic and stay inside their box', () => {
+  const a = snowShape(300, 26, 7, 12);
+  const b = snowShape(300, 26, 7, 12);
+  assert.equal(a.d, b.d);
+  assert.notEqual(a.d, snowShape(300, 26, 8, 12).d);
+  assert.ok(a.d.startsWith('M '));
+  const nums = a.d.match(/-?\d+\.\d/g).map(Number);
+  assert.ok(Math.min(...nums) >= 0 && Math.max(...nums) <= 300);
+  a.sparkles.forEach((s) => assert.ok(s.x >= 0 && s.x <= 300));
+});

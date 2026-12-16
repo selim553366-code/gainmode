@@ -25,6 +25,7 @@ import {
 } from '@/context/FitContext';
 import { languageLabels, Language, translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
+import { SantaHat, SnowCap, SnowFall } from '@/components/Snow';
 import { appLanguageFlags, appLanguageLabels, LanguageDropdownList } from '@/components/SettingsControls';
 import { BlurView } from 'expo-blur';
 import { ForgeFitMark, GainModeWordmark, PremiumLock, PremiumSuccessCelebration, Screen, triggerHaptic } from '@/components/FitUI';
@@ -1042,14 +1043,16 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
       <Rise style={ui.welcomeMark}><GainModeWordmark color={colors.foreground} width={Math.min(width - 40, 380)} height={Math.min(width - 40, 380) / 6.9} /></Rise>
       <View style={ui.welcomeStage} onLayout={({ nativeEvent }) => setStage({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })}>
         {w > 0 ? <>
+          <SnowFall />
           <FloatingPlate tone="red" size={w * 0.36} left={-w * 0.12} top={h * 0.02} tilt={-6} delay={200} phase={0} />
           <FloatingPlate tone="yellow" size={w * 0.22} left={w * 0.72} top={-h * 0.02} tilt={8} delay={320} phase={300} />
           <FloatingPlate tone="blue" size={w * 0.4} left={w * 0.74} top={h * 0.4} tilt={6} delay={260} phase={600} />
           <FloatingPlate tone="green" size={w * 0.2} left={w * 0.03} top={h * 0.58} tilt={-6} delay={380} phase={900} />
           <ReAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: (w - mascot) / 2, top: mascotTop, width: mascot, height: mascot }, mascotStyle]}>
             <Image source={require('@/assets/images/coach-wave-transparent.png')} resizeMode="contain" style={{ width: mascot, height: mascot }} />
+            <View style={{ position: 'absolute', left: mascot * 0.51 - mascot * 0.12, top: mascot * 0.079 - mascot * 0.085, transform: [{ rotate: '-8deg' }] }}><SantaHat size={mascot * 0.24} /></View>
           </ReAnimated.View>
-          <ReAnimated.View pointerEvents="none" style={[ui.helloBubble, { left: w / 2 + mascot * 0.02, top: Math.max(0, mascotTop - 6), backgroundColor: dark ? '#FFFFFF' : '#0B0D12' }, helloStyle]}>
+          <ReAnimated.View pointerEvents="none" style={[ui.helloBubble, { left: w / 2 + mascot * 0.11, top: Math.max(0, mascotTop - 14), backgroundColor: dark ? '#FFFFFF' : '#0B0D12' }, helloStyle]}>
             <Text numberOfLines={1} style={[ui.helloText, { color: dark ? '#0B0D12' : '#FFFFFF' }]}>{t('welcomeHello')}</Text>
             <View style={[ui.helloTail, { backgroundColor: dark ? '#FFFFFF' : '#0B0D12' }]} />
           </ReAnimated.View>
@@ -1061,6 +1064,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <Rise delay={490}><Text style={[ui.welcomeSubtitle, { color: colors.mutedForeground }]}>{t('welcomeHeroSubtitle')}</Text></Rise>
         <Rise delay={570}>
           <Pressable testID="onboarding-start" accessibilityRole="button" disabled={leaving} onPress={() => { triggerHaptic(); start(); }} scaleTo={0.98} style={[ui.startButton, { backgroundColor: colors.accent, opacity: leaving ? 0.7 : 1 }]}>
+            <SnowCap radius={30} seed={71} depth={9} delay={1200} />
             <Text style={[ui.startText, { color: colors.accentForeground }]}>{t('welcomeHeroStart')}</Text>
           </Pressable>
         </Rise>
