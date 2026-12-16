@@ -1,5 +1,6 @@
 'use no memo';
 import React from 'react';
+import { SnowCap } from '@/components/Snow';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, G } from 'react-native-svg';
@@ -101,6 +102,7 @@ export function TodaySessionCard({ workout, language, onOpen }: { workout: Worko
     scaleTo={0.985}
     style={[styles.session, { backgroundColor: colors.card, borderColor: colors.border }]}
   >
+    <SnowCap radius={22} seed={11} depth={7} delay={900} />
     <View style={styles.sessionRow}>
       <View style={[styles.calendar, { backgroundColor: colors.background, borderColor: colors.border }]}>
         <View style={styles.calendarStrip}>

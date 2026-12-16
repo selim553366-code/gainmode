@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isWinterSeason, seasonGreeting } from '../lib/season.ts';
+import { snowShape } from '../lib/snowShape.ts';
+
+test('the winter look runs from 1 December to 2 January', () => {
+  assert.equal(isWinterSeason(new Date(2026, 10, 30)), false);
+  assert.equal(isWinterSeason(new Date(2026, 11, 1)), true);
+  assert.equal(isWinterSeason(new Date(2026, 11, 31)), true);
+  assert.equal(isWinterSeason(new Date(2027, 0, 2)), true);
+  assert.equal(isWinterSeason(new Date(2027, 0, 3)), false);
+});
+
+test('the seasonal greeting follows the date and falls back to English', () => {
+  assert.equal(seasonGreeting('tr', new Date(2026, 5, 1)), null);
+  assert.match(seasonGreeting('tr', new Date(2026, 11, 24)), /Noel/);
+  assert.match(seasonGreeting('en', new Date(2026, 11, 31)), /new year/i);
+  assert.match(seasonGreeting('tr', new Date(2027, 0, 1)), /Mutlu yıllar/);
+});
+
+test('snow shapes are deterministic and stay inside their box', () => {
+  const a = snowShape(300, 26, 7, 12);
+  const b = snowShape(300, 26, 7, 12);
+  assert.equal(a.d, b.d);
+  assert.notEqual(a.d, snowShape(300, 26, 8, 12).d);
+  assert.ok(a.d.startsWith('M '));
+  const nums = a.d.match(/-?\d+\.\d/g).map(Number);
+  assert.ok(Math.min(...nums) >= 0 && Math.max(...nums) <= 300);
+  a.sparkles.forEach((s) => assert.ok(s.x >= 0 && s.x <= 300));
+});
+
+test('countdown counts whole days to 1 January and hides outside December', async () => {
+  const { daysToNewYear, countdownCopy } = await import('../lib/season.ts');
+  assert.equal(daysToNewYear(new Date(2026, 11, 16)), 16);
+  assert.equal(daysToNewYear(new Date(2026, 11, 31)), 1);
+  assert.equal(daysToNewYear(new Date(2027, 0, 1)), null);
+  assert.equal(countdownCopy('tr', new Date(2026, 11, 31)).title, 'Yeni yıla 1 gün');
+  assert.equal(countdownCopy('en', new Date(2026, 11, 20)).title, '12 days to the new year');
+});
+
+test('santa gift percentages', async () => {
+  const g = await import('../lib/santaGift.ts');
+  assert.equal(g.percentOff(g.REGULAR_MONTHLY, g.GIFT_MONTHLY), 43);
+  assert.equal(g.percentOff(g.REGULAR_ANNUAL, g.GIFT_ANNUAL), 40);
+  assert.equal(g.percentOff(5, 5), 0);
+  assert.equal(g.giftCopy('tr').skip, 'Şimdi değil');
+});
+
+test('regular price stand-in for a gift price', async () => {
+  const g = await import('../lib/santaGift.ts');
+  assert.equal(g.regularPriceFor(3.99, 'monthly'), 6.99);
+  assert.equal(g.regularPriceFor(29.99, 'annual'), 49.99);
+});

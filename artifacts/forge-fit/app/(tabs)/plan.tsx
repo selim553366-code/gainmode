@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, Line, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { SnowCap } from '@/components/Snow';
 import { ArrowRight, Check, Clock, Droplets, Dumbbell, Layers, Moon, Wind } from 'lucide-react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { useFit } from '@/context/FitContext';
@@ -222,6 +223,7 @@ export default function PlanScreen() {
           </View> : null}
 
           <Pressable testID="start-planned-workout" accessibilityRole="button" accessibilityLabel={t('startWorkout')} onPress={startWorkout} scaleTo={0.97} style={[styles.cta, { backgroundColor: colors.foreground }]}>
+            <SnowCap radius={31} seed={51} depth={8} delay={800} />
             <Text style={[styles.ctaText, { color: colors.background }]}>{active.completed ? copy.done : completedCount > 0 ? copy.resume : t('startWorkout')}</Text>
           </Pressable>
         </View>

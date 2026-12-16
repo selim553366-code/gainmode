@@ -1,7 +1,7 @@
 'use no memo';
 import React from 'react';
 import { router } from 'expo-router';
-import { Paywall } from '@/components/Paywall';
+import { GiftPaywall } from '@/components/GiftPaywall';
 import { PremiumSuccessCelebration } from '@/components/FitUI';
 import { useFit } from '@/context/FitContext';
 import { queueCoachKickoff } from '@/lib/coachKickoffStore';
@@ -15,7 +15,7 @@ export default function PaywallScreen() {
   const [welcome, setWelcome] = React.useState(false);
   const close = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
   if (welcome) return <PremiumSuccessCelebration visible modal={false} onDone={() => { queueCoachKickoff(); router.replace('/(tabs)/coach'); }} />;
-  return <Paywall
+  return <GiftPaywall
     onClose={close}
     onUnlock={close}
     onPurchaseSuccess={(kind) => { enablePremium(); if (kind === 'purchase') setWelcome(true); else close(); }}

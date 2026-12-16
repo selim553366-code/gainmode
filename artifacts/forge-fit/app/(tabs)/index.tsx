@@ -1,5 +1,7 @@
 'use no memo';
 import { WrappedDrop } from '@/components/WrappedDrop';
+import { SnowCap, SnowFall } from '@/components/Snow';
+import { countdownCopy, seasonGreeting } from '@/lib/season';
 import React from 'react';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -82,6 +84,8 @@ export default function TodayScreen() {
   );
   const calorieProgress = calorieGoal ? calories / calorieGoal : 0;
   const initial = (username?.trim()?.slice(0, 1) || '•').toLocaleUpperCase(language);
+  const seasonLine = seasonGreeting(language);
+  const countdown = countdownCopy(language);
 
   return (
     <View style={{ flex: 1 }}>
@@ -114,9 +118,12 @@ export default function TodayScreen() {
         {greetingFor(language)}{username ? <Text style={{ color: colors.accent }}>{`, ${username}`}</Text> : null}
       </Text>
 
+      {seasonLine ? <Text style={[styles.seasonLine, { color: colors.mutedForeground }]}>{seasonLine}</Text> : null}
+
       <View style={styles.content}>
         <View style={styles.bento}>
           <View style={[styles.calorieTile, { backgroundColor: colors.accent }]}>
+            <SnowCap radius={28} seed={3} depth={9} delay={500} />
             <View style={styles.calorieCopy}>
               <Text style={styles.heroEyebrow}>{(calorieGoal ? t('remaining') : t('calories')).toLocaleUpperCase(language)}</Text>
               <AnimatedNumber value={calorieGoal ? Math.max(calorieGoal - calories, 0) : calories} style={styles.heroNumber} />
@@ -126,6 +133,7 @@ export default function TodayScreen() {
           <View style={styles.macroRow}>
             {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
               <View key={key} style={[styles.macroTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <SnowCap radius={24} seed={20 + key.length} depth={6} delay={700} />
                 <View style={[styles.macroTileIcon, { backgroundColor: `${MACRO_TILE_COLORS[key]}1A` }]}><MacroIcon macro={key} size={23} color={MACRO_TILE_COLORS[key]} /></View>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.macroTileLabel, { color: colors.mutedForeground }]}>{t(key)}</Text>
                 <Text style={[styles.macroTileValue, { color: colors.foreground }]}>{Math.round(value)}<Text style={[styles.macroTileUnit, { color: colors.mutedForeground }]}> g</Text></Text>
@@ -148,8 +156,22 @@ export default function TodayScreen() {
             ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
             : router.push('/(tabs)/plan'))}
         />
+        {countdown ? (
+          <View accessibilityRole="text" accessibilityLabel={countdown.title} style={[styles.countdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.countdownLabel, { color: colors.mutedForeground }]}>{countdown.label}</Text>
+              <Text style={[styles.countdownTitle, { color: colors.foreground }]}>{countdown.title}</Text>
+            </View>
+            <View style={styles.countdownDots}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <View key={i} style={[styles.countdownDot, { backgroundColor: i < 7 - Math.min(7, countdown.days) ? colors.accent : colors.border }]} />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </Screen>
+    <SnowFall />
     {Platform.OS === 'web' ? null : <WrappedDrop language={language} />}
     </View>
   );
@@ -160,14 +182,15 @@ const HERO_WORDS: Record<string, [string, string]> = { tr: ['Analiz', 'Öğün']
 /** The Analyze + Meal action: a soft blue blur that rises from the bottom edge. */
 function MealBar({ language }: { language: Language }) {
   const colors = useColors();
+  const [puff, setPuff] = React.useState(0);
   const dark = colors.colorScheme === 'dark';
   const edge = { bottom: -42 };
   const wash = dark ? ['rgba(59,130,246,0.38)', 'rgba(59,130,246,0.1)', 'rgba(15,27,51,0)'] : ['rgba(59,130,246,0.34)', 'rgba(147,197,253,0.16)', 'rgba(255,255,255,0)'];
-  return <Pressable
+  return <View><Pressable
     testID="analyze-meal-photo"
     accessibilityRole="button"
     accessibilityLabel={translate(language, 'analyzeMealPhoto')}
-    onPress={() => router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } })}
+    onPress={() => { setPuff((count) => count + 1); router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } }); }}
     scaleTo={0.98}
     style={[styles.heroAction, { backgroundColor: dark ? '#0F1B33' : '#DCEBFF', borderColor: dark ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
   >
@@ -182,7 +205,7 @@ function MealBar({ language }: { language: Language }) {
       <Ionicons name="add" size={30} color={colors.foreground} />
     </View>
     <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'left' }]}>{HERO_WORDS[language]?.[1] ?? HERO_WORDS.en[1]}</Text>
-  </Pressable>;
+  </Pressable><SnowCap radius={28} seed={41} depth={7} delay={1000} puff={puff} /></View>;
 }
 
 const styles = StyleSheet.create({
@@ -192,6 +215,12 @@ const styles = StyleSheet.create({
   badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
   badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
   greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
+  countdown: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, marginTop: 18 },
+  countdownLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
+  countdownTitle: { fontFamily: 'Inter_700Bold', fontSize: 17, marginTop: 2 },
+  countdownDots: { flexDirection: 'row', gap: 5 },
+  countdownDot: { width: 8, height: 8, borderRadius: 4 },
+  seasonLine: { fontFamily: 'Inter_600SemiBold', fontSize: 13, marginTop: 2, marginBottom: 14 },
   content: { paddingTop: 4 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },
   heroNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 46, letterSpacing: -2.4, marginTop: 4, fontVariant: ['tabular-nums'] },

@@ -5,6 +5,7 @@ import { EASE_IN_OUT, EASE_OUT, PressableScale as Pressable } from '@/components
 import Reanimated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { BlurView } from 'expo-blur';
+import { SnowCap } from '@/components/Snow';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
@@ -134,6 +135,8 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarPr
   return (
     <View pointerEvents="box-none" style={[styles.tabBarOverlay, { paddingBottom: Math.max(insets.bottom, 10) }]}>
        <View style={[styles.tabBar, { borderColor: dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.75)', shadowColor: dark ? '#000000' : '#1E3A8A' }]}>
+         <SnowCap radius={6} seed={61} depth={8} delay={1100} left={40} right="62%" />
+         <SnowCap radius={6} seed={62} depth={8} delay={1250} left="62%" right={40} />
          <View pointerEvents="none" style={styles.tabBarGlassMask}>
            <BlurView intensity={85} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
            <View style={[StyleSheet.absoluteFill, styles.tabBarGlassTint, { backgroundColor: dark ? 'rgba(28,32,40,0.34)' : 'rgba(255,255,255,0.3)' }]} />
