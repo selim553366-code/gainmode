@@ -1,7 +1,7 @@
 'use no memo';
 import { WrappedDrop } from '@/components/WrappedDrop';
 import { SnowCap, SnowFall } from '@/components/Snow';
-import { seasonGreeting } from '@/lib/season';
+import { countdownCopy, seasonGreeting } from '@/lib/season';
 import React from 'react';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -85,6 +85,7 @@ export default function TodayScreen() {
   const calorieProgress = calorieGoal ? calories / calorieGoal : 0;
   const initial = (username?.trim()?.slice(0, 1) || '•').toLocaleUpperCase(language);
   const seasonLine = seasonGreeting(language);
+  const countdown = countdownCopy(language);
 
   return (
     <View style={{ flex: 1 }}>
@@ -118,6 +119,20 @@ export default function TodayScreen() {
       </Text>
 
       {seasonLine ? <Text style={[styles.seasonLine, { color: colors.mutedForeground }]}>{seasonLine}</Text> : null}
+
+      {countdown ? (
+        <View accessibilityRole="text" accessibilityLabel={countdown.title} style={[styles.countdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.countdownLabel, { color: colors.mutedForeground }]}>{countdown.label}</Text>
+            <Text style={[styles.countdownTitle, { color: colors.foreground }]}>{countdown.title}</Text>
+          </View>
+          <View style={styles.countdownDots}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <View key={i} style={[styles.countdownDot, { backgroundColor: i < 7 - Math.min(7, countdown.days) ? colors.accent : colors.border }]} />
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       <View style={styles.content}>
         <View style={styles.bento}>
@@ -201,6 +216,11 @@ const styles = StyleSheet.create({
   badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
   badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
   greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
+  countdown: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14 },
+  countdownLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
+  countdownTitle: { fontFamily: 'Inter_700Bold', fontSize: 17, marginTop: 2 },
+  countdownDots: { flexDirection: 'row', gap: 5 },
+  countdownDot: { width: 8, height: 8, borderRadius: 4 },
   seasonLine: { fontFamily: 'Inter_600SemiBold', fontSize: 13, marginTop: 2, marginBottom: 14 },
   content: { paddingTop: 4 },
   heroEyebrow: { color: 'rgba(255,255,255,0.72)', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6 },

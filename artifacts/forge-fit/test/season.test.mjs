@@ -28,3 +28,12 @@ test('snow shapes are deterministic and stay inside their box', () => {
   assert.ok(Math.min(...nums) >= 0 && Math.max(...nums) <= 300);
   a.sparkles.forEach((s) => assert.ok(s.x >= 0 && s.x <= 300));
 });
+
+test('countdown counts whole days to 1 January and hides outside December', async () => {
+  const { daysToNewYear, countdownCopy } = await import('../lib/season.ts');
+  assert.equal(daysToNewYear(new Date(2026, 11, 16)), 16);
+  assert.equal(daysToNewYear(new Date(2026, 11, 31)), 1);
+  assert.equal(daysToNewYear(new Date(2027, 0, 1)), null);
+  assert.equal(countdownCopy('tr', new Date(2026, 11, 31)).title, 'Yeni yıla 1 gün');
+  assert.equal(countdownCopy('en', new Date(2026, 11, 20)).title, '12 days to the new year');
+});

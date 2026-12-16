@@ -32,3 +32,25 @@ export function seasonGreeting(language: Language, now = new Date()): string | n
   const copy = GREETING[momentOf(now)];
   return copy[language] ?? copy.en;
 }
+
+/** Whole days left until 1 January, or null outside 1–31 December. 31 Dec gives 1. */
+export function daysToNewYear(now = new Date()): number | null {
+  if (now.getMonth() !== 11) return null;
+  return 32 - now.getDate();
+}
+
+const COUNTDOWN: Record<Language, { one: string; many: (n: number) => string; label: string }> = {
+  tr: { one: 'Yeni yıla 1 gün', many: (n) => `Yeni yıla ${n} gün`, label: 'Yılbaşı geri sayımı' },
+  en: { one: '1 day to the new year', many: (n) => `${n} days to the new year`, label: 'New year countdown' },
+  de: { one: 'Noch 1 Tag bis Neujahr', many: (n) => `Noch ${n} Tage bis Neujahr`, label: 'Neujahrs-Countdown' },
+  fr: { one: '1 jour avant la nouvelle année', many: (n) => `${n} jours avant la nouvelle année`, label: 'Compte à rebours' },
+  es: { one: '1 día para el año nuevo', many: (n) => `${n} días para el año nuevo`, label: 'Cuenta atrás' },
+};
+
+/** Text for the home countdown card, or null when it should be hidden. */
+export function countdownCopy(language: Language, now = new Date()): { title: string; label: string; days: number } | null {
+  const days = daysToNewYear(now);
+  if (days === null) return null;
+  const copy = COUNTDOWN[language] ?? COUNTDOWN.en;
+  return { title: days === 1 ? copy.one : copy.many(days), label: copy.label, days };
+}
