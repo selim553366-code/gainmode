@@ -230,7 +230,6 @@ export default function PlanScreen() {
         <LinearGradient testID="live-form-analysis-bar" colors={['#0E1730', '#16264D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.live}>
           <View style={styles.liveTop}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.livePillText}>{copy.live}</Text></View>
               <Text style={styles.liveTitle}>{liveT('liveWorkoutTitle')}</Text>
               <Text style={styles.liveBody}>{liveT('liveWorkoutBody')}</Text>
             </View>
@@ -315,9 +314,6 @@ const styles = StyleSheet.create({
   ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  livePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(61,214,140,0.16)' },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#3DD68C' },
-  livePillText: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1, color: '#3DD68C' },
   liveTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 21, letterSpacing: -0.8, marginTop: 10, color: '#FFFFFF' },
   liveBody: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 5, color: 'rgba(255,255,255,0.68)' },
   liveVisual: { width: 104, height: 124, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
