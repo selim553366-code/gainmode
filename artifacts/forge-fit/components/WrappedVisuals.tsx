@@ -1,0 +1,186 @@
+import React from 'react';
+import { Animated as RNAnimated, Easing, StyleSheet, View } from 'react-native';
+import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import { ExerciseFigure } from '@/components/ExerciseFigure';
+import type { MuscleGroup } from '@/lib/workoutPlan';
+
+/** 0 → 1 over `duration` ms after `delay`, re-rendering the caller on every frame. */
+function useProgress(duration = 1200, delay = 250) {
+  const anim = React.useRef(new RNAnimated.Value(0)).current;
+  const [p, setP] = React.useState(0);
+  React.useEffect(() => {
+    const id = anim.addListener(({ value }) => setP(value));
+    RNAnimated.timing(anim, { toValue: 1, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    return () => anim.removeListener(id);
+  }, [anim, duration, delay]);
+  return p;
+}
+
+const W = 320;
+const H = 250;
+const WHITE = '#FFFFFF';
+const soft = 'rgba(255,255,255,0.28)';
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const stagger = (p: number, i: number, n: number) => clamp((p - (i / n) * 0.55) / 0.45);
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return <View style={styles.frame} pointerEvents="none">{children}</View>;
+}
+
+/** Seven pills that rise one after another, a quiet opener for the week. */
+export function IntroVisual() {
+  const p = useProgress(1400, 200);
+  const heights = [0.5, 0.8, 0.62, 1, 0.74, 0.9, 0.56];
+  return <Frame><Svg width={W} height={H}>
+    {heights.map((h, i) => {
+      const k = stagger(p, i, 7);
+      const hh = 190 * h * k;
+      return <Rect key={i} x={i * 45 + 4} y={H - 10 - hh} width={34} height={Math.max(hh, 0)} rx={17} fill={i === 3 ? WHITE : soft} />;
+    })}
+  </Svg></Frame>;
+}
+
+/** Minutes trained on each weekday, Monday to Sunday. */
+export function WorkoutsVisual({ week }: { week: number[] }) {
+  const p = useProgress(1300, 300);
+  const max = Math.max(...week, 1);
+  return <Frame><Svg width={W} height={H}>
+    {week.map((m, i) => {
+      const k = stagger(p, i, 7);
+      const hh = m > 0 ? Math.max(34, (170 * m / max)) * k : 14 * k;
+      return <G key={i}>
+        <Rect x={i * 45 + 4} y={H - 40 - hh} width={34} height={hh} rx={12} fill={m > 0 ? WHITE : soft} />
+        {m > 0 ? <Circle cx={i * 45 + 21} cy={H - 40 - hh + 14} r={4} fill="#6366F1" /> : null}
+      </G>;
+    })}
+    {week.map((_, i) => <Circle key={`d${i}`} cx={i * 45 + 21} cy={H - 12} r={week[i] > 0 ? 4 : 2.5} fill={week[i] > 0 ? WHITE : soft} />)}
+  </Svg></Frame>;
+}
+
+const MUSCLE_EXERCISE: Record<MuscleGroup, string> = {
+  chest: 'exerciseDumbbellBenchPress', back: 'exerciseInvertedRow', shoulders: 'exerciseDumbbellShoulderPress', biceps: 'exerciseDumbbellCurl',
+  triceps: 'exerciseDumbbellKickback', core: 'exercisePlank', quadriceps: 'exerciseSquat', hamstrings: 'exerciseGluteBridge',
+  glutes: 'exerciseHipThrust', calves: 'exerciseCalfRaise', other: 'exerciseSquat',
+};
+
+/** The drawn form figure for the muscle group that worked hardest this week. */
+export function MuscleVisual({ group }: { group: MuscleGroup }) {
+  return <View style={styles.figureWrap} pointerEvents="none"><ExerciseFigure exerciseName={MUSCLE_EXERCISE[group]} /></View>;
+}
+
+/** Old weight bar and new weight bar, with the new one growing taller and a few sparks above it. */
+export function RecordVisual({ fromKg, toKg }: { fromKg: number; toKg: number }) {
+  const p = useProgress(1300, 350);
+  const max = Math.max(fromKg, toKg, 1);
+  const base = H - 6;
+  const old = 170 * (fromKg / max);
+  const now = 170 * (toKg / max) * p;
+  const sparks = [[0, -1], [0.8, -0.6], [-0.8, -0.6], [0.45, -0.95], [-0.45, -0.95]];
+  const tx = 214;
+  const ty = base - now - 26;
+  return <Frame><Svg width={W} height={H}>
+    <Rect x={40} y={base - old} width={80} height={old} rx={18} fill={soft} />
+    <Rect x={174} y={base - now} width={80} height={Math.max(now, 0)} rx={18} fill={WHITE} />
+    {p > 0.85 ? sparks.map(([dx, dy], i) => <Line key={i} x1={tx + dx * 14} y1={ty + dy * 14} x2={tx + dx * 30} y2={ty + dy * 30} stroke={WHITE} strokeWidth={4} strokeLinecap="round" />) : null}
+  </Svg></Frame>;
+}
+
+/** Daily calories as bars with the goal as a dashed line; days near the goal are solid white. */
+export function FoodVisual({ days, goal }: { days: number[]; goal: number | null }) {
+  const p = useProgress(1300, 300);
+  const max = Math.max(...days, goal ?? 0, 1) * 1.08;
+  const y = (v: number) => H - 18 - (190 * v) / max;
+  return <Frame><Svg width={W} height={H}>
+    {days.map((v, i) => {
+      const k = stagger(p, i, 7);
+      const hit = goal ? Math.abs(v - goal) <= goal * 0.1 : v > 0;
+      const hh = (H - 18 - y(v)) * k;
+      return <Rect key={i} x={i * 45 + 4} y={H - 18 - hh} width={34} height={Math.max(hh, 0)} rx={12} fill={v === 0 ? 'rgba(255,255,255,0.12)' : hit ? WHITE : soft} />;
+    })}
+    {goal ? <Line x1={0} x2={W} y1={y(goal)} y2={y(goal)} stroke={WHITE} strokeWidth={2} strokeDasharray="6 7" opacity={0.9 * p} /> : null}
+  </Svg></Frame>;
+}
+
+/** Ring that fills to the share of the protein goal that was reached. */
+export function ProteinVisual({ avg, goal }: { avg: number; goal: number | null }) {
+  const p = useProgress(1400, 300);
+  const R = 92;
+  const C = 2 * Math.PI * R;
+  const frac = clamp(goal ? avg / goal : 0.8) * p;
+  return <Frame><Svg width={W} height={H}>
+    <G rotation={-90} origin="160, 125">
+      <Circle cx={160} cy={125} r={R} stroke={soft} strokeWidth={26} fill="none" />
+      <Circle cx={160} cy={125} r={R} stroke={WHITE} strokeWidth={26} strokeLinecap="round" fill="none" strokeDasharray={`${C * frac} ${C}`} />
+    </G>
+    <Circle cx={160} cy={125} r={44} fill="rgba(255,255,255,0.16)" />
+    <Path d="M146 128 l10 10 l20 -22" stroke={WHITE} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={frac > 0.9 ? 1 : 0.0} />
+  </Svg></Frame>;
+}
+
+/** A line from last week's weight to this week's with both ends marked. */
+export function WeightVisual({ fromKg, toKg }: { fromKg: number; toKg: number }) {
+  const p = useProgress(1400, 300);
+  const hi = Math.max(fromKg, toKg);
+  const lo = Math.min(fromKg, toKg);
+  const span = Math.max(hi - lo, 0.4);
+  const y = (v: number) => 40 + ((hi - v) / span) * 140;
+  const x0 = 24;
+  const x1 = 296;
+  const px = x0 + (x1 - x0) * p;
+  const py = y(fromKg) + (y(toKg) - y(fromKg)) * p;
+  const mid = (x0 + x1) / 2;
+  return <Frame><Svg width={W} height={H}>
+    <Path d={`M ${x0} ${y(fromKg)} C ${mid} ${y(fromKg)} ${mid} ${y(toKg)} ${x1} ${y(toKg)}`} stroke={soft} strokeWidth={8} strokeLinecap="round" fill="none" />
+    <Path d={`M ${x0} ${y(fromKg)} C ${mid} ${y(fromKg)} ${mid} ${y(toKg)} ${x1} ${y(toKg)}`} stroke={WHITE} strokeWidth={8} strokeLinecap="round" fill="none" strokeDasharray={`${400 * p} 400`} />
+    <Circle cx={x0} cy={y(fromKg)} r={11} fill={WHITE} />
+    <Circle cx={px} cy={py} r={15} fill={WHITE} />
+    <Circle cx={px} cy={py} r={6} fill="#0EA5E9" />
+  </Svg></Frame>;
+}
+
+/** One dot per streak day (up to 14) lighting up in order, the last one with a halo. */
+export function StreakVisual({ days }: { days: number }) {
+  const p = useProgress(1600, 300);
+  const n = Math.min(days, 14);
+  const perRow = 7;
+  return <Frame><Svg width={W} height={H}>
+    {Array.from({ length: n }).map((_, i) => {
+      const k = stagger(p, i, n);
+      const cx = (i % perRow) * 45 + 21;
+      const cy = 70 + Math.floor(i / perRow) * 70;
+      const lastOne = i === n - 1;
+      return <G key={i} opacity={k}>
+        {lastOne ? <Circle cx={cx} cy={cy} r={30 * k} fill="rgba(255,255,255,0.28)" /> : null}
+        <Circle cx={cx} cy={cy} r={17 * k} fill={WHITE} />
+        <Path d={`M ${cx - 7} ${cy} l 5 5 l 10 -11`} stroke="#22C55E" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </G>;
+    })}
+  </Svg></Frame>;
+}
+
+const CONFETTI = Array.from({ length: 34 }).map((_, i) => ({
+  x: (i * 83) % 320, delay: (i % 9) / 14, size: 7 + (i % 4) * 3, rot: (i * 47) % 180, color: ['#FFFFFF', '#FDE047', '#FB7185', '#34D399', '#A5B4FC'][i % 5], drift: ((i % 7) - 3) * 9,
+}));
+
+/** Confetti that falls once over the closing slide. */
+export function ConfettiVisual() {
+  const p = useProgress(2600, 150);
+  const m = useProgress(700, 150);
+  const star = Array.from({ length: 10 }).map((_, i) => { const r = i % 2 ? 34 : 78; const a = (Math.PI * 2 * i) / 10 - Math.PI / 2; return `${i ? 'L' : 'M'} ${(160 + Math.cos(a) * r * m).toFixed(1)} ${(210 + Math.sin(a) * r * m).toFixed(1)}`; }).join(' ') + ' Z';
+  return <View style={styles.confetti} pointerEvents="none"><Svg width={W} height={460}>
+    <Circle cx={160} cy={210} r={112 * m} fill="rgba(255,255,255,0.18)" />
+    <Path d={star} fill="#FDE047" stroke={WHITE} strokeWidth={6} strokeLinejoin="round" />
+    {CONFETTI.map((c, i) => {
+      const k = clamp((p - c.delay) / (1 - c.delay));
+      const cy = -20 + k * 480;
+      const cx = c.x + c.drift * k * 3;
+      return <Rect key={i} x={cx} y={cy} width={c.size} height={c.size * 1.6} rx={2} fill={c.color} opacity={k > 0 && k < 0.98 ? 1 : 0} rotation={c.rot + k * 260} origin={`${cx + c.size / 2}, ${cy + c.size}`} />;
+    })}
+  </Svg></View>;
+}
+
+const styles = StyleSheet.create({
+  frame: { position: 'absolute', top: 70, left: 0, right: 0, alignItems: 'center' },
+  figureWrap: { position: 'absolute', top: 40, left: 8, right: 8, height: 290, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 28 },
+  confetti: { position: 'absolute', top: 60, left: 0, right: 0, alignItems: 'center' },
+});

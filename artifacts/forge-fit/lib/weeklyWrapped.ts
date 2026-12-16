@@ -11,29 +11,46 @@ export type WrappedTitle = 'iron' | 'balanced' | 'steady' | 'fresh';
 
 export type WrappedSlide =
   | { id: 'intro'; color: string }
-  | { id: 'workouts'; color: string; count: number; planned: number; minutes: number; sets: number }
+  | { id: 'workouts'; color: string; count: number; planned: number; minutes: number; sets: number; week: number[] }
   | { id: 'muscle'; color: string; group: MuscleGroup; moves: number }
   | { id: 'record'; color: string; name: string; fromKg: number; toKg: number }
-  | { id: 'food'; color: string; avgKcal: number; onTarget: number; tracked: number }
+  | { id: 'food'; color: string; avgKcal: number; onTarget: number; tracked: number; days: number[]; goal: number | null }
   | { id: 'protein'; color: string; avg: number; goal: number | null }
-  | { id: 'weight'; color: string; changeKg: number; outcome: 'lost' | 'gained' | 'steady' }
+  | { id: 'weight'; color: string; changeKg: number; outcome: 'lost' | 'gained' | 'steady'; fromKg: number; toKg: number }
   | { id: 'streak'; color: string; days: number }
   | { id: 'final'; color: string; title: WrappedTitle };
 
 // Each slide owns one saturated colour, the same way the daily mood choices do.
 const COLORS = { intro: '#3B82F6', workouts: '#6366F1', muscle: '#8B5CF6', record: '#EAB308', food: '#14B8A6', protein: '#F43F5E', weight: '#0EA5E9', streak: '#22C55E', final: '#3B82F6' };
 
-export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, streak }: {
+const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+/** Minutes trained per weekday, Monday to Sunday. */
+function weekMinutes(workouts: Workout[]): number[] {
+  return WEEKDAYS.map((day) => workouts.filter((item) => item.completed && String(item.day).toUpperCase().startsWith(day)).reduce((sum, item) => sum + (item.duration || 0), 0));
+}
+
+/** Calories eaten on each of the seven days starting at `weekStart`. */
+function weekKcal(meals: Meal[], weekStart: string): number[] {
+  const [y, m, d] = weekStart.split('-').map(Number);
+  return Array.from({ length: 7 }).map((_, i) => {
+    const key = localDateKey(new Date(y, m - 1, d + i));
+    return meals.filter((meal) => mealDateKey(meal.date) === key).reduce((sum, meal) => sum + meal.calories, 0);
+  });
+}
+
+export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, streak, calorieGoal = null }: {
   summary: WeeklySummary;
   workouts: Workout[];
   meals: Meal[];
   proteinGoal: number | null;
   streak: number;
+  calorieGoal?: number | null;
 }): WrappedSlide[] {
   const slides: WrappedSlide[] = [{ id: 'intro', color: COLORS.intro }];
   const planned = workouts.length;
   if (summary.completedWorkouts > 0) {
-    slides.push({ id: 'workouts', color: COLORS.workouts, count: summary.completedWorkouts, planned, minutes: summary.workoutMinutes, sets: summary.totalSets });
+    slides.push({ id: 'workouts', color: COLORS.workouts, count: summary.completedWorkouts, planned, minutes: summary.workoutMinutes, sets: summary.totalSets, week: weekMinutes(workouts) });
   }
   const counts = new Map<MuscleGroup, number>();
   workouts.filter((item) => item.completed).forEach((item) => item.exercises.forEach((exercise) => {
@@ -51,7 +68,7 @@ export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, stre
       if (key >= summary.weekStart && key <= summary.weekEnd) days.set(key, (days.get(key) ?? 0) + meal.calories);
     });
     const total = [...days.values()].reduce((sum, value) => sum + value, 0);
-    slides.push({ id: 'food', color: COLORS.food, avgKcal: Math.round(total / Math.max(days.size, 1)), onTarget: summary.onTargetCalorieDays, tracked: summary.trackedCalorieDays });
+    slides.push({ id: 'food', color: COLORS.food, avgKcal: Math.round(total / Math.max(days.size, 1)), onTarget: summary.onTargetCalorieDays, tracked: summary.trackedCalorieDays, days: weekKcal(meals, summary.weekStart), goal: calorieGoal });
     const proteinByDay = new Map<string, number>();
     meals.forEach((meal) => {
       const key = mealDateKey(meal.date);
@@ -61,7 +78,7 @@ export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, stre
     if (proteinTotal > 0) slides.push({ id: 'protein', color: COLORS.protein, avg: Math.round(proteinTotal / Math.max(proteinByDay.size, 1)), goal: proteinGoal });
   }
   if (summary.weightOutcome !== 'missing' && summary.weightChangeKg !== null) {
-    slides.push({ id: 'weight', color: COLORS.weight, changeKg: summary.weightChangeKg, outcome: summary.weightOutcome });
+    slides.push({ id: 'weight', color: COLORS.weight, changeKg: summary.weightChangeKg, outcome: summary.weightOutcome, fromKg: (summary.currentWeightKg ?? 0) - summary.weightChangeKg, toKg: summary.currentWeightKg ?? 0 });
   }
   if (streak > 1) slides.push({ id: 'streak', color: COLORS.streak, days: streak });
   const consistency = summary.calorieConsistency ?? 0;
@@ -80,12 +97,12 @@ export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, stre
 export function demoWrappedSlides(): WrappedSlide[] {
   return [
     { id: 'intro', color: COLORS.intro },
-    { id: 'workouts', color: COLORS.workouts, count: 4, planned: 4, minutes: 212, sets: 58 },
+    { id: 'workouts', color: COLORS.workouts, count: 4, planned: 4, minutes: 212, sets: 58, week: [62, 0, 48, 55, 0, 47, 0] },
     { id: 'muscle', color: COLORS.muscle, group: 'chest', moves: 9 },
     { id: 'record', color: COLORS.record, name: 'Bench Press', fromKg: 60, toKg: 65 },
-    { id: 'food', color: COLORS.food, avgKcal: 2140, onTarget: 5, tracked: 7 },
+    { id: 'food', color: COLORS.food, avgKcal: 2140, onTarget: 5, tracked: 7, days: [2080, 2210, 1950, 2120, 2380, 1800, 2140], goal: 2116 },
     { id: 'protein', color: COLORS.protein, avg: 148, goal: 150 },
-    { id: 'weight', color: COLORS.weight, changeKg: -0.8, outcome: 'lost' },
+    { id: 'weight', color: COLORS.weight, changeKg: -0.8, outcome: 'lost', fromKg: 78.4, toKg: 77.6 },
     { id: 'streak', color: COLORS.streak, days: 12 },
     { id: 'final', color: COLORS.final, title: 'iron' },
   ];

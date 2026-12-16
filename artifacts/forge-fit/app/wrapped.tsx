@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, SlideInUp, ZoomIn } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
+import { ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
 import { useFit } from '@/context/FitContext';
@@ -41,7 +42,7 @@ export default function WrappedScreen() {
   const t = (key: TranslationKey) => translate(language, key);
   const slides = React.useMemo(() => Platform.OS === 'web' ? demoWrappedSlides() : buildWrappedSlides({
     summary: getWeeklySummary({ weight, weightLogs, meals, workouts, calorieGoal, goal: profile?.goal, profile: profile ?? undefined, dumbbellWeightHistory }),
-    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates),
+    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates), calorieGoal,
   }), [weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);
   const [index, setIndex] = React.useState(0);
   const progress = React.useRef(new RNAnimated.Value(0)).current;
@@ -115,12 +116,14 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
   switch (slide.id) {
     case 'intro':
       return <>
+        <IntroVisual />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.introEyebrow}</Animated.Text>
         <Animated.Text entering={enter(200)} style={styles.hugeTitle}>{copy.introTitle}</Animated.Text>
         <Animated.Text entering={enter(380)} style={styles.line}>{copy.introSub}</Animated.Text>
       </>;
     case 'workouts':
       return <>
+        <WorkoutsVisual week={slide.week} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.workoutsEyebrow}</Animated.Text>
         <Animated.View entering={enter(180)}><CountUp value={slide.count} style={styles.bigNumber} /></Animated.View>
         <Animated.Text entering={enter(320)} style={styles.line}>{copy.workoutsUnit}{slide.planned > 0 ? ` · ${slide.planned} ${copy.workoutsOf}` : ''}</Animated.Text>
@@ -131,6 +134,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'muscle':
       return <>
+        <MuscleVisual group={slide.group} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.muscleEyebrow}</Animated.Text>
         <Animated.Text entering={enter(200)} style={styles.hugeTitle}>{t(MUSCLE_KEYS[slide.group])}</Animated.Text>
         <Animated.Text entering={enter(360)} style={styles.line}>{copy.muscleLine}</Animated.Text>
@@ -138,6 +142,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'record':
       return <>
+        <RecordVisual fromKg={slide.fromKg} toKg={slide.toKg} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.recordEyebrow}</Animated.Text>
         <Animated.Text entering={enter(200)} style={styles.midTitle}>{slide.name}</Animated.Text>
         <Animated.View entering={enter(340)} style={styles.recordRow}>
@@ -150,6 +155,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'food':
       return <>
+        <FoodVisual days={slide.days} goal={slide.goal} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.foodEyebrow}</Animated.Text>
         <Animated.View entering={enter(180)} style={styles.inline}><CountUp value={slide.onTarget} style={styles.bigNumber} /><Text style={styles.ofText}>/{slide.tracked}</Text></Animated.View>
         <Animated.Text entering={enter(320)} style={styles.line}>{copy.foodLine}</Animated.Text>
@@ -157,6 +163,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'protein':
       return <>
+        <ProteinVisual avg={slide.avg} goal={slide.goal} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.proteinEyebrow}</Animated.Text>
         <Animated.View entering={enter(180)} style={styles.inline}><CountUp value={slide.avg} style={styles.bigNumber} /><Text style={styles.ofText}> {copy.grams}</Text></Animated.View>
         <Animated.Text entering={enter(320)} style={styles.line}>{copy.proteinLine}</Animated.Text>
@@ -164,6 +171,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'weight':
       return <>
+        {slide.outcome !== 'steady' ? <WeightVisual fromKg={slide.fromKg} toKg={slide.toKg} /> : null}
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.weightEyebrow}</Animated.Text>
         {slide.outcome === 'steady'
           ? <Animated.Text entering={enter(200)} style={styles.hugeTitle}>{copy.weightSteady}</Animated.Text>
@@ -174,12 +182,14 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
       </>;
     case 'streak':
       return <>
+        <StreakVisual days={slide.days} />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.streakEyebrow}</Animated.Text>
         <Animated.View entering={enter(180)}><CountUp value={slide.days} style={styles.bigNumber} /></Animated.View>
         <Animated.Text entering={enter(320)} style={styles.line}>{copy.streakLine}</Animated.Text>
       </>;
     case 'final':
       return <>
+        <ConfettiVisual />
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.finalEyebrow}</Animated.Text>
         <Animated.Text entering={enter(220)} style={styles.hugeTitle}>{copy.titles[slide.title]}</Animated.Text>
         <Animated.Text entering={enter(420)} style={styles.line}>{copy.titleLine[slide.title]}</Animated.Text>
@@ -202,7 +212,7 @@ const styles = StyleSheet.create({
   touchLayer: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', top: 110, zIndex: 2, bottom: 120 },
   zoneLeft: { flex: 1 },
   zoneRight: { flex: 2 },
-  body: { flex: 1, justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 60, zIndex: 3 },
+  body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 28, paddingBottom: 150, zIndex: 3 },
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2, color: 'rgba(255,255,255,0.8)', marginBottom: 14 },
   hugeTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 52, lineHeight: 56, letterSpacing: -2, color: '#FFFFFF' },
   midTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1, color: '#FFFFFF' },
