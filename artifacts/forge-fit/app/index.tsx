@@ -1,7 +1,7 @@
 'use no memo';
 import React from 'react';
 import { Animated, Easing, Image, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import ReAnimated, { FadeInUp, Easing as ReEasing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import ReAnimated, { FadeIn, FadeInUp, Easing as ReEasing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, Defs, G as SvgG, Line as SvgLine, LinearGradient as SvgLinearGradient, Ellipse as SvgEllipse, Path as SvgPath, RadialGradient, Stop } from 'react-native-svg';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { MacroIcon } from '@/components/MacroIcon';
@@ -701,6 +701,10 @@ function WelcomeLanguageSelector() {
   const { width: windowWidth } = useWindowDimensions();
   const { language, languageVariant, setAppLanguage } = useFit();
   const [anchor, setAnchor] = React.useState<{ top: number; right: number } | null>(null);
+  const [scroll, setScroll] = React.useState({ y: 0, content: 0, view: 0 });
+  const moreBelow = scroll.content - scroll.view - scroll.y > 8;
+  const moreAbove = scroll.y > 8;
+  const fade = dark ? 'rgba(20,24,31,' : 'rgba(255,255,255,';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pill = React.useRef<any>(null);
   const current = languageVariant ?? language;
@@ -711,16 +715,29 @@ function WelcomeLanguageSelector() {
   return <>
     <View ref={pill} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel={appLanguageLabels[current]} onPress={openMenu} style={[styles.welcomeLanguagePill, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Image source={appLanguageFlags[current]} resizeMode="cover" style={styles.welcomeLanguageFlag} />
-      <Ionicons name="chevron-down" size={11} color={colors.mutedForeground} />
+      <Ionicons name="chevron-down" size={14} color={colors.mutedForeground} />
     </Pressable></View>
     <Modal visible={anchor !== null} transparent animationType="none" onRequestClose={() => setAnchor(null)}>
       <Pressable accessibilityLabel="close" onPress={() => setAnchor(null)} style={StyleSheet.absoluteFill}>
         {anchor ? <ReAnimated.View entering={FadeInUp.duration(200)} style={[styles.languageDropdown, { top: anchor.top, right: anchor.right, borderColor: dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.8)' }]}>
           <BlurView intensity={80} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(20,24,31,0.7)' : 'rgba(255,255,255,0.72)' }]} />
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 8 }} style={{ maxHeight: 380 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={(event) => { const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent; setScroll({ y: contentOffset.y, content: contentSize.height, view: layoutMeasurement.height }); }}
+            onContentSizeChange={(_, height) => setScroll((current) => ({ ...current, content: height }))}
+            onLayout={(event) => { const height = event.nativeEvent.layout.height; setScroll((current) => ({ ...current, view: height })); }}
+            contentContainerStyle={{ padding: 8 }}
+            style={{ maxHeight: 380 }}
+          >
             <LanguageDropdownList value={current} onChange={(next) => { setAppLanguage(next); setAnchor(null); }} />
           </ScrollView>
+          {moreAbove ? <LinearGradient pointerEvents="none" colors={[`${fade}0.95)`, `${fade}0)`]} style={styles.languageFadeTop} /> : null}
+          {moreBelow ? <ReAnimated.View pointerEvents="none" entering={FadeIn.duration(200)} style={styles.languageFadeBottom}>
+            <LinearGradient colors={[`${fade}0)`, `${fade}0.96)`]} style={StyleSheet.absoluteFill} />
+            <Ionicons name="chevron-down" size={18} color={colors.mutedForeground} />
+          </ReAnimated.View> : null}
         </ReAnimated.View> : null}
       </Pressable>
     </Modal>
@@ -1648,10 +1665,12 @@ const styles = StyleSheet.create({
    welcomeLogoDock: { transform: [{ translateX: -8 }, { translateY: -6 }] },
    welcomeLanguageDock: { transform: [{ translateY: -12 }, { translateX: 8 }] },
   welcomeBrand: { fontFamily: 'Inter_700Bold', fontSize: 25, letterSpacing: -1.2 },
-   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 30, borderRadius: 15, borderWidth: 1 },
+   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, borderWidth: 1 },
   welcomeLanguageOption: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   welcomeLanguageSelected: {},
-  welcomeLanguageFlag: { width: 22, height: 15, borderRadius: 3, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.16)' },
+  welcomeLanguageFlag: { width: 28, height: 19, borderRadius: 4, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.16)' },
+  languageFadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 22 },
+  languageFadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 42, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
   languageDropdown: { position: 'absolute', width: 232, borderRadius: 24, borderWidth: 1, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 16 },
     welcomeReferenceCard: { flex: 1, marginHorizontal: 16, marginTop: 38, marginBottom: 12, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.82)', backgroundColor: 'rgba(255,255,255,0.39)', overflow: 'hidden', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 22, shadowColor: '#2558D9', shadowOpacity: 0.12, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
   welcomeCardGlow: { position: 'absolute', width: 260, height: 260, top: 64, borderRadius: 130, alignSelf: 'center' },
