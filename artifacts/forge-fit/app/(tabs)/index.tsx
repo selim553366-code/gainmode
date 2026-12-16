@@ -1,5 +1,6 @@
 import { WrappedDrop } from '@/components/WrappedDrop';
 import React from 'react';
+import { BlurView } from 'expo-blur';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
@@ -137,8 +138,13 @@ export default function TodayScreen() {
             accessibilityLabel={t('analyzeMealPhoto')}
             onPress={() => router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } })}
             scaleTo={0.98}
-            style={[styles.heroAction, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.heroAction, { backgroundColor: colors.colorScheme === 'dark' ? '#0F1B33' : '#DCEBFF', borderColor: colors.colorScheme === 'dark' ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
           >
+            <View style={styles.heroBlobs} pointerEvents="none">
+              <View style={[styles.heroBlob, { left: -30, top: -34, width: 120, height: 110, backgroundColor: '#3B82F6', opacity: colors.colorScheme === 'dark' ? 0.55 : 0.5 }]} />
+              <View style={[styles.heroBlob, { right: -30, top: -10, width: 130, height: 110, backgroundColor: '#60A5FA', opacity: colors.colorScheme === 'dark' ? 0.45 : 0.55 }]} />
+              <BlurView intensity={36} tint={colors.colorScheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+            </View>
             <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
             <View style={styles.heroActionIcon}>
               <Ionicons name="add" size={30} color={colors.foreground} />
@@ -190,7 +196,9 @@ const styles = StyleSheet.create({
   macroTileGoal: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 1 },
   macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
   macroTileFill: { height: '100%', borderRadius: 4 },
-  heroAction: { height: 56, borderRadius: 28, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
+  heroBlobs: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  heroBlob: { position: 'absolute', borderRadius: 999 },
+  heroAction: { height: 56, borderRadius: 28, borderWidth: 1, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
   heroActionIcon: { alignItems: 'center', justifyContent: 'center' },
   heroActionSide: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
