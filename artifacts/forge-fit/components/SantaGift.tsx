@@ -237,7 +237,7 @@ export function SantaGift({ language, monthlyGift, annualGift, monthlyRegular, a
       {/* the ticket */}
       <Animated.View style={[styles.ticketWrap, { top: ticketTop, left: (width - tw) / 2, width: tw }, ticketStyle, pulseStyle]} pointerEvents={phase === 'scene' ? 'none' : 'auto'}>
         <View style={styles.ticket}>
-          <LinearGradient colors={['#D8323A', '#A5161F']} style={styles.ticketBand}>
+          <LinearGradient colors={['#2563EB', '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ticketBand}>
             <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
           </LinearGradient>
           <View style={styles.ticketBody}>
@@ -267,7 +267,7 @@ export function SantaGift({ language, monthlyGift, annualGift, monthlyRegular, a
       {/* the reward */}
       <Animated.View pointerEvents={phase === 'revealed' ? 'auto' : 'none'} style={[styles.claimWrap, { bottom: insets.bottom + 26 }, claimStyle]}>
         <Pressable accessibilityRole="button" onPress={onClaim} scaleTo={0.97} style={styles.claim}>
-          <LinearGradient colors={['#F04A44', '#B3141F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['#2563EB', '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Animated.View pointerEvents="none" style={[styles.shimmer, shimmerStyle]} />
           <Text style={styles.claimText}>{copy.claim}</Text>
         </Pressable>
@@ -287,23 +287,23 @@ const styles = StyleSheet.create({
   burstOrigin: { position: 'absolute', width: 0, height: 0, zIndex: 9 },
   burstDot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, left: -5, top: -5 },
   ticketWrap: { position: 'absolute', zIndex: 8 },
-  ticket: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#FFFBF2', borderWidth: 3, borderColor: '#F5C542' },
+  ticket: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#F7FBFF', borderWidth: 3, borderColor: '#38BDF8', userSelect: 'none' },
   ticketBand: { height: 42, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2.2 },
   ticketBody: { padding: 16, alignItems: 'center', gap: 6 },
-  ticketTitle: { color: '#1B1230', fontFamily: 'Inter_700Bold', fontSize: 21, lineHeight: 26, textAlign: 'center', letterSpacing: -0.4 },
+  ticketTitle: { color: '#0F1B3D', fontFamily: 'Inter_700Bold', fontSize: 21, lineHeight: 26, textAlign: 'center', letterSpacing: -0.4 },
   ticketHint: { color: '#6B6478', fontFamily: 'Inter_500Medium', fontSize: 12.5, textAlign: 'center', marginBottom: 6 },
-  scratchArea: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFF1C9' },
-  reveal: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#FFF1C9' },
-  revealBig: { color: '#B3141F', fontFamily: 'Inter_700Bold', fontSize: 40, letterSpacing: -1.2 },
+  scratchArea: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#DCEEFF' },
+  reveal: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: '#DCEEFF' },
+  revealBig: { color: '#1D4ED8', fontFamily: 'Inter_700Bold', fontSize: 40, letterSpacing: -1.2 },
   revealOff: { fontSize: 18, letterSpacing: 1 },
-  revealPrices: { color: '#1B1230', fontFamily: 'Inter_700Bold', fontSize: 15, fontVariant: ['tabular-nums'] },
+  revealPrices: { color: '#0F1B3D', fontFamily: 'Inter_700Bold', fontSize: 15, fontVariant: ['tabular-nums'] },
   revealWas: { color: '#8A8296', fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   scratchLabelWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   scratchLabel: { color: 'rgba(60,70,90,0.55)', fontFamily: 'Inter_700Bold', fontSize: 20, letterSpacing: 6 },
   until: { color: '#8A8296', fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 4 },
   claimWrap: { position: 'absolute', left: 24, right: 24, zIndex: 10, alignItems: 'center', gap: 10 },
-  claim: { alignSelf: 'stretch', height: 60, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,224,138,0.75)' },
+  claim: { alignSelf: 'stretch', height: 60, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
   claimText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 18, letterSpacing: -0.2 },
   shimmer: { position: 'absolute', top: -10, bottom: -10, width: 46, backgroundColor: 'rgba(255,255,255,0.28)' },
   claimSub: { color: 'rgba(255,255,255,0.8)', fontFamily: 'Inter_500Medium', fontSize: 13 },
