@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { ChevronRight, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,12 +25,14 @@ export function WrappedDrop({ language }: { language: Language }) {
     void wrappedSeen(weekKey).then((seen) => { if (alive && !seen) setTimeout(() => alive && setVisible(true), 500); });
     return () => { alive = false; };
   }, [weekKey, preview]);
-  // In the web preview the banner drops in again every time Home comes into view.
-  useFocusEffect(React.useCallback(() => {
+  // In the web preview the banner drops in again on every screen change, except inside the story itself.
+  const pathname = usePathname();
+  React.useEffect(() => {
     if (!preview) return undefined;
-    const t = setTimeout(() => setVisible(true), 800);
+    if (pathname.startsWith('/wrapped')) { setVisible(false); return undefined; }
+    const t = setTimeout(() => setVisible(true), 900);
     return () => { clearTimeout(t); setVisible(false); };
-  }, [preview]));
+  }, [preview, pathname]);
   if (!visible || !weekKey) return null;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const dismiss = () => { if (!preview) markWrappedSeen(weekKey); setVisible(false); };

@@ -16,6 +16,7 @@ import {
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
+import { WrappedDrop } from '@/components/WrappedDrop';
 import type { NotificationResponse } from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -129,6 +130,7 @@ function RootLayoutNav() {
       <Stack.Screen name="daily-mood" options={{ headerShown: false, presentation: 'card', animation: reducedMotion ? 'fade' : 'fade_from_bottom' }} />
     </Stack>
     <BadgeUnlockHost />
+    {Platform.OS === 'web' ? <WrappedDrop language={language} /> : null}
     <WidgetOfferHost />
     </>
   );

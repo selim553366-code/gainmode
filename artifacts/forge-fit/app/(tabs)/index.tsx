@@ -1,6 +1,6 @@
 import { WrappedDrop } from '@/components/WrappedDrop';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { router } from 'expo-router';
@@ -160,7 +160,7 @@ export default function TodayScreen() {
         />
       </View>
     </Screen>
-    <WrappedDrop language={language} />
+    {Platform.OS === 'web' ? null : <WrappedDrop language={language} />}
     </View>
   );
 }
