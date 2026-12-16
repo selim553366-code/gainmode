@@ -7,7 +7,7 @@ import { X } from 'lucide-react-native';
 import { TOPIC_NAMES, TOPIC_PERSONA } from '@/lib/coachTopics';
 import { EXTRA_COPY } from '@/lib/wrappedExtra';
 import { streakComparison, weightComparison } from '@/lib/wrappedCompare';
-import { BalanceVisual, CoachVisual, PhotosVisual, StreakCompareCard, WeightCompareCard, ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
+import { MoodVisual, BalanceVisual, CoachVisual, PhotosVisual, StreakCompareCard, WeightCompareCard, ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -42,7 +42,7 @@ function CountUp({ value, decimals = 0, style, prefix = '' }: { value: number; d
 export default function WrappedScreen() {
   const insets = useSafeAreaInsets();
   const fit = useFit();
-  const { accountId, language, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates } = fit;
+  const { accountId, dailyMoodLog, language, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates } = fit;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const t = (key: TranslationKey) => translate(language, key);
   const [coachTexts, setCoachTexts] = React.useState<string[]>([]);
@@ -60,8 +60,8 @@ export default function WrappedScreen() {
   }, [accountId]);
   const slides = React.useMemo(() => Platform.OS === 'web' ? demoWrappedSlides() : buildWrappedSlides({
     summary: getWeeklySummary({ weight, weightLogs, meals, workouts, calorieGoal, goal: profile?.goal, profile: profile ?? undefined, dumbbellWeightHistory }),
-    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates), calorieGoal, coachTexts, fitnessGoal: profile?.goal,
-  }), [coachTexts, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);
+    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates), calorieGoal, coachTexts, fitnessGoal: profile?.goal, moodLog: dailyMoodLog,
+  }), [dailyMoodLog, coachTexts, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);
   const [index, setIndex] = React.useState(0);
   const progress = React.useRef(new RNAnimated.Value(0)).current;
   const held = React.useRef(false);
@@ -212,6 +212,22 @@ function SlideBody({ slide, copy, t, language }: { slide: WrappedSlide; copy: ty
           <Text style={styles.cardTitle}>{TOPIC_PERSONA[top.id][language] ?? TOPIC_PERSONA[top.id].en}</Text>
           <Text style={styles.statLabel}>{TOPIC_NAMES[top.id][language] ?? TOPIC_NAMES[top.id].en} · {Math.round((top.count / slide.sent) * 100)}%</Text>
         </Animated.View> : null}
+      </>;
+    }
+    case 'mood': {
+      const x = EXTRA_COPY[language] ?? EXTRA_COPY.en;
+      const verdict = slide.avg >= 2.4 ? x.moodHigh : slide.avg >= 1.7 ? x.moodMid : x.moodLow;
+      return <>
+        <MoodVisual week={slide.week} />
+        <Animated.Text entering={enter(80)} style={styles.eyebrow}>{x.moodEyebrow}</Animated.Text>
+        <Animated.Text entering={enter(200)} style={styles.line}>{x.moodQuestion}</Animated.Text>
+        <Animated.Text entering={enter(340)} style={styles.hugeTitle}>{verdict}</Animated.Text>
+        <Animated.View entering={enter(520)} style={styles.statCard}>
+          <Text style={styles.statLabel}>{x.moodBest}</Text>
+          <Text style={styles.cardTitle}>{x.moodDims[slide.best]}</Text>
+          {slide.best !== slide.weakest ? <><Text style={[styles.statLabel, { marginTop: 8 }]}>{x.moodWeak}</Text><Text style={styles.cardTitle}>{x.moodDims[slide.weakest]}</Text></> : null}
+          <Text style={[styles.statLabel, { marginTop: 8 }]}>{slide.days} {x.moodDays}</Text>
+        </Animated.View>
       </>;
     }
     case 'photos': {

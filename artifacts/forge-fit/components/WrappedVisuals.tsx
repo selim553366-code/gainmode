@@ -297,3 +297,24 @@ export function CoachVisual({ rows }: { rows: { label: string; value: number }[]
     })}
   </View>;
 }
+
+/** A face for each weekday whose mouth follows that day's mood; days without a check-in stay as small dots. */
+export function MoodVisual({ week }: { week: (number | null)[] }) {
+  const p = useProgress(1300, 250);
+  const tone = (v: number) => (v >= 2.2 ? '#FFFFFF' : v >= 1.8 ? '#FEF3C7' : '#C7D2FE');
+  return <Frame><Svg width={W} height={H}>
+    {week.map((v, i) => {
+      const k = stagger(p, i, 7);
+      const cx = i * 45 + 21;
+      const cy = 110 + (i % 2 ? 26 : 0);
+      if (v === null) return <Circle key={i} cx={cx} cy={cy} r={6 * k} fill={soft} />;
+      const curve = (v - 2) * 12; // + smile, - frown
+      return <G key={i} opacity={k}>
+        <Circle cx={cx} cy={cy} r={20 * k} fill={tone(v)} />
+        <Circle cx={cx - 7} cy={cy - 5} r={2.4} fill="#1F2937" />
+        <Circle cx={cx + 7} cy={cy - 5} r={2.4} fill="#1F2937" />
+        <Path d={`M ${cx - 8} ${cy + 8} Q ${cx} ${cy + 8 + curve} ${cx + 8} ${cy + 8}`} stroke="#1F2937" strokeWidth={2.6} strokeLinecap="round" fill="none" />
+      </G>;
+    })}
+  </Svg></Frame>;
+}

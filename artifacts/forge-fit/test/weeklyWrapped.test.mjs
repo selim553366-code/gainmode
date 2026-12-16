@@ -67,3 +67,24 @@ test('calorie balance, meal photos and coach slides appear only with data', () =
   const bare = buildWrappedSlides({ summary: { ...summary, trackedCalorieDays: 0 }, workouts: [], meals: [], proteinGoal: null, streak: 0 });
   assert.deepEqual(bare.map((s) => s.id), ['intro', 'final']);
 });
+
+import { weeklyMood, moodScore } from '../lib/dailyMood.ts';
+
+test('weekly mood averages the check-ins and finds the strongest and weakest areas', () => {
+  const log = [
+    { date: '2026-12-10', stress: 1, energy: 3, feeling: 3, day: 3 },
+    { date: '2026-12-12', stress: 3, energy: 3, feeling: 2, day: 2 },
+    { date: '2026-12-01', stress: 3, energy: 1, feeling: 1, day: 1 },
+  ];
+  assert.equal(moodScore(log[0]), 3);
+  const mood = weeklyMood(log, '2026-12-10', '2026-12-16');
+  assert.equal(mood.days, 2);
+  assert.equal(mood.best, 'energy');
+  assert.equal(mood.weakest, 'stress');
+  assert.ok(Math.abs(mood.avg - 2.5) < 1e-9);
+  assert.equal(weeklyMood([], '2026-12-10', '2026-12-16'), null);
+  const slides = buildWrappedSlides({ summary: { weightChangeKg: null, currentWeightKg: null, weightOutcome: 'missing', completedWorkouts: 0, workoutMinutes: 0, totalSets: 0, totalExercises: 0, workoutCalories: 0, dumbbellWeightKg: null, dumbbellWeightIncreaseKg: null, dumbbellProgress: [], trackedCalorieDays: 0, onTargetCalorieDays: 0, calorieConsistency: null, weekStart: '2026-12-10', weekEnd: '2026-12-16' }, workouts: [], meals: [], proteinGoal: null, streak: 0, moodLog: log });
+  const slide = slides.find((s) => s.id === 'mood');
+  assert.equal(slide.week.length, 7);
+  assert.equal(slide.week[2] !== null, true);
+});

@@ -16,6 +16,7 @@ import { logCompletedExercises, restoreActivityLog, unlogExercises, type Activit
 import { applyAiExercises, blendNutrition, type AiPlan } from '@/lib/aiPlan';
 import { canRestoreFitStateVersion, mergePersistedFitState } from '@/lib/fitStateMigration';
 
+export type DailyMoodEntry = { date: string; stress: 1 | 2 | 3; energy: 1 | 2 | 3; feeling: 1 | 2 | 3; day: 1 | 2 | 3 };
 export type Meal = { id: string; name: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; calories: number; protein: number; carbs: number; fat: number; imageUri?: string; date?: string };
 export type SavedMeal = Omit<Meal, 'date'> & { savedAt: string };
 export type Equipment = 'bodyweight' | 'home' | 'gym';
@@ -123,6 +124,8 @@ type FitState = {
   notificationSettings: NotificationSettings;
   profileEditUsedMonth: string | null;
   dailyMoodCompletedDate: string | null;
+  /** One entry per day the mood check-in was finished; levels run 1 (low) to 3 (high), stress where 3 is the most stressed. */
+  dailyMoodLog: DailyMoodEntry[];
   achievementStats: {
     workouts: number;
     minutes: number;
@@ -173,7 +176,7 @@ type FitContextValue = FitState & {
   addChallenge: (name: string, target: number) => void;
   addWeight: (value: number) => void;
   setNotificationSetting: (key: NotificationSettingKey, enabled: boolean) => void;
-  completeDailyMood: () => void;
+  completeDailyMood: (levels?: Omit<DailyMoodEntry, 'date'>) => void;
 };
 
 const initialState: FitState = {
@@ -217,6 +220,7 @@ const initialState: FitState = {
   },
   profileEditUsedMonth: null,
   dailyMoodCompletedDate: null,
+  dailyMoodLog: [],
   achievementStats: { workouts: 0, minutes: 0, exercises: 0, meals: 0, weightLogs: 0 },
   unlockedBadgeIds: [],
   badgeEarnedAt: {},
@@ -841,7 +845,11 @@ export function FitProvider({ children }: { children: ReactNode }) {
          });
        }),
     setNotificationSetting: (key, enabled) => setState((current) => ({ ...current, notificationSettings: { ...current.notificationSettings, [key]: enabled } })),
-    completeDailyMood: () => setState((current) => ({ ...current, dailyMoodCompletedDate: localDateKey() })),
+    completeDailyMood: (levels) => setState((current) => {
+      const date = localDateKey();
+      const log = levels ? [...(current.dailyMoodLog ?? []).filter((entry) => entry.date !== date), { date, ...levels }].slice(-90) : current.dailyMoodLog;
+      return { ...current, dailyMoodCompletedDate: date, dailyMoodLog: log };
+    }),
   }), [state, sanitizedWorkouts, coachThinking, hydrated]);
 
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>;

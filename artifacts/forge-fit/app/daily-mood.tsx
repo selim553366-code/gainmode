@@ -157,7 +157,8 @@ export default function DailyMoodScreen() {
   const finish = () => {
     if (!allAnswered) return;
     triggerHaptic();
-    completeDailyMood();
+    const level = (id: MoodAnswerKey) => (questions.find((item) => item.id === id)?.choices.find((option) => option.id === answers[id])?.level ?? 2);
+    completeDailyMood({ stress: level('stress'), energy: level('energy'), feeling: level('feeling'), day: level('day') });
     setCompleted(true);
   };
 
