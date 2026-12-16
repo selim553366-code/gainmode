@@ -281,7 +281,7 @@ export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: 
         {drawn ? <View style={styles.steps}>
           {cues.map((cue, i) => {
             const active = (i === 0 && step === 1) || (i === 1 && step === 2) || (i === 2 && step === 3);
-            return <View key={i} style={[styles.stepRow, { backgroundColor: active ? `${colors.primary}16` : 'transparent', borderColor: active ? `${colors.primary}45` : 'transparent' }]}>
+            return <View key={i} style={[styles.stepRow, { backgroundColor: active ? `${colors.primary}16` : 'transparent', borderColor: 'transparent' }]}>
               <View style={[styles.stepNum, { backgroundColor: active ? colors.primary : colors.secondary }]}><Text style={[styles.stepNumText, { color: active ? colors.primaryForeground : colors.foreground }]}>{i + 1}</Text></View>
               <View style={styles.stepCopy}>
                 <Text style={[styles.stepLabel, { color: colors.primary }]}>{stepLabels[i]}</Text>
@@ -297,8 +297,8 @@ export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: 
           <Ionicons name="checkmark-circle-outline" size={18} color={colors.primary} />
           <Text style={[styles.tipText, { color: colors.foreground }]}>{translate(language, guide.tip)}</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.action, { backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }]}>
-          <Text style={[styles.actionText, { color: colors.primaryForeground }]}>{translate(language, 'exerciseFormClose')}</Text>
+        <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.action, { backgroundColor: '#2F6BFF', opacity: pressed ? 0.78 : 1 }]}>
+          <Text style={[styles.actionText, { color: '#FFFFFF' }]}>{translate(language, 'exerciseFormClose')}</Text>
         </Pressable>
       </ScrollView>
       </View>
