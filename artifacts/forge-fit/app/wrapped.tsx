@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated as RNAnimated, Easing, Pressable as RNPressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated as RNAnimated, Easing, Platform, Pressable as RNPressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, SlideInUp, ZoomIn } from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { useFit } from '@/context/FitContext';
 import { translate, type TranslationKey } from '@/lib/i18n';
 import { getCurrentStreak } from '@/lib/streak';
 import { getWeeklySummary } from '@/lib/weeklyAnalysis';
-import { buildWrappedSlides, weekLabel, WRAPPED_COPY, wrappedWindowKey, type WrappedSlide } from '@/lib/weeklyWrapped';
+import { buildWrappedSlides, demoWrappedSlides, weekLabel, WRAPPED_COPY, wrappedWindowKey, type WrappedSlide } from '@/lib/weeklyWrapped';
 import { markWrappedSeen } from '@/lib/wrappedStore';
 import { localDateKey } from '@/lib/nutritionDates';
 import type { MuscleGroup } from '@/lib/workoutPlan';
@@ -39,7 +39,7 @@ export default function WrappedScreen() {
   const { language, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates } = fit;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const t = (key: TranslationKey) => translate(language, key);
-  const slides = React.useMemo(() => buildWrappedSlides({
+  const slides = React.useMemo(() => Platform.OS === 'web' ? demoWrappedSlides() : buildWrappedSlides({
     summary: getWeeklySummary({ weight, weightLogs, meals, workouts, calorieGoal, goal: profile?.goal, profile: profile ?? undefined, dumbbellWeightHistory }),
     workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates),
   }), [weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);

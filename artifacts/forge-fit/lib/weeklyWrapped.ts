@@ -76,6 +76,21 @@ export function buildWrappedSlides({ summary, workouts, meals, proteinGoal, stre
   return slides;
 }
 
+/** Every slide with made-up numbers, used by the web preview so the whole story can be tested. */
+export function demoWrappedSlides(): WrappedSlide[] {
+  return [
+    { id: 'intro', color: COLORS.intro },
+    { id: 'workouts', color: COLORS.workouts, count: 4, planned: 4, minutes: 212, sets: 58 },
+    { id: 'muscle', color: COLORS.muscle, group: 'chest', moves: 9 },
+    { id: 'record', color: COLORS.record, name: 'Bench Press', fromKg: 60, toKg: 65 },
+    { id: 'food', color: COLORS.food, avgKcal: 2140, onTarget: 5, tracked: 7 },
+    { id: 'protein', color: COLORS.protein, avg: 148, goal: 150 },
+    { id: 'weight', color: COLORS.weight, changeKg: -0.8, outcome: 'lost' },
+    { id: 'streak', color: COLORS.streak, days: 12 },
+    { id: 'final', color: COLORS.final, title: 'iron' },
+  ];
+}
+
 /** The story is offered from Sunday 17:00 until the end of Monday. Returns the Sunday's date key, or null. */
 export function wrappedWindowKey(now = new Date()): string | null {
   const day = now.getDay();
