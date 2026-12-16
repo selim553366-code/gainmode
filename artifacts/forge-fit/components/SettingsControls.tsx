@@ -1,6 +1,8 @@
 import React from 'react';
 import { Image, Modal, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useColors } from '@/hooks/useColors';
 import { languageLabels, type Language } from '@/lib/i18n';
@@ -22,24 +24,29 @@ const select = () => Haptics.selectionAsync().catch(() => undefined);
 /** Single-choice list in the iOS Settings pattern: flag, native name, code, and a check on the chosen row. */
 export function LanguageList({ value, onChange }: { value: Language; onChange: (language: Language) => void }) {
   const colors = useColors();
+  const dark = colors.colorScheme === 'dark';
   const languages = Object.keys(languageLabels) as Language[];
-  return <View accessibilityRole="radiogroup" style={[styles.list, { borderColor: colors.border }]}>
-    {languages.map((item, index) => {
+  return <View accessibilityRole="radiogroup" style={styles.langList}>
+    {languages.map((item) => {
       const active = item === value;
       return <Pressable
         key={item}
-        scaleTo={0.985}
+        scaleTo={0.98}
         accessibilityRole="radio"
         accessibilityState={{ selected: active }}
         accessibilityLabel={languageLabels[item]}
         onPress={() => { if (!active) { select(); onChange(item); } }}
-        style={({ pressed }) => [styles.listRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null, { backgroundColor: pressed ? colors.secondary : 'transparent' }]}
+        style={[styles.langRow, { backgroundColor: dark ? '#14181F' : '#FFFFFF', borderColor: active ? (dark ? 'rgba(96,165,250,0.55)' : 'rgba(59,130,246,0.45)') : colors.border }]}
       >
+        {active ? <View style={styles.langWash} pointerEvents="none">
+          <BlurView intensity={40} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <LinearGradient pointerEvents="none" colors={dark ? ['rgba(59,130,246,0)', 'rgba(59,130,246,0.32)'] : ['rgba(147,197,253,0)', 'rgba(59,130,246,0.26)']} style={StyleSheet.absoluteFill} />
+        </View> : null}
         <View style={[styles.flag, { borderColor: colors.border }]}><Image source={flags[item]} resizeMode="cover" style={styles.flagImage} /></View>
-        <Text style={[styles.listLabel, { color: colors.foreground, fontFamily: active ? 'Inter_600SemiBold' : 'Inter_500Medium' }]}>{languageLabels[item]}</Text>
-        <Text style={[styles.listCode, { color: colors.mutedForeground }]}>{item.toUpperCase()}</Text>
+        <Text style={[styles.listLabel, { color: colors.foreground, fontFamily: active ? 'Inter_700Bold' : 'Inter_500Medium' }]}>{languageLabels[item]}</Text>
+        <Text style={[styles.listCode, { color: active ? colors.foreground : colors.mutedForeground }]}>{item.toUpperCase()}</Text>
         {active
-          ? <View style={[styles.radio, { backgroundColor: colors.primary, borderColor: colors.primary }]}><Ionicons name="checkmark" size={13} color={colors.primaryForeground} /></View>
+          ? <View style={[styles.radio, { backgroundColor: '#2F6BFF', borderColor: '#2F6BFF' }]}><Ionicons name="checkmark" size={13} color="#FFFFFF" /></View>
           : <View style={[styles.radio, { borderColor: colors.border }]} />}
       </Pressable>;
     })}
@@ -202,6 +209,9 @@ const styles = StyleSheet.create({
   confirmBody: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginBottom: 8 },
   confirmButton: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   confirmButtonText: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  langList: { marginTop: 18, gap: 10 },
+  langRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  langWash: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   list: { marginTop: 18, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   listRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
   flag: { width: 26, height: 26, borderRadius: 13, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
