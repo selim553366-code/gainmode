@@ -1,6 +1,7 @@
 import { WrappedDrop } from '@/components/WrappedDrop';
 import React from 'react';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
@@ -141,9 +142,10 @@ export default function TodayScreen() {
             style={[styles.heroAction, { backgroundColor: colors.colorScheme === 'dark' ? '#0F1B33' : '#DCEBFF', borderColor: colors.colorScheme === 'dark' ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
           >
             <View style={styles.heroBlobs} pointerEvents="none">
-              <View style={[styles.heroBlob, { left: -30, top: -34, width: 120, height: 110, backgroundColor: '#3B82F6', opacity: colors.colorScheme === 'dark' ? 0.55 : 0.5 }]} />
-              <View style={[styles.heroBlob, { right: -30, top: -10, width: 130, height: 110, backgroundColor: '#60A5FA', opacity: colors.colorScheme === 'dark' ? 0.45 : 0.55 }]} />
-              <BlurView intensity={36} tint={colors.colorScheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+              <View style={[styles.heroBlob, { left: '8%', top: -46, width: '54%', height: 78, backgroundColor: '#3B82F6', opacity: colors.colorScheme === 'dark' ? 0.7 : 0.6 }]} />
+              <View style={[styles.heroBlob, { right: '-6%', top: -38, width: '48%', height: 70, backgroundColor: '#60A5FA', opacity: colors.colorScheme === 'dark' ? 0.55 : 0.6 }]} />
+              <BlurView intensity={55} tint={colors.colorScheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+              <LinearGradient pointerEvents="none" colors={colors.colorScheme === 'dark' ? ['rgba(59,130,246,0.38)', 'rgba(59,130,246,0.1)', 'rgba(15,27,51,0)'] : ['rgba(59,130,246,0.34)', 'rgba(147,197,253,0.16)', 'rgba(255,255,255,0)']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
             </View>
             <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
             <View style={styles.heroActionIcon}>
