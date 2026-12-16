@@ -1,3 +1,4 @@
+import { WrappedDrop } from '@/components/WrappedDrop';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
@@ -81,6 +82,7 @@ export default function TodayScreen() {
 
   return (
     <Screen sky bottomPadding={120}>
+      <WrappedDrop language={language} />
       <View style={styles.topRow}>
         <View accessibilityLabel="GainMode" style={styles.wordmarkSlot}><GainModeWordmark color={colors.foreground} width="100%" height={19} /></View>
         <View style={styles.topActions}>
@@ -137,10 +139,11 @@ export default function TodayScreen() {
             scaleTo={0.98}
             style={[styles.heroAction, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <View style={[styles.heroActionIcon, { backgroundColor: `${colors.accent}1A` }]}>
-              <Ionicons name="camera-outline" size={19} color={colors.accent} />
+            <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
+            <View style={styles.heroActionIcon}>
+              <Ionicons name="add" size={26} color="#2F6BFF" />
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.heroActionText, { color: colors.foreground }]}>{t('analyzeMealPhoto')}</Text>
+            <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'left' }]}>{HERO_WORDS[language]?.[1] ?? HERO_WORDS.en[1]}</Text>
           </Pressable>
         </View>
 
@@ -159,6 +162,8 @@ export default function TodayScreen() {
     </Screen>
   );
 }
+
+const HERO_WORDS: Record<string, [string, string]> = { tr: ['Analiz', 'Öğün'], en: ['Analyze', 'Meal'], de: ['Analyse', 'Mahlzeit'], fr: ['Analyser', 'Repas'], es: ['Analizar', 'Comida'] };
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -183,8 +188,9 @@ const styles = StyleSheet.create({
   macroTileGoal: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 1 },
   macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
   macroTileFill: { height: '100%', borderRadius: 4 },
-  heroAction: { height: 56, borderRadius: 28, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 9, paddingRight: 20 },
-  heroActionIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  heroAction: { height: 56, borderRadius: 28, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
+  heroActionIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(120,130,150,0.35)' },
+  heroActionSide: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.8 },
