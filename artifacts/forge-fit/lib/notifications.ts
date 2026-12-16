@@ -6,6 +6,7 @@ import { formatWorkoutReminder, Language, translate } from '@/lib/i18n';
 import type { Profile, Workout } from '@/context/FitContext';
 import { DAILY_MOOD_NOTIFICATION_HOUR, DAILY_MOOD_NOTIFICATION_MINUTE } from '@/lib/dailyMood';
 import { isWeeklyAnalysisUnlocked } from '@/lib/weeklyEligibility';
+import { upcomingWrappedDates, wrappedNotificationBody } from '@/lib/weeklyWrapped';
 
 export type NotificationSettings = {
   workoutReminder: boolean;
@@ -144,13 +145,24 @@ async function scheduleDaily(language: Language, titleKey: Parameters<typeof tra
   });
 }
 
-async function scheduleWeekly(language: Language, titleKey: Parameters<typeof translate>[1], bodyKey: Parameters<typeof translate>[1], weekday: number, hour: number, minute = 0) {
+/** The mood check-in reminder runs Monday to Saturday; Sunday evening belongs to the weekly Wrapped. */
+async function scheduleMoodReminders(language: Language) {
   const Notifications = await loadNotifications();
   if (!Notifications) return;
-  await Notifications.scheduleNotificationAsync({
-    content: content(language, titleKey, bodyKey),
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, channelId: CHANNEL_ID, weekday, hour, minute },
-  });
+  await Promise.all([2, 3, 4, 5, 6, 7].map((weekday) => Notifications.scheduleNotificationAsync({
+    content: content(language, 'notificationDailyMoodTitle', 'notificationDailyMoodBody'),
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, channelId: CHANNEL_ID, weekday, hour: DAILY_MOOD_NOTIFICATION_HOUR, minute: DAILY_MOOD_NOTIFICATION_MINUTE },
+  })));
+}
+
+/** One notification per coming Sunday evening, each with its own "week N of month" text. */
+async function scheduleWrappedStories(language: Language) {
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+  await Promise.all(upcomingWrappedDates().map((date) => Notifications.scheduleNotificationAsync({
+    content: { title: 'GainMode', body: wrappedNotificationBody(date, language), sound: 'default' as const, data: { source: 'forge-fit-wrapped' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, channelId: CHANNEL_ID, date },
+  })));
 }
 
 async function scheduleWorkoutReminder(language: Language, workout: Workout, weekday: number) {
@@ -236,9 +248,9 @@ async function syncFitnessNotificationsNow({
   if (settings.coachCheckIn) {
     await scheduleDaily(language, 'notificationCoachTitle', 'notificationCoachBody', 20);
   }
-  await scheduleDaily(language, 'notificationDailyMoodTitle', 'notificationDailyMoodBody', DAILY_MOOD_NOTIFICATION_HOUR, DAILY_MOOD_NOTIFICATION_MINUTE);
+  await scheduleMoodReminders(language);
   if (settings.weeklySummary && isWeeklyAnalysisUnlocked(registeredAt)) {
-    await scheduleWeekly(language, 'notificationSummaryTitle', 'notificationSummaryBody', 1, 18);
+    await scheduleWrappedStories(language);
   }
   if (profile && weightLogs.length > 0) {
     await scheduleWeightReminder(language);

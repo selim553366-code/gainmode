@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Animated, Dimensions, Easing, FlatList, Image, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -9,7 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useFit } from '@/context/FitContext';
-import { translate, type TranslationKey } from '@/lib/i18n';
+import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { HOURLY_COACH_MESSAGE_LIMIT } from '@/lib/usageLimits';
 import { buildCoachContext } from '@/lib/coachContext';
@@ -31,6 +32,10 @@ import { WeatherIntroSheet } from '@/components/WeatherIntroSheet';
 import { coachKickoffText } from '@/lib/coachKickoff';
 import { takeCoachKickoff } from '@/lib/coachKickoffStore';
 import { getWeekdayKey } from '@/lib/workoutPlan';
+import { ExerciseFigure } from '@/components/ExerciseFigure';
+import { FORM_KEYS, FORM_SPECS } from '@/lib/formSpecs';
+import { FORM_STEP_LABELS, formCuesFor } from '@/lib/formCopy';
+import { matchExercise, type ExerciseNames } from '@/lib/formMatch';
 
 const WEATHER_ENABLED_KEY = 'gainmode-coach-weather-enabled-v1';
 const WEATHER_REFRESH_MS = 30 * 60_000;
@@ -310,6 +315,7 @@ export default function CoachScreen() {
   const [text, setText] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [messagesHydrated, setMessagesHydrated] = useState(false);
+  const listRef = useRef<FlatList<Message>>(null);
   const [atmosphere, setAtmosphere] = useState<CoachAtmosphere>(() => getCoachAtmosphere());
   const [weather, setWeather] = useState<{ kind: WeatherKind; isDay: boolean } | null>(null);
   const [weatherIntroVisible, setWeatherIntroVisible] = useState(false);
@@ -520,7 +526,7 @@ export default function CoachScreen() {
       if (action.type === 'update_nutrition') updateNutritionGoals(action);
     });
   };
-  const requestCoach = async (message: string, displayMessage: Message) => {
+  const requestCoach = async (message: string, displayMessage: Message, skipDisplay = false) => {
     const prompt = message.trim();
     if (!prompt || loading) return;
     if (coachMessagesUsed >= HOURLY_COACH_MESSAGE_LIMIT) {
@@ -546,7 +552,7 @@ export default function CoachScreen() {
       fatGoal,
       language,
     });
-    setMessages((current) => [...current, displayMessage]);
+    if (!skipDisplay) setMessages((current) => [...current, displayMessage]);
     setLoading(true);
     setIsStreamingReply(false);
     setCoachThinking(true);
@@ -613,6 +619,7 @@ export default function CoachScreen() {
       setCoachThinking(false);
     }
   };
+  const formNames = React.useMemo<ExerciseNames>(() => FORM_KEYS.map((key) => [key, (['tr', 'en', 'de', 'fr', 'es'] as Language[]).map((l) => translate(l, key as TranslationKey))]), []);
   const send = () => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -621,6 +628,21 @@ export default function CoachScreen() {
       return;
     }
     setText('');
+    const matched = matchExercise(trimmed, formNames);
+    if (matched) {
+      // Known exercise: show the stored drawing and steps (no AI cost); only a real question also goes to the coach.
+      const cues = formCuesFor(FORM_SPECS[matched].pattern, language);
+      const labels = FORM_STEP_LABELS[language];
+      const body = `${translate(language, matched as TranslationKey)}\n${cues.map((cue, i) => `${i + 1}. ${labels[i]}: ${cue}`).join('\n')}`;
+      const stamp = Date.now();
+      const userMessage: Message = { id: `${stamp}`, text: trimmed, from: 'user' };
+      setMessages((current) => [...current, userMessage, { id: `${stamp}-form`, text: body, from: 'coach', exercise: matched }]);
+      const names = formNames.find(([key]) => key === matched)?.[1] ?? [];
+      const rest = names.reduce((acc, name) => acc.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ' '), trimmed).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const generic = /^(form|formu|formunu|nasil|nasıl|yapilir|yapılır|goster|göster|how|to|do|a|an|the|show|me|zeigen|wie|comment|faire|como|cómo|hacer)(\s+(form|formu|formunu|nasil|nasıl|yapilir|yapılır|goster|göster|how|to|do|a|an|the|show|me|zeigen|wie|comment|faire|como|cómo|hacer))*$/i;
+      if (rest.length > 3 && !generic.test(rest)) void requestCoach(trimmed, userMessage, true);
+      return;
+    }
     void requestCoach(trimmed, { id: `${Date.now()}`, text: trimmed, from: 'user' });
   };
   const actionLabel = (action: CoachAction) => {
@@ -681,7 +703,6 @@ export default function CoachScreen() {
     <Animated.View pointerEvents="none" style={[styles.coachReveal, { backgroundColor: colors.secondary, opacity: coachReveal.interpolate({ inputRange: [0, 0.55, 0.86, 1], outputRange: [0.96, 0.92, 0.28, 0] }), transform: [{ scale: coachReveal.interpolate({ inputRange: [0, 0.68, 1], outputRange: [1, revealScale * 0.88, revealScale] }) }] }]} />
     <View style={styles.referenceHeader}>
       <View style={styles.referenceHeaderText}>
-       <Text style={[styles.referenceEyebrow, { color: colors.foreground }]}>{t('coachEyebrow').toUpperCase()}</Text>
          <Text style={[styles.referenceTitle, { color: colors.foreground }]}>{t('coachTitle')}</Text>
          <Text style={[styles.referenceSubtitle, { color: colors.mutedForeground }]}>{t('coachSubtitle')}</Text>
          <Pressable accessibilityRole="button" onPress={openWeatherMenu} disabled={weatherLoading} style={[styles.weatherButton, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
@@ -706,6 +727,8 @@ export default function CoachScreen() {
     </View>
     <KeyboardAvoidingView onLayout={({ nativeEvent }) => setChatOriginY(nativeEvent.layout.y)} style={styles.chatWrap} behavior="padding" keyboardVerticalOffset={0}>
       <FlatList
+        ref={listRef}
+        onContentSizeChange={() => { if (messagesHydrated) listRef.current?.scrollToEnd({ animated: true }); }}
         style={styles.messagesList}
         data={messages}
         keyExtractor={(item) => item.id}
@@ -714,7 +737,7 @@ export default function CoachScreen() {
          >
             {item.from === 'coach' ? <View style={styles.messageAvatarShell}><Image accessibilityLabel={t('coachTitle')} source={require('@/assets/images/coach-tab-custom.jpeg')} resizeMode="cover" style={styles.messageAvatar} /></View> : null}
            <View style={styles.messageContent}>
-                  {item.variant === 'weeklyAnalysis' ? <LinearGradient colors={['#1B1E24', '#30353F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weeklyMessageCard}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.weeklyMessageLabel}>{item.text}</Text></View><View style={styles.weeklyMessageBars}>{[0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8].map((h, i) => <View key={i} style={[styles.weeklyMessageBar, { height: 22 * h, opacity: i === 5 ? 1 : 0.55 }]} />)}</View></LinearGradient> : <><View style={[styles.bubble, item.from === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.coachBubble, { backgroundColor: colors.card }]]}>{item.text ? <Text style={[styles.bubbleText, { color: item.from === 'user' ? colors.primaryForeground : colors.foreground }]}>{item.text}</Text> : null}</View>{item.id === 'coach-welcome' || item.media === 'welcomeGif' ? <Pressable accessibilityRole="button" onPress={() => setAppTourVisible(true)} style={({ pressed }) => [styles.appTourButton, { backgroundColor: `${colors.primary}14`, borderColor: `${colors.primary}48`, opacity: pressed ? 0.68 : 1 }]}><Ionicons name="compass-outline" size={16} color={colors.primary} /><Text style={[styles.appTourButtonText, { color: colors.primary }]}>{t('appTourButton')}</Text><Ionicons name="arrow-forward" size={15} color={colors.primary} /></Pressable> : null}{item.variant === 'kickoff' ? <View style={styles.kickoffActions}>
+                  {item.variant === 'weeklyAnalysis' ? <LinearGradient colors={['#1B1E24', '#30353F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weeklyMessageCard}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.weeklyMessageLabel}>{item.text}</Text></View><View style={styles.weeklyMessageBars}>{[0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8].map((h, i) => <View key={i} style={[styles.weeklyMessageBar, { height: 22 * h, opacity: i === 5 ? 1 : 0.55 }]} />)}</View></LinearGradient> : <><View style={[styles.bubble, item.from === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.coachBubble, { backgroundColor: colors.card }]]}>{item.text ? <Text style={[styles.bubbleText, { color: item.from === 'user' ? colors.primaryForeground : colors.foreground }]}>{item.text}</Text> : null}</View>{item.exercise && FORM_SPECS[item.exercise] ? <View style={{ width: '82%', maxWidth: 300, marginTop: 6 }}><ExerciseFigure exerciseName={item.exercise} /></View> : null}{item.id === 'coach-welcome' || item.media === 'welcomeGif' ? <Pressable accessibilityRole="button" onPress={() => setAppTourVisible(true)} style={({ pressed }) => [styles.appTourButton, { backgroundColor: `${colors.primary}14`, borderColor: `${colors.primary}48`, opacity: pressed ? 0.68 : 1 }]}><Ionicons name="compass-outline" size={16} color={colors.primary} /><Text style={[styles.appTourButtonText, { color: colors.primary }]}>{t('appTourButton')}</Text><Ionicons name="arrow-forward" size={15} color={colors.primary} /></Pressable> : null}{item.variant === 'kickoff' ? <View style={styles.kickoffActions}>
                     {todayWorkout && !todayWorkout.completed ? <Pressable testID="coach-kickoff-workout" accessibilityRole="button" onPress={() => router.push({ pathname: '/workout-session', params: { workoutId: todayWorkout.id } })} scaleTo={0.96} style={[styles.kickoffButton, { backgroundColor: colors.accent }]}>
                       <Ionicons name="barbell-outline" size={15} color="#FFFFFF" />
                       <Text style={[styles.kickoffButtonText, { color: '#FFFFFF' }]}>{t('startWorkout')}</Text>

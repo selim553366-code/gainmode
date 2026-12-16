@@ -1,6 +1,7 @@
+'use no memo';
 import React from 'react';
-import { Animated, Easing, Image, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import ReAnimated, { Easing as ReEasing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Animated, Easing, Image, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import ReAnimated, { FadeIn, FadeInUp, Easing as ReEasing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle as SvgCircle, Defs, G as SvgG, Line as SvgLine, LinearGradient as SvgLinearGradient, Ellipse as SvgEllipse, Path as SvgPath, RadialGradient, Stop } from 'react-native-svg';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { MacroIcon } from '@/components/MacroIcon';
@@ -24,6 +25,8 @@ import {
 } from '@/context/FitContext';
 import { languageLabels, Language, translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
+import { appLanguageFlags, appLanguageLabels, LanguageDropdownList } from '@/components/SettingsControls';
+import { BlurView } from 'expo-blur';
 import { ForgeFitMark, GainModeWordmark, PremiumLock, PremiumSuccessCelebration, Screen, triggerHaptic } from '@/components/FitUI';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { SUBSCRIPTION_PURCHASE_ENABLED, useSubscription } from '@/lib/revenuecat';
@@ -692,15 +695,65 @@ function OnboardingAtmosphere() {
   return null;
 }
 
-function WelcomeLanguageSelector({ language, onSelect }: { language: Language; onSelect: (language: Language) => void }) {
+function WelcomeLanguageSelector() {
   const colors = useColors();
-  return <View style={[styles.welcomeLanguagePill, { backgroundColor: colors.card, borderColor: colors.border }]}>
-    {(Object.keys(languageLabels) as Language[]).map((item) => (
-      <Pressable key={item} onPress={() => { triggerHaptic(); onSelect(item); }} style={[styles.welcomeLanguageOption, language === item ? [styles.welcomeLanguageSelected, { backgroundColor: colors.secondary }] : null]}>
-        <MiniFlag language={item} />
+  const dark = colors.colorScheme === 'dark';
+  const { width: windowWidth } = useWindowDimensions();
+  const { language, languageVariant, setAppLanguage } = useFit();
+  const [anchor, setAnchor] = React.useState<{ top: number; right: number } | null>(null);
+  const [scroll, setScroll] = React.useState({ y: 0, content: 0, view: 0 });
+  const moreBelow = scroll.content - scroll.view - scroll.y > 8;
+  const moreAbove = scroll.y > 8;
+  const fade = dark ? 'rgba(20,24,31,' : 'rgba(255,255,255,';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pill = React.useRef<any>(null);
+  const current = languageVariant ?? language;
+  const openMenu = () => {
+    triggerHaptic();
+    pill.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAnchor({ top: y + h + 8, right: Math.max(12, windowWidth - (x + w)) }));
+  };
+  return <>
+    <View ref={pill} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel={appLanguageLabels[current]} onPress={openMenu} style={[styles.welcomeLanguagePill, { borderColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.85)' }]}>
+      <View style={styles.glassFill} pointerEvents="none">
+        <BlurView intensity={70} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(28,32,40,0.35)' : 'rgba(255,255,255,0.38)' }]} />
+        <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0.05)']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+      </View>
+      <View style={styles.welcomeLanguageContent}>
+        <Image source={appLanguageFlags[current]} resizeMode="cover" style={styles.welcomeLanguageFlag} />
+        <Ionicons name={anchor ? 'chevron-up' : 'chevron-down'} size={14} color={colors.foreground} />
+      </View>
+    </Pressable></View>
+    <Modal visible={anchor !== null} transparent animationType="none" onRequestClose={() => setAnchor(null)}>
+      <Pressable accessibilityLabel="close" onPress={() => setAnchor(null)} style={StyleSheet.absoluteFill}>
+        {anchor ? <ReAnimated.View entering={FadeInUp.duration(200)} style={[styles.languageDropdown, { top: anchor.top, right: anchor.right, borderColor: dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.8)' }]}>
+          <BlurView intensity={90} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(24,28,36,0.42)' : 'rgba(255,255,255,0.42)' }]} />
+          <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.06)'] : ['rgba(255,255,255,0.7)', 'rgba(255,255,255,0.06)', 'rgba(255,255,255,0.3)']} locations={[0, 0.5, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" style={[styles.languageSheen, { backgroundColor: dark ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.95)' }]} />
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={(event) => { const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent; setScroll({ y: contentOffset.y, content: contentSize.height, view: layoutMeasurement.height }); }}
+            onContentSizeChange={(_, height) => setScroll((current) => ({ ...current, content: height }))}
+            onLayout={(event) => { const height = event.nativeEvent.layout.height; setScroll((current) => ({ ...current, view: height })); }}
+            contentContainerStyle={{ padding: 8 }}
+            style={{ maxHeight: 380 }}
+          >
+            <LanguageDropdownList value={current} onChange={(next) => { setAppLanguage(next); setAnchor(null); }} />
+          </ScrollView>
+          {scroll.content > scroll.view + 8 ? <View pointerEvents="none" style={styles.languageScrollTrack}>
+            <View style={[styles.languageScrollThumb, { height: Math.max(28, (scroll.view / scroll.content) * (scroll.view - 16)), top: 8 + (scroll.y / Math.max(scroll.content - scroll.view, 1)) * ((scroll.view - 16) - Math.max(28, (scroll.view / scroll.content) * (scroll.view - 16))), backgroundColor: dark ? 'rgba(255,255,255,0.55)' : 'rgba(15,23,42,0.35)' }]} />
+          </View> : null}
+          {moreAbove ? <LinearGradient pointerEvents="none" colors={[`${fade}0.95)`, `${fade}0)`]} style={styles.languageFadeTop} /> : null}
+          {moreBelow ? <ReAnimated.View pointerEvents="none" entering={FadeIn.duration(200)} style={styles.languageFadeBottom}>
+            <LinearGradient colors={[`${fade}0)`, `${fade}0.96)`]} style={StyleSheet.absoluteFill} />
+            <Ionicons name="chevron-down" size={18} color={colors.mutedForeground} />
+          </ReAnimated.View> : null}
+        </ReAnimated.View> : null}
       </Pressable>
-    ))}
-  </View>;
+    </Modal>
+  </>;
 }
 
 function CompletionCheckmark() {
@@ -743,7 +796,7 @@ function OnboardingTopBar({ onBack, step, total }: { onBack?: () => void; step?:
       {onBack ? <Pressable testID="onboarding-back" accessibilityRole="button" onPress={onBack} style={[ui.backButton, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Ionicons name="arrow-back" size={18} color={colors.foreground} />
       </Pressable> : <GainModeWordmark color={colors.foreground} width={118} height={17} />}
-      <WelcomeLanguageSelector language={language} onSelect={setLanguage} />
+      <WelcomeLanguageSelector />
     </View>
     {progress !== null ? <View style={[ui.progressTrack, { backgroundColor: `${colors.foreground}14` }]}>
       <ReAnimated.View style={[ui.progressFill, { backgroundColor: colors.foreground }, fillStyle]} />
@@ -751,14 +804,13 @@ function OnboardingTopBar({ onBack, step, total }: { onBack?: () => void; step?:
   </View>;
 }
 
-/** Primary onboarding action: a full-width pill with its arrow in a contrasting circle. */
+/** Primary onboarding action: a full-width pill with a centred label. */
 function OnboardingCTA({ label, onPress, disabled = false, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return <View style={[ui.ctaWrap, { paddingBottom: insets.bottom + 16 }]}>
     <Pressable testID={testID} accessibilityRole="button" disabled={disabled} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={0.98} style={[ui.cta, { backgroundColor: colors.accent, opacity: disabled ? 0.6 : 1 }]}>
       <Text numberOfLines={1} style={[ui.ctaText, { color: colors.accentForeground }]}>{label}</Text>
-      <View style={[ui.ctaArrow, { backgroundColor: colors.accentForeground }]}><Ionicons name="arrow-forward" size={19} color={colors.accent} /></View>
     </Pressable>
   </View>;
 }
@@ -985,7 +1037,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
     <SkyBackdrop />
     <ReAnimated.View style={[{ flex: 1 }, pageStyle]}>
       <View style={[ui.welcomeTop, { paddingTop: insets.top + 10 }]}>
-        <WelcomeLanguageSelector language={language} onSelect={setLanguage} />
+        <WelcomeLanguageSelector />
       </View>
       <Rise style={ui.welcomeMark}><GainModeWordmark color={colors.foreground} width={Math.min(width - 40, 380)} height={Math.min(width - 40, 380) / 6.9} /></Rise>
       <View style={ui.welcomeStage} onLayout={({ nativeEvent }) => setStage({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })}>
@@ -1005,21 +1057,13 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
       </View>
       <ReAnimated.View style={[ui.welcomeSheet, { backgroundColor: dark ? colors.card : '#FFFFFF', borderColor: dark ? colors.border : 'transparent', paddingBottom: insets.bottom + 14 }, sheetStyle]}>
         <View style={[ui.sheetHandle, { backgroundColor: `${colors.foreground}22` }]} />
-        <Rise delay={260}><View style={ui.readyRow}>
-          <View style={ui.plateStack}>
-            {(['red', 'blue', 'yellow'] as const).map((tone, index) => <Image key={tone} source={BUMPER_PLATES[tone]} resizeMode="contain" style={[ui.plateStackItem, { marginLeft: index === 0 ? 0 : -9, zIndex: 3 - index }]} />)}
-          </View>
-          <Text numberOfLines={1} style={[ui.readyText, { color: colors.mutedForeground }]}>{t('welcomeReady')}</Text>
-        </View></Rise>
         {words.map((line, index) => <Rise key={line} delay={320 + index * 90}><Text style={[ui.welcomeTitle, { color: index === words.length - 1 ? colors.accent : colors.foreground }]}>{line}</Text></Rise>)}
         <Rise delay={490}><Text style={[ui.welcomeSubtitle, { color: colors.mutedForeground }]}>{t('welcomeHeroSubtitle')}</Text></Rise>
         <Rise delay={570}>
           <Pressable testID="onboarding-start" accessibilityRole="button" disabled={leaving} onPress={() => { triggerHaptic(); start(); }} scaleTo={0.98} style={[ui.startButton, { backgroundColor: colors.accent, opacity: leaving ? 0.7 : 1 }]}>
             <Text style={[ui.startText, { color: colors.accentForeground }]}>{t('welcomeHeroStart')}</Text>
-            <View style={[ui.startArrow, { backgroundColor: colors.accentForeground }]}><Ionicons name="arrow-forward" size={19} color={colors.accent} /></View>
           </Pressable>
         </Rise>
-        <Rise delay={640}><Text numberOfLines={1} adjustsFontSizeToFit style={[ui.featureLine, { color: colors.mutedForeground }]}>{t('welcomeFeatureLine')}</Text></Rise>
       </ReAnimated.View>
     </ReAnimated.View>
   </View>;
@@ -1633,9 +1677,18 @@ const styles = StyleSheet.create({
    welcomeLogoDock: { transform: [{ translateX: -8 }, { translateY: -6 }] },
    welcomeLanguageDock: { transform: [{ translateY: -12 }, { translateX: 8 }] },
   welcomeBrand: { fontFamily: 'Inter_700Bold', fontSize: 25, letterSpacing: -1.2 },
-   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, height: 38, borderRadius: 19, borderWidth: 1, overflow: 'hidden' },
   welcomeLanguageOption: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   welcomeLanguageSelected: {},
+  welcomeLanguageFlag: { width: 28, height: 19, borderRadius: 4, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.16)' },
+  welcomeLanguageContent: { flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 2 },
+  glassFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 19, overflow: 'hidden' },
+  languageSheen: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
+  languageScrollTrack: { position: 'absolute', right: 3, top: 0, bottom: 0, width: 4 },
+  languageScrollThumb: { position: 'absolute', right: 0, width: 4, borderRadius: 2 },
+  languageFadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 22 },
+  languageFadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 42, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
+  languageDropdown: { position: 'absolute', width: 268, borderRadius: 24, borderWidth: 1, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 16 },
     welcomeReferenceCard: { flex: 1, marginHorizontal: 16, marginTop: 38, marginBottom: 12, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.82)', backgroundColor: 'rgba(255,255,255,0.39)', overflow: 'hidden', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 22, shadowColor: '#2558D9', shadowOpacity: 0.12, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
   welcomeCardGlow: { position: 'absolute', width: 260, height: 260, top: 64, borderRadius: 130, alignSelf: 'center' },
    welcomeCharacterStage: { width: 260, height: 260, marginTop: 52, borderRadius: 130, overflow: 'visible', alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
@@ -1800,9 +1853,8 @@ const ui = StyleSheet.create({
   progressTrack: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 14 },
   progressFill: { height: '100%', borderRadius: 2 },
   ctaWrap: { paddingHorizontal: 20, paddingTop: 10 },
-  cta: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 26, paddingRight: 7 },
+  cta: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
   ctaText: { flexShrink: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
   title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 38, letterSpacing: -1.3, marginTop: 10 },
   subtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, marginTop: 10 },
@@ -1821,9 +1873,8 @@ const ui = StyleSheet.create({
   plateStack: { flexDirection: 'row', alignItems: 'center' },
   plateStackItem: { width: 26, height: 26 },
   readyText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 7, marginTop: 18 },
+  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, marginTop: 22 },
   startText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
-  startArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   featureLine: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginTop: 12 },
   welcomeTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5, textAlign: 'center', paddingHorizontal: 4 },
   welcomeSubtitle: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },

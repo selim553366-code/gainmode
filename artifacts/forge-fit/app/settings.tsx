@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useState } from 'react';
 import { Alert, Image, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';

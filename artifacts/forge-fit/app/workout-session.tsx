@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { offerQueuedWidget } from '@/components/WidgetOffer';
 import { Animated, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';

@@ -1,3 +1,4 @@
+'use no memo';
 import React, { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, Animated, DimensionValue, Image, Linking, Modal, Platform, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';

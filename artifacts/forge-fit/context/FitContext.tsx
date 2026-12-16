@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Language, TranslationKey } from '@/lib/i18n';
-import { detectDeviceLanguage } from '@/lib/deviceLanguage';
+import { detectDeviceLanguage, detectDeviceVariant } from '@/lib/deviceLanguage';
+import { setActiveExtraLanguage, type AppLanguage, type ExtraLanguage } from '@/lib/i18nExtra';
 import { PREVIEW_SUBSCRIPTION_ACTIVE, useSubscription } from '@/lib/revenuecat';
 import { NotificationSettingKey, NotificationSettings, syncFitnessNotifications } from '@/lib/notifications';
 import { restoreNotificationPreferences } from '@/lib/notificationPreferences';
@@ -16,6 +17,7 @@ import { logCompletedExercises, restoreActivityLog, unlogExercises, type Activit
 import { applyAiExercises, blendNutrition, type AiPlan } from '@/lib/aiPlan';
 import { canRestoreFitStateVersion, mergePersistedFitState } from '@/lib/fitStateMigration';
 
+export type DailyMoodEntry = { date: string; stress: 1 | 2 | 3; energy: 1 | 2 | 3; feeling: 1 | 2 | 3; day: 1 | 2 | 3 };
 export type Meal = { id: string; name: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack'; calories: number; protein: number; carbs: number; fat: number; imageUri?: string; date?: string };
 export type SavedMeal = Omit<Meal, 'date'> & { savedAt: string };
 export type Equipment = 'bodyweight' | 'home' | 'gym';
@@ -92,6 +94,8 @@ type FitState = {
   version: number;
   accountId: string;
   language: Language;
+  /** Set when the chosen language is one of the extra ones; `language` is then 'en' for all other content. */
+  languageVariant: ExtraLanguage | null;
   meals: Meal[];
   savedMeals: SavedMeal[];
   weight: number | null;
@@ -123,6 +127,8 @@ type FitState = {
   notificationSettings: NotificationSettings;
   profileEditUsedMonth: string | null;
   dailyMoodCompletedDate: string | null;
+  /** One entry per day the mood check-in was finished; levels run 1 (low) to 3 (high), stress where 3 is the most stressed. */
+  dailyMoodLog: DailyMoodEntry[];
   achievementStats: {
     workouts: number;
     minutes: number;
@@ -150,6 +156,7 @@ type FitContextValue = FitState & {
   setCoachThinking: (value: boolean) => void;
   enablePremium: () => void;
   setLanguage: (language: Language) => void;
+  setAppLanguage: (language: AppLanguage) => void;
   resetLocalUserData: () => Promise<void>;
   addMeal: (meal: Omit<Meal, 'id'>) => void;
   removeMeal: (id: string) => void;
@@ -173,13 +180,14 @@ type FitContextValue = FitState & {
   addChallenge: (name: string, target: number) => void;
   addWeight: (value: number) => void;
   setNotificationSetting: (key: NotificationSettingKey, enabled: boolean) => void;
-  completeDailyMood: () => void;
+  completeDailyMood: (levels?: Omit<DailyMoodEntry, 'date'>) => void;
 };
 
 const initialState: FitState = {
   version: 5,
   accountId: createLocalAccountId(),
   language: detectDeviceLanguage(),
+  languageVariant: detectDeviceVariant(),
   weight: null,
   calorieGoal: null,
   proteinGoal: null,
@@ -217,6 +225,7 @@ const initialState: FitState = {
   },
   profileEditUsedMonth: null,
   dailyMoodCompletedDate: null,
+  dailyMoodLog: [],
   achievementStats: { workouts: 0, minutes: 0, exercises: 0, meals: 0, weightLogs: 0 },
   unlockedBadgeIds: [],
   badgeEarnedAt: {},
@@ -530,6 +539,9 @@ export function FitProvider({ children }: { children: ReactNode }) {
     });
   }, [hydrated, state.isPremium, state.notificationSettings, state.profile, state.workouts, state.language, state.weightLogs]);
 
+  // Keeps translate() in step with the chosen extra language before children render.
+  setActiveExtraLanguage(state.language === 'en' ? state.languageVariant ?? null : null);
+
   const value = useMemo<FitContextValue>(() => ({
     ...state,
     hydrated,
@@ -537,7 +549,12 @@ export function FitProvider({ children }: { children: ReactNode }) {
     coachThinking,
     setCoachThinking,
      enablePremium: () => setState((current) => current.isPremium ? current : { ...current, isPremium: true }),
-    setLanguage: (language) => setState((current) => ({ ...current, language })),
+    setLanguage: (language) => setState((current) => ({ ...current, language, languageVariant: null })),
+    setAppLanguage: (language) => setState((current) => (
+      (['tr', 'en', 'de', 'fr', 'es'] as string[]).includes(language)
+        ? { ...current, language: language as Language, languageVariant: null }
+        : { ...current, language: 'en', languageVariant: language as ExtraLanguage }
+    )),
     resetLocalUserData: async () => {
       const keys = await AsyncStorage.getAllKeys();
       const localUserDataKeys = keys.filter((key) => (
@@ -841,7 +858,11 @@ export function FitProvider({ children }: { children: ReactNode }) {
          });
        }),
     setNotificationSetting: (key, enabled) => setState((current) => ({ ...current, notificationSettings: { ...current.notificationSettings, [key]: enabled } })),
-    completeDailyMood: () => setState((current) => ({ ...current, dailyMoodCompletedDate: localDateKey() })),
+    completeDailyMood: (levels) => setState((current) => {
+      const date = localDateKey();
+      const log = levels ? [...(current.dailyMoodLog ?? []).filter((entry) => entry.date !== date), { date, ...levels }].slice(-90) : current.dailyMoodLog;
+      return { ...current, dailyMoodCompletedDate: date, dailyMoodLog: log };
+    }),
   }), [state, sanitizedWorkouts, coachThinking, hydrated]);
 
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>;

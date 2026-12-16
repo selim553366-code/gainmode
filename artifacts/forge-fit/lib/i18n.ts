@@ -1,3 +1,6 @@
+// @ts-ignore node's test runner needs the explicit extension
+import { extraTranslate } from './i18nExtra.ts';
+
 export type Language = 'tr' | 'en' | 'de' | 'fr' | 'es';
 
 export const languageLabels: Record<Language, string> = {
@@ -2493,6 +2496,10 @@ function applyCurrentBrand(value: string): string {
 }
 
 export function translate(language: Language, key: TranslationKey): string {
+  if (language === 'en') {
+    const extra = extraTranslate(key);
+    if (extra !== undefined) return applyCurrentBrand(extra);
+  }
   if (key === 'premiumTrial' || key === 'premiumTrialBody' || key === 'premiumTrust') {
     return premiumPurchaseDisclosure[language][key];
   }

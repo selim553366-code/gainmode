@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -222,7 +223,6 @@ export default function PlanScreen() {
 
           <Pressable testID="start-planned-workout" accessibilityRole="button" accessibilityLabel={t('startWorkout')} onPress={startWorkout} scaleTo={0.97} style={[styles.cta, { backgroundColor: colors.foreground }]}>
             <Text style={[styles.ctaText, { color: colors.background }]}>{active.completed ? copy.done : completedCount > 0 ? copy.resume : t('startWorkout')}</Text>
-            <View style={[styles.ctaArrow, { backgroundColor: colors.accent }]}>{active.completed ? <Check size={17} color="#FFFFFF" strokeWidth={3} /> : <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.4} />}</View>
           </Pressable>
         </View>
 
@@ -230,7 +230,6 @@ export default function PlanScreen() {
         <LinearGradient testID="live-form-analysis-bar" colors={['#0E1730', '#16264D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.live}>
           <View style={styles.liveTop}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.livePillText}>{copy.live}</Text></View>
               <Text style={styles.liveTitle}>{liveT('liveWorkoutTitle')}</Text>
               <Text style={styles.liveBody}>{liveT('liveWorkoutBody')}</Text>
             </View>
@@ -310,21 +309,17 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 3 },
   progressText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13 },
-  cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', paddingLeft: 26, paddingRight: 8 },
-  ctaText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
-  ctaArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
+  ctaText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  livePill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(61,214,140,0.16)' },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#3DD68C' },
-  livePillText: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1, color: '#3DD68C' },
   liveTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 21, letterSpacing: -0.8, marginTop: 10, color: '#FFFFFF' },
   liveBody: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, marginTop: 5, color: 'rgba(255,255,255,0.68)' },
   liveVisual: { width: 104, height: 124, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   skeleton: { width: 100, height: 112 },
   scanLine: { position: 'absolute', left: 0, right: 0, top: 0, height: 2 },
-  liveChoices: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  liveChoice: { flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  liveChoices: { flexDirection: 'row', gap: 8, marginTop: 18, marginBottom: -46 },
+  liveChoice: { flex: 1, height: 96, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 6, paddingHorizontal: 8, paddingTop: 16, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   liveChoiceText: { fontFamily: 'Inter_700Bold', fontSize: 12.5, color: '#FFFFFF', flexShrink: 1 },
   rest: { borderRadius: 32, borderWidth: 1, padding: 22, marginBottom: 18 },
   restHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

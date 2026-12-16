@@ -1,9 +1,11 @@
+'use no memo';
 import React from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { EASE_IN_OUT, EASE_OUT, PressableScale as Pressable } from '@/components/Motion';
 import Reanimated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
 import { translate } from '@/lib/i18n';
@@ -83,7 +85,7 @@ function TabIcon({ focused, children }: { focused: boolean; children: React.Reac
 type TabLayout = { x: number; width: number };
 
 // Pill that glides behind the active tab. Absolutely positioned and childless, so animating width is safe.
-function TabIndicator({ layout, visible, color }: { layout?: TabLayout; visible: boolean; color: string }) {
+function TabIndicator({ layout, visible, color, border }: { layout?: TabLayout; visible: boolean; color: string; border: string }) {
   const x = useSharedValue(layout?.x ?? 0);
   const width = useSharedValue(layout?.width ?? 0);
   const opacity = useSharedValue(0);
@@ -104,7 +106,7 @@ function TabIndicator({ layout, visible, color }: { layout?: TabLayout; visible:
     opacity.set(withTiming(visible && layout ? 1 : 0, { duration: 180, easing: EASE_OUT }));
   }, [layout, opacity, visible]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get(), width: width.get(), transform: [{ translateX: x.get() }] }));
-  return <Reanimated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: color }, style]} />;
+  return <Reanimated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: color, borderColor: border }, style]} />;
 }
 
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
@@ -115,6 +117,7 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarPr
     .filter((route): route is typeof state.routes[number] => Boolean(route));
   const [layouts, setLayouts] = React.useState<Record<string, TabLayout>>({});
   const focusedRoute = state.routes[state.index];
+  const dark = colors.colorScheme === 'dark';
   const handlePress = (route: typeof routes[number]) => {
     if (focusedRoute?.key !== route.key) Haptics.selectionAsync().catch(() => undefined);
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -130,13 +133,15 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarPr
 
   return (
     <View pointerEvents="box-none" style={[styles.tabBarOverlay, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-       <View style={[styles.tabBar, { borderColor: colors.glassBorder, shadowColor: '#000000' }]}>
+       <View style={[styles.tabBar, { borderColor: dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.75)', shadowColor: dark ? '#000000' : '#1E3A8A' }]}>
          <View pointerEvents="none" style={styles.tabBarGlassMask}>
-           <BlurView intensity={42} tint={colors.colorScheme} style={StyleSheet.absoluteFill} />
-           <View style={[StyleSheet.absoluteFill, styles.tabBarGlassTint, { backgroundColor: colors.glass }]} />
+           <BlurView intensity={85} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+           <View style={[StyleSheet.absoluteFill, styles.tabBarGlassTint, { backgroundColor: dark ? 'rgba(28,32,40,0.34)' : 'rgba(255,255,255,0.3)' }]} />
+           <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.07)'] : ['rgba(255,255,255,0.7)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.32)']} locations={[0, 0.5, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+           <View style={[styles.tabBarSheen, { backgroundColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.95)' }]} />
          </View>
          <View style={styles.tabBarContent}>
-          <TabIndicator layout={focusedRoute ? layouts[focusedRoute.key] : undefined} visible={focusedRoute?.name !== 'coach'} color={`${colors.primary}10`} />
+          <TabIndicator layout={focusedRoute ? layouts[focusedRoute.key] : undefined} visible={focusedRoute?.name !== 'coach'} color={dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.55)'} border={dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)'} />
           {routes.map((route) => {
           const descriptor = descriptors[route.key];
           const focused = state.index === state.routes.findIndex((item) => item.key === route.key);
@@ -207,15 +212,22 @@ function DailyMoodPrompt() {
     AsyncStorage.setItem(MOOD_PROMPT_HANDLED_KEY, String(promptWindow)).catch(() => undefined);
   };
 
+  if (new Date(now).getDay() === 0) return null; // Sundays are for the weekly Wrapped
   if (!onboardingComplete || handledWindow === undefined || !shouldShowDailyMoodPrompt(promptWindow, handledWindow) || dailyMoodCompletedDate === localDateKey()) return null;
 
   return (
     <View pointerEvents="box-none" style={[styles.moodPromptOverlay, { top: insets.top + 10 }]}>
-      <Reanimated.View entering={moodPromptEntering} style={[styles.moodPrompt, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: '#000000' }]}>
-        <View style={[styles.moodPromptIcon, { backgroundColor: `${colors.primary}1F` }]}><Ionicons name="analytics-outline" size={19} color={colors.primary} /></View>
-        <View style={styles.moodPromptCopy}><Text style={[styles.moodPromptTitle, { color: colors.foreground }]}>{t('dailyMoodPromptTitle')}</Text><Text style={[styles.moodPromptBody, { color: colors.mutedForeground }]}>{t('dailyMoodPromptBody')}</Text></View>
-        <Pressable accessibilityRole="button" onPress={() => { markHandled(); router.push('/daily-mood'); }} style={({ pressed }) => [styles.moodPromptButton, { backgroundColor: colors.primary, opacity: pressed ? 0.72 : 1 }]}><Text style={[styles.moodPromptButtonText, { color: colors.primaryForeground }]}>{t('dailyMoodOpen')}</Text></Pressable>
-        <Pressable accessibilityLabel={t('dailyMoodLater')} onPress={markHandled} hitSlop={8}><Ionicons name="close" size={18} color={colors.mutedForeground} /></Pressable>
+      <Reanimated.View entering={moodPromptEntering} style={[styles.moodPrompt, { shadowColor: '#000000' }]}>
+        <View style={styles.moodBlobs} pointerEvents="none">
+          <View style={[styles.moodBlob, { left: -40, top: -50, width: 150, height: 150, backgroundColor: '#2F6BFF' }]} />
+          <View style={[styles.moodBlob, { left: 150, top: 20, width: 130, height: 110, backgroundColor: '#3B82F6', opacity: 0.7 }]} />
+          <View style={[styles.moodBlob, { right: -50, top: -40, width: 130, height: 130, backgroundColor: '#1D4ED8' }]} />
+          <BlurView intensity={42} tint="dark" style={StyleSheet.absoluteFill} />
+        </View>
+        <View style={styles.moodPromptIcon}><Ionicons name="analytics-outline" size={19} color="#FFFFFF" /></View>
+        <View style={styles.moodPromptCopy}><Text style={[styles.moodPromptTitle, { color: '#FFFFFF' }]}>{t('dailyMoodPromptTitle')}</Text><Text style={[styles.moodPromptBody, { color: 'rgba(255,255,255,0.78)' }]}>{t('dailyMoodPromptBody')}</Text></View>
+        <Pressable accessibilityRole="button" onPress={() => { markHandled(); router.push('/daily-mood'); }} style={({ pressed }) => [styles.moodPromptButton, { backgroundColor: '#FFFFFF', opacity: pressed ? 0.72 : 1 }]}><Text style={[styles.moodPromptButtonText, { color: '#0B1220' }]}>{t('dailyMoodOpen')}</Text></Pressable>
+        <Pressable accessibilityLabel={t('dailyMoodLater')} onPress={markHandled} hitSlop={8}><Ionicons name="close" size={18} color="#FFFFFF" /></Pressable>
       </Reanimated.View>
     </View>
   );
@@ -248,12 +260,13 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBarOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, zIndex: 10 },
-  tabBar: { height: 76, borderRadius: 38, borderWidth: 1, overflow: 'visible', backgroundColor: 'transparent', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  tabBar: { height: 76, borderRadius: 38, borderWidth: 1, overflow: 'visible', backgroundColor: 'transparent', shadowOpacity: 0.18, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  tabBarSheen: { position: 'absolute', top: 0, left: 28, right: 28, height: 1 },
   tabBarGlassMask: { ...StyleSheet.absoluteFill, borderRadius: 38, overflow: 'hidden' },
   tabBarGlassTint: { borderRadius: 38 },
   tabBarContent: { flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 4, zIndex: 1 },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 9, paddingTop: 12 },
-  tabIndicator: { position: 'absolute', left: 0, top: 8, bottom: 8, borderRadius: 30 },
+  tabIndicator: { position: 'absolute', left: 0, top: 6, bottom: 6, borderRadius: 32, borderWidth: 1, shadowColor: '#1E3A8A', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   tabLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 10, letterSpacing: 0.1 },
   coachTabItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
   coachTabButton: { position: 'absolute', top: -34, alignItems: 'center', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
@@ -264,8 +277,10 @@ const styles = StyleSheet.create({
   coachTabLabel: { fontFamily: 'Inter_700Bold', fontSize: 11, marginTop: 5, letterSpacing: 0.2 },
   coachTabDot: { width: 4, height: 4, borderRadius: 2, marginTop: 2 },
   moodPromptOverlay: { position: 'absolute', left: 14, right: 14, zIndex: 20 },
-  moodPrompt: { borderRadius: 24, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  moodPromptIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  moodPrompt: { borderRadius: 24, overflow: 'hidden', backgroundColor: '#0B1220', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  moodBlobs: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  moodBlob: { position: 'absolute', borderRadius: 999 },
+  moodPromptIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
   moodPromptCopy: { flex: 1, minWidth: 0 },
   moodPromptTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   moodPromptBody: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 14, marginTop: 2 },

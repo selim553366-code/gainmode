@@ -1,15 +1,26 @@
 import React from 'react';
 import { Image, Modal, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useColors } from '@/hooks/useColors';
-import { languageLabels, type Language } from '@/lib/i18n';
+import { languageLabels } from '@/lib/i18n';
+import { EXTRA_LANGUAGES, extraLanguageLabels, languageNameIn, type AppLanguage } from '@/lib/i18nExtra';
 import { Ionicons } from '@/components/AppIcon';
 import { EASE_IN_OUT, PressableScale as Pressable } from '@/components/Motion';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-const flags: Record<Language, number> = {
+export const appLanguageFlags: Record<AppLanguage, number> = {
+  pt: require('@/assets/images/flags/br.png'),
+  it: require('@/assets/images/flags/it.png'),
+  nl: require('@/assets/images/flags/nl.png'),
+  pl: require('@/assets/images/flags/pl.png'),
+  ru: require('@/assets/images/flags/ru.png'),
+  id: require('@/assets/images/flags/id.png'),
+  ja: require('@/assets/images/flags/jp.png'),
+  ko: require('@/assets/images/flags/kr.png'),
   tr: require('@/assets/images/flags/tr.png'),
   en: require('@/assets/images/flags/gb.png'),
   de: require('@/assets/images/flags/de.png'),
@@ -20,28 +31,63 @@ const flags: Record<Language, number> = {
 const select = () => Haptics.selectionAsync().catch(() => undefined);
 
 /** Single-choice list in the iOS Settings pattern: flag, native name, code, and a check on the chosen row. */
-export function LanguageList({ value, onChange }: { value: Language; onChange: (language: Language) => void }) {
+export const appLanguageLabels: Record<AppLanguage, string> = { ...languageLabels, ...extraLanguageLabels };
+export const appLanguageOrder: AppLanguage[] = [...(Object.keys(languageLabels) as AppLanguage[]), ...EXTRA_LANGUAGES];
+
+export function LanguageList({ value, onChange }: { value: AppLanguage; onChange: (language: AppLanguage) => void }) {
   const colors = useColors();
-  const languages = Object.keys(languageLabels) as Language[];
-  return <View accessibilityRole="radiogroup" style={[styles.list, { borderColor: colors.border }]}>
-    {languages.map((item, index) => {
+  const dark = colors.colorScheme === 'dark';
+  const languages = appLanguageOrder;
+  return <View accessibilityRole="radiogroup" style={styles.langList}>
+    {languages.map((item) => {
       const active = item === value;
       return <Pressable
         key={item}
-        scaleTo={0.985}
+        scaleTo={0.98}
         accessibilityRole="radio"
         accessibilityState={{ selected: active }}
-        accessibilityLabel={languageLabels[item]}
+        accessibilityLabel={languageNameIn(value, item)}
         onPress={() => { if (!active) { select(); onChange(item); } }}
-        style={({ pressed }) => [styles.listRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border } : null, { backgroundColor: pressed ? colors.secondary : 'transparent' }]}
+        style={[styles.langRow, { backgroundColor: dark ? '#14181F' : '#FFFFFF', borderColor: active ? (dark ? 'rgba(96,165,250,0.55)' : 'rgba(59,130,246,0.45)') : colors.border }]}
       >
-        <View style={[styles.flag, { borderColor: colors.border }]}><Image source={flags[item]} resizeMode="cover" style={styles.flagImage} /></View>
-        <Text style={[styles.listLabel, { color: colors.foreground, fontFamily: active ? 'Inter_600SemiBold' : 'Inter_500Medium' }]}>{languageLabels[item]}</Text>
-        <Text style={[styles.listCode, { color: colors.mutedForeground }]}>{item.toUpperCase()}</Text>
+        {active ? <View style={styles.langWash} pointerEvents="none">
+          <BlurView intensity={40} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <LinearGradient pointerEvents="none" colors={dark ? ['rgba(59,130,246,0)', 'rgba(59,130,246,0.32)'] : ['rgba(147,197,253,0)', 'rgba(59,130,246,0.26)']} style={StyleSheet.absoluteFill} />
+        </View> : null}
+        <View style={[styles.flag, { borderColor: colors.border }]}><Image source={appLanguageFlags[item]} resizeMode="cover" style={styles.flagImage} /></View>
+        <Text style={[styles.listLabel, { color: colors.foreground, fontFamily: active ? 'Inter_700Bold' : 'Inter_500Medium' }]}>{languageNameIn(value, item)}</Text>
+        {appLanguageLabels[item] !== languageNameIn(value, item) ? <Text numberOfLines={1} style={[styles.langNative, { color: colors.mutedForeground }]}>{appLanguageLabels[item]}</Text> : null}
+        <Text style={[styles.listCode, { color: active ? colors.foreground : colors.mutedForeground }]}>{item.toUpperCase()}</Text>
         {active
-          ? <View style={[styles.radio, { backgroundColor: colors.primary, borderColor: colors.primary }]}><Ionicons name="checkmark" size={13} color={colors.primaryForeground} /></View>
+          ? <View style={[styles.radio, { backgroundColor: '#2F6BFF', borderColor: '#2F6BFF' }]}><Ionicons name="checkmark" size={13} color="#FFFFFF" /></View>
           : <View style={[styles.radio, { borderColor: colors.border }]} />}
       </Pressable>;
+    })}
+  </View>;
+}
+
+/** Compact picker used in the onboarding dropdown: a round flag, the language's own name and a check on the chosen row. */
+export function LanguageDropdownList({ value, onChange }: { value: AppLanguage; onChange: (language: AppLanguage) => void }) {
+  const colors = useColors();
+  const dark = colors.colorScheme === 'dark';
+  return <View accessibilityRole="radiogroup">
+    {appLanguageOrder.map((item, index) => {
+      const active = item === value;
+      return <Animated.View key={item} entering={FadeInDown.delay(40 + index * 22).duration(220)}>
+        <Pressable
+          scaleTo={0.97}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: active }}
+          accessibilityLabel={languageNameIn(value, item)}
+          onPress={() => { if (!active) select(); onChange(item); }}
+          style={[styles.dropRow, active ? { backgroundColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.95)', shadowColor: '#1E3A8A', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } } : { borderWidth: 1, borderColor: 'transparent' }]}
+        >
+          <View style={[styles.dropFlag, { borderColor: colors.border }]}><Image source={appLanguageFlags[item]} resizeMode="cover" style={styles.flagImage} /></View>
+          <Text numberOfLines={1} style={[styles.dropLabel, { color: colors.foreground, fontFamily: active ? 'Inter_700Bold' : 'Inter_500Medium' }]}>{languageNameIn(value, item)}</Text>
+          {appLanguageLabels[item] !== languageNameIn(value, item) ? <Text numberOfLines={1} style={[styles.dropNative, { color: colors.mutedForeground }]}>{appLanguageLabels[item]}</Text> : null}
+          {active ? <Ionicons name="checkmark" size={17} color="#2F6BFF" /> : null}
+        </Pressable>
+      </Animated.View>;
     })}
   </View>;
 }
@@ -202,6 +248,14 @@ const styles = StyleSheet.create({
   confirmBody: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, marginBottom: 8 },
   confirmButton: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   confirmButtonText: { fontFamily: 'Inter_700Bold', fontSize: 15 },
+  dropRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, borderRadius: 16 },
+  dropFlag: { width: 28, height: 28, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  dropNative: { fontSize: 11, maxWidth: 74 },
+  langNative: { fontSize: 12, maxWidth: 110 },
+  dropLabel: { flex: 1, fontSize: 15, letterSpacing: -0.2 },
+  langList: { marginTop: 18, gap: 10 },
+  langRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  langWash: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   list: { marginTop: 18, borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
   listRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
   flag: { width: 26, height: 26, borderRadius: 13, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },

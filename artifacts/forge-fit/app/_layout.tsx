@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,6 +17,8 @@ import {
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
+import { WrappedDrop } from '@/components/WrappedDrop';
+import { checkForStoreUpdate } from '@/lib/inAppUpdate';
 import type { NotificationResponse } from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -42,6 +45,7 @@ try {
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  useEffect(() => { void checkForStoreUpdate(); }, []);
   const { resolvedTheme } = useTheme();
   const reducedMotion = useReducedMotion();
   const handledNotificationResponse = useRef<string | null>(null);
@@ -60,6 +64,7 @@ function RootLayoutNav() {
         'forge-fit-daily-mood',
         'forge-fit-workout',
         'forge-fit-progress',
+        'forge-fit-wrapped',
         'forge-fit-nutrition',
         'forge-fit-coach',
         'forge-fit-home',
@@ -71,6 +76,10 @@ function RootLayoutNav() {
       setTimeout(() => {
         if (data.source === 'forge-fit-workout' && typeof data.workoutDay === 'string') {
           router.push({ pathname: '/(tabs)/plan', params: { day: data.workoutDay } });
+          return;
+        }
+        if (data.source === 'forge-fit-wrapped') {
+          router.push('/wrapped');
           return;
         }
         if (data.source === 'forge-fit-progress') {
@@ -120,9 +129,11 @@ function RootLayoutNav() {
       <Stack.Screen name="badge-wall" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="features" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="paywall-preview" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="wrapped" options={{ headerShown: false, presentation: 'card', animation: 'fade' }} />
       <Stack.Screen name="daily-mood" options={{ headerShown: false, presentation: 'card', animation: reducedMotion ? 'fade' : 'fade_from_bottom' }} />
     </Stack>
     <BadgeUnlockHost />
+    {Platform.OS === 'web' ? <WrappedDrop language={language} /> : null}
     <WidgetOfferHost />
     </>
   );

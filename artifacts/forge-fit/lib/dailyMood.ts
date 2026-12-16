@@ -214,3 +214,27 @@ export function dailyMoodPromptWindow(subscribedAt: string | null | undefined, n
 export function shouldShowDailyMoodPrompt(window: number | null, handledWindow: number | null) {
   return window !== null && (handledWindow === null || window > handledWindow);
 }
+
+
+export type MoodEntry = { date: string; stress: number; energy: number; feeling: number; day: number };
+export type MoodDimension = 'stress' | 'energy' | 'feeling' | 'day';
+
+/** One day's mood from 1 (rough) to 3 (great). Stress counts in reverse: calm is good. */
+export function moodScore(entry: MoodEntry) {
+  return ((4 - entry.stress) + entry.energy + entry.feeling + entry.day) / 4;
+}
+
+/** Average mood over the entries between two date keys, plus the strongest and weakest areas. */
+export function weeklyMood(log: MoodEntry[], weekStart: string, weekEnd: string) {
+  const inWeek = log.filter((entry) => entry.date >= weekStart && entry.date <= weekEnd);
+  if (inWeek.length === 0) return null;
+  const avg = inWeek.reduce((sum, entry) => sum + moodScore(entry), 0) / inWeek.length;
+  const dims: Record<MoodDimension, number> = {
+    stress: inWeek.reduce((sum, entry) => sum + (4 - entry.stress), 0) / inWeek.length,
+    energy: inWeek.reduce((sum, entry) => sum + entry.energy, 0) / inWeek.length,
+    feeling: inWeek.reduce((sum, entry) => sum + entry.feeling, 0) / inWeek.length,
+    day: inWeek.reduce((sum, entry) => sum + entry.day, 0) / inWeek.length,
+  };
+  const ranked = (Object.keys(dims) as MoodDimension[]).sort((a, b) => dims[b] - dims[a]);
+  return { avg, days: inWeek.length, best: ranked[0], weakest: ranked[ranked.length - 1], perDay: inWeek.map((entry) => ({ date: entry.date, score: moodScore(entry) })) };
+}
