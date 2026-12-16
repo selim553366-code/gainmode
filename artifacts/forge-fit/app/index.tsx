@@ -1688,7 +1688,7 @@ const styles = StyleSheet.create({
   languageScrollThumb: { position: 'absolute', right: 0, width: 4, borderRadius: 2 },
   languageFadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 22 },
   languageFadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 42, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
-  languageDropdown: { position: 'absolute', width: 232, borderRadius: 24, borderWidth: 1, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 16 },
+  languageDropdown: { position: 'absolute', width: 268, borderRadius: 24, borderWidth: 1, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 16 },
     welcomeReferenceCard: { flex: 1, marginHorizontal: 16, marginTop: 38, marginBottom: 12, borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.82)', backgroundColor: 'rgba(255,255,255,0.39)', overflow: 'hidden', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 22, shadowColor: '#2558D9', shadowOpacity: 0.12, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, elevation: 6 },
   welcomeCardGlow: { position: 'absolute', width: 260, height: 260, top: 64, borderRadius: 130, alignSelf: 'center' },
    welcomeCharacterStage: { width: 260, height: 260, marginTop: 52, borderRadius: 130, overflow: 'visible', alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
