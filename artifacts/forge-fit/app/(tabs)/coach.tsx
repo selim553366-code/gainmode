@@ -314,6 +314,7 @@ export default function CoachScreen() {
   const [text, setText] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [messagesHydrated, setMessagesHydrated] = useState(false);
+  const listRef = useRef<FlatList<Message>>(null);
   const [atmosphere, setAtmosphere] = useState<CoachAtmosphere>(() => getCoachAtmosphere());
   const [weather, setWeather] = useState<{ kind: WeatherKind; isDay: boolean } | null>(null);
   const [weatherIntroVisible, setWeatherIntroVisible] = useState(false);
@@ -721,6 +722,8 @@ export default function CoachScreen() {
     </View>
     <KeyboardAvoidingView onLayout={({ nativeEvent }) => setChatOriginY(nativeEvent.layout.y)} style={styles.chatWrap} behavior="padding" keyboardVerticalOffset={0}>
       <FlatList
+        ref={listRef}
+        onContentSizeChange={() => { if (messagesHydrated) listRef.current?.scrollToEnd({ animated: true }); }}
         style={styles.messagesList}
         data={messages}
         keyExtractor={(item) => item.id}
