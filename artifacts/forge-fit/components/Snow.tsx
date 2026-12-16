@@ -89,7 +89,40 @@ export function SnowFall() {
   return <View pointerEvents="none" style={styles.fall}>{FLAKES.map((flake, index) => <Flake key={index} flake={flake} height={height} width={width} />)}</View>;
 }
 
+const BULBS = ['#FF5348', '#FFD166', '#5BE3A3', '#6BB8FF', '#FF8AD8'];
+
+function Bulb({ index, x, y }: { index: number; x: number; y: number }) {
+  const glow = useSharedValue(0.45);
+  React.useEffect(() => {
+    glow.set(withDelay(index * 260, withRepeat(withSequence(withTiming(1, { duration: 900 }), withTiming(0.4, { duration: 900 })), -1)));
+  }, [glow, index]);
+  const style = useAnimatedStyle(() => ({ opacity: glow.get() }));
+  const color = BULBS[index % BULBS.length];
+  return <Animated.View style={[styles.bulb, { left: x - 5, top: y, backgroundColor: color, shadowColor: color }, style]} />;
+}
+
+/** A string of twinkling lights hung along the top of a screen. */
+export function FestiveLights({ top = 0 }: { top?: number }) {
+  const reduced = useReducedMotion();
+  const { width } = useWindowDimensions();
+  if (!isWinterSeason()) return null;
+  const count = Math.max(7, Math.round(width / 40));
+  const bulbs = Array.from({ length: count }, (_, i) => {
+    const t = (i + 0.5) / count;
+    return { x: t * width, y: i % 2 ? 9 : 2 };
+  });
+  return (
+    <View pointerEvents="none" style={[styles.lights, { top }]}>
+      <View style={[styles.wire, { width }]} />
+      {bulbs.map((b, i) => reduced ? <View key={i} style={[styles.bulb, { left: b.x - 5, top: b.y, backgroundColor: BULBS[i % BULBS.length], opacity: 0.9 }]} /> : <Bulb key={i} index={i} x={b.x} y={b.y} />)}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  lights: { position: 'absolute', left: 0, right: 0, height: 28, zIndex: 4 },
+  wire: { position: 'absolute', top: 1, height: 2, backgroundColor: 'rgba(20,28,60,0.6)' },
+  bulb: { position: 'absolute', width: 10, height: 14, borderRadius: 6, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
   cap: { position: 'absolute', left: 0, right: 0, zIndex: 4 },
   fall: { ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 3, overflow: 'hidden' } as const) },
 });

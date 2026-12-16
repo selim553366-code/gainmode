@@ -37,3 +37,11 @@ test('countdown counts whole days to 1 January and hides outside December', asyn
   assert.equal(countdownCopy('tr', new Date(2026, 11, 31)).title, 'Yeni yıla 1 gün');
   assert.equal(countdownCopy('en', new Date(2026, 11, 20)).title, '12 days to the new year');
 });
+
+test('santa gift percentages', async () => {
+  const g = await import('../lib/santaGift.ts');
+  assert.equal(g.percentOff(g.REGULAR_MONTHLY, g.GIFT_MONTHLY), 43);
+  assert.equal(g.percentOff(g.REGULAR_ANNUAL, g.GIFT_ANNUAL), 40);
+  assert.equal(g.percentOff(5, 5), 0);
+  assert.equal(g.giftCopy('tr').skip, 'Şimdi değil');
+});

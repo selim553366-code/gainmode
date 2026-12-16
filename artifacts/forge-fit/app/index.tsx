@@ -36,7 +36,7 @@ import { getProfileEditStepIds, parseProfileEditFields, type ProfileEditField } 
 import { getEntryRoute } from '@/lib/entryFlow';
 import { queueWidgetOffer } from '@/components/WidgetOffer';
 import { queueCoachKickoff } from '@/lib/coachKickoffStore';
-import { Paywall } from '@/components/Paywall';
+import { GiftPaywall } from '@/components/GiftPaywall';
 import { HeightRuler } from '@/components/HeightRuler';
 import { SkyBackdrop } from '@/components/SkyBackdrop';
 import { WeightDial } from '@/components/WeightDial';
@@ -318,7 +318,7 @@ export default function EntryScreen() {
     />;
   }
   if (previewPaywall) {
-    return <Paywall
+    return <GiftPaywall
       previewMode
       onUnlock={finishPreviewPaywall}
       onPurchaseSuccess={() => {
@@ -1566,7 +1566,7 @@ function AccessExploreScreen({ page, onNext, onBack }: { page: number; onNext: (
 }
 
 function PremiumWelcomeOfferScreen({ onClose, onUnlock, onPurchaseSuccess }: { onClose: () => void; onUnlock: () => void; onPurchaseSuccess: (kind: 'purchase' | 'restore') => void }) {
-  return <Paywall onClose={onClose} onUnlock={onUnlock} onPurchaseSuccess={onPurchaseSuccess} />;
+  return <GiftPaywall onClose={onClose} onUnlock={onUnlock} onPurchaseSuccess={onPurchaseSuccess} />;
 }
 
 const styles = StyleSheet.create({

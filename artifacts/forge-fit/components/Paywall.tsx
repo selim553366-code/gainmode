@@ -22,6 +22,9 @@ import { getPremiumPreviewProduct, translate, type Language, type TranslationKey
 import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
+import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy } from '@/lib/santaGift';
+import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
+import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
 import { calculateAnnualSavingsPercent, formatAnnualMonthlyPrice } from '@/lib/subscriptionPricing';
 import { legalDocumentUrl } from '@/lib/legalDocuments';
@@ -227,7 +230,7 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
         <Text numberOfLines={1} style={[styles.planNote, { color: muted }]}>{note}</Text>
       </View>
       <View style={styles.planPriceColumn}>
-        {strike && !compact ? <Text style={[styles.planStrike, { color: selected ? 'rgba(255,255,255,0.7)' : dark ? 'rgba(255,255,255,0.7)' : colors.mutedForeground }]}>{strike}</Text> : null}
+        {strike ? <Text style={[styles.planStrike, { color: selected ? 'rgba(255,255,255,0.7)' : dark ? 'rgba(255,255,255,0.7)' : colors.mutedForeground }]}>{strike}</Text> : null}
         <Text numberOfLines={1} style={[styles.planPrice, compact && styles.planPriceCompact, { color: selected || dark ? '#FFFFFF' : colors.foreground }]}>{price}</Text>
         <Text style={[styles.planUnit, { color: selected || dark ? 'rgba(255,255,255,0.8)' : colors.mutedForeground }]}>{unit}</Text>
         {perMonth ? <Text numberOfLines={1} style={[styles.planPerMonth, { color: selected || dark ? '#FFFFFF' : colors.foreground }]}>{perMonth}</Text> : null}
@@ -246,11 +249,13 @@ function SubscribeButton({ label, busy, disabled, onPress }: { label: string; bu
   </Pressable>;
 }
 
-export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = false }: {
+export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = false, gift = false }: {
   onUnlock: () => void;
   onPurchaseSuccess: (kind: 'purchase' | 'restore') => void;
   onClose?: () => void;
   previewMode?: boolean;
+  /** Santa's winter gift was claimed: the lower gift prices apply. */
+  gift?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -258,7 +263,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const compact = useWindowDimensions().height < 740;
   const { language } = useFit();
   const t = (key: TranslationKey) => translate(language, key);
-  const { monthlyPackage, annualPackage, isAvailable, isLoading, isSubscribed: storeSubscribed, purchase, refreshPackages, restore, isPurchasing, isRestoring } = useSubscription();
+  const { monthlyPackage: regularMonthlyPackage, annualPackage: regularAnnualPackage, giftMonthlyPackage, giftAnnualPackage, isAvailable, isLoading, isSubscribed: storeSubscribed, purchase, refreshPackages, restore, isPurchasing, isRestoring } = useSubscription();
   // The web preview always counts as subscribed; the design preview should still show the buying path.
   const isSubscribed = previewMode ? false : storeSubscribed;
   const [plan, setPlan] = React.useState<Plan>('annual');
@@ -272,9 +277,12 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
     setReloadingPlans(false);
   };
   const usePreviewPrices = previewMode || Platform.OS === 'web';
+  const monthlyPackage = gift && giftMonthlyPackage ? giftMonthlyPackage : regularMonthlyPackage;
+  const annualPackage = gift && giftAnnualPackage ? giftAnnualPackage : regularAnnualPackage;
+  const giftOn = gift && (usePreviewPrices || Boolean(giftMonthlyPackage || giftAnnualPackage));
   // Preview prices are illustrative; real purchases always use localized store products.
-  const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, 6.99) : undefined);
-  const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, 49.99) : undefined);
+  const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
+  const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
   const savings = calculateAnnualSavingsPercent(monthly, annual);
   const annualPerMonth = formatAnnualMonthlyPrice(annual);
   const selectedProduct = plan === 'annual' ? annual : monthly;
@@ -376,6 +384,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               onPress={() => { pickedPlan.current = true; if (plan !== 'annual') { Haptics.selectionAsync().catch(() => undefined); setPlan('annual'); } }}
               title={t('premiumAnnualPlan')}
               price={annual.priceString}
+              strike={giftOn ? (regularAnnualPackage?.product.priceString ?? getPremiumPreviewProduct(language, REGULAR_ANNUAL).priceString) : null}
               unit={t('premiumPerYear')}
               perMonth={annualPerMonth ? t('paywallMonthlyEquivalent').replace('{price}', annualPerMonth) : null}
               note={t('paywallYearlyNote')}
@@ -390,6 +399,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               onPress={() => { pickedPlan.current = true; if (plan !== 'monthly') { Haptics.selectionAsync().catch(() => undefined); setPlan('monthly'); } }}
               title={t('premiumMonthlyPlan')}
               price={monthly.priceString}
+              strike={giftOn ? (regularMonthlyPackage?.product.priceString ?? getPremiumPreviewProduct(language, REGULAR_MONTHLY).priceString) : null}
               unit={t('premiumPerMonth')}
               note={trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote')}
               ticket={trialDays !== null ? { top: fillTrial(trialCopy.ticketTop, trialDays, monthly.priceString), bottom: trialCopy.ticketBottom } : undefined}
@@ -414,6 +424,8 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   return <View style={[styles.root, { backgroundColor: colors.background }]}>
     <SkyBackdrop />
     <RayHeader height={insets.top + 400} />
+    {isWinterSeason() ? <SnowFall /> : null}
+    <FestiveLights top={insets.top} />
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: footerHeight + 24 }} showsVerticalScrollIndicator={false} bounces={false}>
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
@@ -424,6 +436,11 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           <Ionicons name="close" size={22} color="#0F172A" />
         </Pressable> : null}
       </View>
+
+      {giftOn ? <View style={styles.giftBanner}>
+        <Text style={styles.giftBannerTitle}>{giftCopy(language).bannerTitle}</Text>
+        <Text style={styles.giftBannerBody}>{giftCopy(language).bannerBody}</Text>
+      </View> : null}
 
       <View style={styles.content}>
         {/* The free-trial story only for the plan that has a trial; otherwise how the selected plan is charged. */}
@@ -445,12 +462,15 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
       <View style={styles.footerPlans}>{planCards}</View>
       {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
       {termsLine ? <Text testID="paywall-terms" style={[styles.terms, { color: colors.foreground }]}>{termsLine}</Text> : null}
+      <View>
+        {isWinterSeason() ? <SnowCap radius={28} seed={91} depth={8} delay={400} /> : null}
       <SubscribeButton
         label={busy ? t('premiumLoading') : isSubscribed ? t('premiumAccessActiveContinue') : ctaLabel}
         busy={busy}
         disabled={busy || checking}
         onPress={() => { void handlePurchase(); }}
       />
+      </View>
       <View style={styles.links}>
         <Pressable testID="paywall-restore" accessibilityRole="button" disabled={isRestoring} onPress={() => { void handleRestore(); }} hitSlop={8}>
           <Text style={[styles.link, { color: colors.foreground }]}>{isRestoring ? t('premiumLoading') : t('premiumRestore')}</Text>
@@ -500,6 +520,9 @@ const styles = StyleSheet.create({
   saveBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   terms: { fontFamily: 'Inter_600SemiBold', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 10 },
+  giftBanner: { alignSelf: 'center', marginTop: 10, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: 'rgba(8,20,60,0.55)', borderWidth: 1, borderColor: 'rgba(255,224,138,0.7)', alignItems: 'center' },
+  giftBannerTitle: { color: '#FFE08A', fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 0.3 },
+  giftBannerBody: { color: 'rgba(255,255,255,0.9)', fontFamily: 'Inter_500Medium', fontSize: 12, marginTop: 1 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   trialTitle: { textAlign: 'center', marginTop: 22, marginBottom: 20 },

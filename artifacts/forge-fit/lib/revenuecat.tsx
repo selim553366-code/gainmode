@@ -32,6 +32,9 @@ type SubscriptionContextValue = {
   offerings?: PurchasesOfferings;
   monthlyPackage?: PurchasesPackage;
   annualPackage?: PurchasesPackage;
+  /** Packages of the optional "santa" offering (the winter gift prices); absent when the store has none. */
+  giftMonthlyPackage?: PurchasesPackage;
+  giftAnnualPackage?: PurchasesPackage;
   isAvailable: boolean;
   isLoading: boolean;
   isSubscribed: boolean | undefined;
@@ -107,6 +110,8 @@ function useSubscriptionContext(): SubscriptionContextValue {
       offerings: offeringsQuery.data,
       monthlyPackage: currentOffering?.monthly ?? undefined,
       annualPackage: currentOffering?.annual ?? undefined,
+      giftMonthlyPackage: offeringsQuery.data?.all?.santa?.monthly ?? undefined,
+      giftAnnualPackage: offeringsQuery.data?.all?.santa?.annual ?? undefined,
       isAvailable,
       isLoading: isAvailable && (customerInfoQuery.isLoading || offeringsQuery.isLoading),
       isSubscribed: PREVIEW_SUBSCRIPTION_ACTIVE
