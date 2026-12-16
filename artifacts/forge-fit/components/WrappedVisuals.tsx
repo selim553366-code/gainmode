@@ -1,8 +1,10 @@
 import React from 'react';
 import { Animated as RNAnimated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { ExerciseFigure } from '@/components/ExerciseFigure';
 import type { MuscleGroup } from '@/lib/workoutPlan';
+import type { EventIcon, ThingIcon } from '@/lib/wrappedCompare';
+import { Text } from 'react-native';
 
 /** 0 → 1 over `duration` ms after `delay`, re-rendering the caller on every frame. */
 function useProgress(duration = 1200, delay = 250) {
@@ -179,8 +181,51 @@ export function ConfettiVisual() {
   </Svg></View>;
 }
 
+function EventGlyph({ icon, size = 44 }: { icon: EventIcon; size?: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 48 48">
+    {icon === 'rocket' ? <G>
+      <Path d="M24 4 C32 12 33 24 30 34 H18 C15 24 16 12 24 4 Z" fill={WHITE} />
+      <Circle cx={24} cy={19} r={4.5} fill="#EAB308" />
+      <Path d="M18 28 L10 38 L18 36 Z M30 28 L38 38 L30 36 Z" fill="rgba(255,255,255,0.7)" />
+      <Path d="M21 37 L24 46 L27 37 Z" fill="#FDE047" />
+    </G> : null}
+    {icon === 'moon' ? <G><Circle cx={24} cy={24} r={18} fill={WHITE} /><Circle cx={18} cy={19} r={4} fill="rgba(0,0,0,0.12)" /><Circle cx={29} cy={30} r={5} fill="rgba(0,0,0,0.12)" /><Circle cx={30} cy={17} r={2.5} fill="rgba(0,0,0,0.12)" /></G> : null}
+    {icon === 'globe' ? <G><Circle cx={24} cy={24} r={18} fill={WHITE} /><Path d="M6 24 H42 M24 6 C14 14 14 34 24 42 C34 34 34 14 24 6" stroke="rgba(0,0,0,0.25)" strokeWidth={2.5} fill="none" /></G> : null}
+    {icon === 'crown' ? <Path d="M6 36 L9 14 L18 24 L24 10 L30 24 L39 14 L42 36 Z" fill={WHITE} /> : null}
+    {icon === 'orbit' ? <G><Circle cx={24} cy={24} r={9} fill="#FDE047" /><Circle cx={24} cy={24} r={19} stroke={WHITE} strokeWidth={2.5} fill="none" strokeDasharray="4 5" /><Circle cx={43} cy={24} r={4.5} fill={WHITE} /></G> : null}
+  </Svg>;
+}
+
+/** A translucent card that sets the streak beside a real event of the same length. */
+export function StreakCompareCard({ icon, line }: { icon: EventIcon; line: string }) {
+  return <View style={styles.compare}><EventGlyph icon={icon} /><Text style={styles.compareText}>{line}</Text></View>;
+}
+
+function ThingGlyph({ icon }: { icon: ThingIcon }) {
+  return <Svg width={46} height={46} viewBox="0 0 48 48">
+    {icon === 'glass' ? <G><Path d="M12 8 H36 L33 42 H15 Z" fill="rgba(255,255,255,0.35)" stroke={WHITE} strokeWidth={2.5} strokeLinejoin="round" /><Path d="M14 22 H34 L33 42 H15 Z" fill={WHITE} opacity={0.85} /></G> : null}
+    {icon === 'football' ? <G><Circle cx={24} cy={24} r={18} fill={WHITE} /><Path d="M24 15 L32 21 L29 31 H19 L16 21 Z" fill="#0F172A" /><Path d="M24 6 V15 M40 20 L32 21 M34 38 L29 31 M14 38 L19 31 M8 20 L16 21" stroke="#0F172A" strokeWidth={2} /></G> : null}
+    {icon === 'milk' ? <G><Path d="M14 16 L24 6 L34 16 V42 H14 Z" fill={WHITE} /><Rect x={14} y={24} width={20} height={10} fill="#0EA5E9" opacity={0.85} /></G> : null}
+    {icon === 'pineapple' ? <G><Ellipse cx={24} cy={31} rx={13} ry={15} fill="#FDE047" /><Path d="M24 18 L18 4 L24 10 L30 4 Z M24 18 L12 8 M24 18 L36 8" stroke="#16A34A" strokeWidth={4} strokeLinecap="round" fill="#16A34A" /><Path d="M14 26 L34 40 M34 26 L14 40" stroke="#CA8A04" strokeWidth={2} /></G> : null}
+    {icon === 'bowling' ? <G><Circle cx={24} cy={24} r={19} fill={WHITE} /><Circle cx={19} cy={17} r={2.6} fill="#0F172A" /><Circle cx={27} cy={15} r={2.6} fill="#0F172A" /><Circle cx={24} cy={24} r={2.6} fill="#0F172A" /></G> : null}
+  </Svg>;
+}
+
+/** Row of the compared object, one per unit, popping in one after another. */
+export function WeightCompareCard({ icon, count, line }: { icon: ThingIcon; count: number; line: string }) {
+  const p = useProgress(900, 700);
+  const shown = Math.min(count, 6);
+  return <View style={styles.compare}>
+    <View style={styles.thingRow}>{Array.from({ length: shown }).map((_, i) => <View key={i} style={{ opacity: stagger(p, i, Math.max(shown, 2)), transform: [{ scale: 0.6 + 0.4 * stagger(p, i, Math.max(shown, 2)) }] }}><ThingGlyph icon={icon} /></View>)}</View>
+    <Text style={styles.compareText}>{line}{count > 6 ? ' …' : ''}</Text>
+  </View>;
+}
+
 const styles = StyleSheet.create({
   frame: { position: 'absolute', top: 70, left: 0, right: 0, alignItems: 'center' },
   figureWrap: { position: 'absolute', top: 40, left: 8, right: 8, height: 290, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 28 },
+  compare: { marginTop: 22, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
+  compareText: { flex: 1, minWidth: 140, fontFamily: 'Inter_700Bold', fontSize: 15, lineHeight: 20, color: '#FFFFFF' },
+  thingRow: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', maxWidth: 290 },
   confetti: { position: 'absolute', top: 60, left: 0, right: 0, alignItems: 'center' },
 });

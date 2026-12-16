@@ -4,11 +4,12 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, SlideInUp, ZoomIn } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
-import { ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
+import { streakComparison, weightComparison } from '@/lib/wrappedCompare';
+import { StreakCompareCard, WeightCompareCard, ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
 import { useFit } from '@/context/FitContext';
-import { translate, type TranslationKey } from '@/lib/i18n';
+import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { getCurrentStreak } from '@/lib/streak';
 import { getWeeklySummary } from '@/lib/weeklyAnalysis';
 import { buildWrappedSlides, demoWrappedSlides, weekLabel, WRAPPED_COPY, wrappedWindowKey, type WrappedSlide } from '@/lib/weeklyWrapped';
@@ -101,7 +102,7 @@ export default function WrappedScreen() {
     </View>
 
     <View key={slide.id} pointerEvents="box-none" style={styles.body}>
-      <SlideBody slide={slide} copy={copy} t={t} />
+      <SlideBody slide={slide} copy={copy} t={t} language={language} />
     </View>
 
     {last ? <Animated.View entering={FadeInDown.delay(500).duration(450)} style={[styles.actions, { paddingBottom: insets.bottom + 20 }]}>
@@ -111,7 +112,7 @@ export default function WrappedScreen() {
   </Animated.View>;
 }
 
-function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPPED_COPY.en; t: (key: TranslationKey) => string }) {
+function SlideBody({ slide, copy, t, language }: { slide: WrappedSlide; copy: typeof WRAPPED_COPY.en; t: (key: TranslationKey) => string; language: Language }) {
   const enter = (delay: number) => FadeInDown.delay(delay).duration(520).easing(EASE_OUT);
   switch (slide.id) {
     case 'intro':
@@ -178,6 +179,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
           : <>
             <Animated.Text entering={enter(200)} style={styles.line}>{slide.outcome === 'lost' ? copy.weightLost : copy.weightGained}</Animated.Text>
             <Animated.View entering={enter(320)} style={styles.inline}><CountUp value={Math.abs(slide.changeKg)} decimals={1} style={styles.bigNumber} /><Text style={styles.ofText}> {copy.kg}</Text></Animated.View>
+            {(() => { const c = weightComparison(slide.changeKg, language); return c ? <Animated.View entering={enter(560)}><WeightCompareCard icon={c.icon} count={c.count} line={c.line} /></Animated.View> : null; })()}
           </>}
       </>;
     case 'streak':
@@ -186,6 +188,7 @@ function SlideBody({ slide, copy, t }: { slide: WrappedSlide; copy: typeof WRAPP
         <Animated.Text entering={enter(80)} style={styles.eyebrow}>{copy.streakEyebrow}</Animated.Text>
         <Animated.View entering={enter(180)}><CountUp value={slide.days} style={styles.bigNumber} /></Animated.View>
         <Animated.Text entering={enter(320)} style={styles.line}>{copy.streakLine}</Animated.Text>
+        {(() => { const c = streakComparison(slide.days, language); return c ? <Animated.View entering={enter(520)}><StreakCompareCard icon={c.icon} line={c.line} /></Animated.View> : null; })()}
       </>;
     case 'final':
       return <>
