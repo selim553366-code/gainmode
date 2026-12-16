@@ -702,7 +702,6 @@ export default function CoachScreen() {
     <Animated.View pointerEvents="none" style={[styles.coachReveal, { backgroundColor: colors.secondary, opacity: coachReveal.interpolate({ inputRange: [0, 0.55, 0.86, 1], outputRange: [0.96, 0.92, 0.28, 0] }), transform: [{ scale: coachReveal.interpolate({ inputRange: [0, 0.68, 1], outputRange: [1, revealScale * 0.88, revealScale] }) }] }]} />
     <View style={styles.referenceHeader}>
       <View style={styles.referenceHeaderText}>
-       <Text style={[styles.referenceEyebrow, { color: colors.foreground }]}>{t('coachEyebrow').toUpperCase()}</Text>
          <Text style={[styles.referenceTitle, { color: colors.foreground }]}>{t('coachTitle')}</Text>
          <Text style={[styles.referenceSubtitle, { color: colors.mutedForeground }]}>{t('coachSubtitle')}</Text>
          <Pressable accessibilityRole="button" onPress={openWeatherMenu} disabled={weatherLoading} style={[styles.weatherButton, { backgroundColor: colors.glass, borderColor: colors.glassBorder }]}>
