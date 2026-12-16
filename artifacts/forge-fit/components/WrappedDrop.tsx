@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { ChevronRight, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
 import type { Language } from '@/lib/i18n';
@@ -11,7 +12,9 @@ import { markWrappedSeen, wrappedSeen } from '@/lib/wrappedStore';
 
 /** Drops in from the top of Home on Sunday evening and Monday, until the story is opened or dismissed. */
 export function WrappedDrop({ language }: { language: Language }) {
+  const insets = useSafeAreaInsets();
   const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => { if (!visible) return undefined; const t = setTimeout(() => setVisible(false), 12000); return () => clearTimeout(t); }, [visible]);
   // The web build is a preview, so the banner always shows there; on devices it follows the Sunday-evening window.
   const preview = Platform.OS === 'web';
   const weekKey = wrappedWindowKey() ?? (preview ? 'preview' : null);
@@ -25,7 +28,7 @@ export function WrappedDrop({ language }: { language: Language }) {
   if (!visible || !weekKey) return null;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const dismiss = () => { if (!preview) markWrappedSeen(weekKey); setVisible(false); };
-  return <Animated.View entering={SlideInUp.duration(650).easing(EASE_OUT)} exiting={SlideOutUp.duration(300)} style={styles.card}>
+  return <Animated.View entering={SlideInUp.duration(650).easing(EASE_OUT)} exiting={SlideOutUp.duration(300)} style={[styles.card, { top: insets.top + 8 }]}>
     <Pressable accessibilityRole="button" onPress={() => { triggerHaptic(); router.push('/wrapped'); setVisible(false); }} scaleTo={0.98} style={styles.main}>
       <View style={styles.copy}>
         <Text style={styles.eyebrow}>{copy.introEyebrow}</Text>
@@ -38,7 +41,7 @@ export function WrappedDrop({ language }: { language: Language }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#3B82F6', borderRadius: 24, marginBottom: 12, shadowColor: '#3B82F6', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  card: { position: 'absolute', left: 12, right: 12, zIndex: 100, backgroundColor: '#3B82F6', borderRadius: 24, shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingLeft: 18, paddingRight: 40 },
   copy: { flex: 1, minWidth: 0 },
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 1.6, color: 'rgba(255,255,255,0.8)' },

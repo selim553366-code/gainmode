@@ -81,8 +81,8 @@ export default function TodayScreen() {
   const initial = (username?.trim()?.slice(0, 1) || '•').toLocaleUpperCase(language);
 
   return (
+    <View style={{ flex: 1 }}>
     <Screen sky bottomPadding={120}>
-      <WrappedDrop language={language} />
       <View style={styles.topRow}>
         <View accessibilityLabel="GainMode" style={styles.wordmarkSlot}><GainModeWordmark color={colors.foreground} width="100%" height={19} /></View>
         <View style={styles.topActions}>
@@ -160,6 +160,8 @@ export default function TodayScreen() {
         />
       </View>
     </Screen>
+    <WrappedDrop language={language} />
+    </View>
   );
 }
 
