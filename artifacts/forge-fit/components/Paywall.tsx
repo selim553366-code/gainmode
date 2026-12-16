@@ -22,7 +22,7 @@ import { getPremiumPreviewProduct, translate, type Language, type TranslationKey
 import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
-import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy } from '@/lib/santaGift';
+import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, regularPriceFor } from '@/lib/santaGift';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
@@ -263,7 +263,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const compact = useWindowDimensions().height < 740;
   const { language } = useFit();
   const t = (key: TranslationKey) => translate(language, key);
-  const { monthlyPackage: regularMonthlyPackage, annualPackage: regularAnnualPackage, giftMonthlyPackage, giftAnnualPackage, isAvailable, isLoading, isSubscribed: storeSubscribed, purchase, refreshPackages, restore, isPurchasing, isRestoring } = useSubscription();
+  const { monthlyPackage: regularMonthlyPackage, annualPackage: regularAnnualPackage, isAvailable, isLoading, isSubscribed: storeSubscribed, purchase, refreshPackages, restore, isPurchasing, isRestoring } = useSubscription();
   // The web preview always counts as subscribed; the design preview should still show the buying path.
   const isSubscribed = previewMode ? false : storeSubscribed;
   const [plan, setPlan] = React.useState<Plan>('annual');
@@ -277,9 +277,16 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
     setReloadingPlans(false);
   };
   const usePreviewPrices = previewMode || Platform.OS === 'web';
-  const monthlyPackage = gift && giftMonthlyPackage ? giftMonthlyPackage : regularMonthlyPackage;
-  const annualPackage = gift && giftAnnualPackage ? giftAnnualPackage : regularAnnualPackage;
-  const giftOn = gift && (usePreviewPrices || Boolean(giftMonthlyPackage || giftAnnualPackage));
+  const monthlyPackage = regularMonthlyPackage;
+  const annualPackage = regularAnnualPackage;
+  // The winter prices are the normal prices now; the crossed-out ones only show while the store really charges less.
+  const giftOn = gift && (usePreviewPrices || (monthlyPackage ? monthlyPackage.product.price < REGULAR_MONTHLY : false));
+  const wasPrice = (product: DisplayProduct | undefined, kind: 'monthly' | 'annual') => {
+    if (!giftOn || !product) return null;
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: product.currencyCode }).format(regularPriceFor(product.price, kind));
+    } catch { return null; }
+  };
   // Preview prices are illustrative; real purchases always use localized store products.
   const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
   const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
@@ -384,7 +391,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               onPress={() => { pickedPlan.current = true; if (plan !== 'annual') { Haptics.selectionAsync().catch(() => undefined); setPlan('annual'); } }}
               title={t('premiumAnnualPlan')}
               price={annual.priceString}
-              strike={giftOn ? (regularAnnualPackage?.product.priceString ?? getPremiumPreviewProduct(language, REGULAR_ANNUAL).priceString) : null}
+              strike={wasPrice(annual, 'annual')}
               unit={t('premiumPerYear')}
               perMonth={annualPerMonth ? t('paywallMonthlyEquivalent').replace('{price}', annualPerMonth) : null}
               note={t('paywallYearlyNote')}
@@ -399,7 +406,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               onPress={() => { pickedPlan.current = true; if (plan !== 'monthly') { Haptics.selectionAsync().catch(() => undefined); setPlan('monthly'); } }}
               title={t('premiumMonthlyPlan')}
               price={monthly.priceString}
-              strike={giftOn ? (regularMonthlyPackage?.product.priceString ?? getPremiumPreviewProduct(language, REGULAR_MONTHLY).priceString) : null}
+              strike={wasPrice(monthly, 'monthly')}
               unit={t('premiumPerMonth')}
               note={trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote')}
               ticket={trialDays !== null ? { top: fillTrial(trialCopy.ticketTop, trialDays, monthly.priceString), bottom: trialCopy.ticketBottom } : undefined}

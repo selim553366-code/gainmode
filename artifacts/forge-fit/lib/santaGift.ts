@@ -24,33 +24,33 @@ type Copy = {
 const COPY: Record<Language, Copy> = {
   tr: {
     eyebrow: 'NOEL BABA BİLETİ', title: 'Noel Baba’nın senin için bir hediyesi var', scratchHint: 'Parmağınla kazı, ne çıkacak bak',
-    scratchHere: 'KAZI', off: 'İNDİRİM', perMonth: '/ay', perYear: '/yıl', until: '2 Ocak’a kadar geçerli',
+    scratchHere: 'KAZI', off: 'İNDİRİM', perMonth: '/ay', perYear: '/yıl', until: 'Bu fiyat artık senin',
     claim: 'Hediyemi al, indirimi kap', claimSub: 'Daha güçlü bir sen, daha az fiyata.', skip: 'Şimdi değil',
-    bannerTitle: 'Noel Baba fiyatı aktif', bannerBody: 'Hediyen uygulandı, 2 Ocak’a kadar geçerli.',
+    bannerTitle: 'Noel Baba fiyatı aktif', bannerBody: 'Hediyen uygulandı.',
   },
   en: {
     eyebrow: 'SANTA’S GIFT TICKET', title: 'Santa has a gift for you', scratchHint: 'Scratch with your finger and see what you got',
-    scratchHere: 'SCRATCH', off: 'OFF', perMonth: '/mo', perYear: '/yr', until: 'Valid until 2 January',
+    scratchHere: 'SCRATCH', off: 'OFF', perMonth: '/mo', perYear: '/yr', until: 'This price is yours now',
     claim: 'Unwrap my discount', claimSub: 'A stronger you, for a lot less.', skip: 'Maybe later',
-    bannerTitle: 'Santa’s price is on', bannerBody: 'Your gift is applied until 2 January.',
+    bannerTitle: 'Santa’s price is on', bannerBody: 'Your gift is applied.',
   },
   de: {
     eyebrow: 'WEIHNACHTSMANN-TICKET', title: 'Der Weihnachtsmann hat ein Geschenk für dich', scratchHint: 'Rubbel mit dem Finger und schau, was drin ist',
-    scratchHere: 'RUBBELN', off: 'RABATT', perMonth: '/Monat', perYear: '/Jahr', until: 'Gültig bis 2. Januar',
+    scratchHere: 'RUBBELN', off: 'RABATT', perMonth: '/Monat', perYear: '/Jahr', until: 'Dieser Preis gehört jetzt dir',
     claim: 'Geschenk auspacken, Rabatt sichern', claimSub: 'Ein stärkeres Du, für viel weniger.', skip: 'Später',
-    bannerTitle: 'Weihnachtspreis aktiv', bannerBody: 'Dein Geschenk gilt bis 2. Januar.',
+    bannerTitle: 'Weihnachtspreis aktiv', bannerBody: 'Dein Geschenk ist angewendet.',
   },
   fr: {
     eyebrow: 'TICKET DU PÈRE NOËL', title: 'Le Père Noël a un cadeau pour toi', scratchHint: 'Gratte avec ton doigt et découvre ton cadeau',
-    scratchHere: 'GRATTE', off: 'DE RÉDUCTION', perMonth: '/mois', perYear: '/an', until: 'Valable jusqu’au 2 janvier',
+    scratchHere: 'GRATTE', off: 'DE RÉDUCTION', perMonth: '/mois', perYear: '/an', until: 'Ce prix est maintenant à toi',
     claim: 'Déballer ma réduction', claimSub: 'Un toi plus fort, pour bien moins cher.', skip: 'Plus tard',
-    bannerTitle: 'Prix du Père Noël activé', bannerBody: 'Ton cadeau est appliqué jusqu’au 2 janvier.',
+    bannerTitle: 'Prix du Père Noël activé', bannerBody: 'Ton cadeau est appliqué.',
   },
   es: {
     eyebrow: 'TICKET DE PAPÁ NOEL', title: 'Papá Noel tiene un regalo para ti', scratchHint: 'Rasca con el dedo y descubre qué te tocó',
-    scratchHere: 'RASCA', off: 'DE DESCUENTO', perMonth: '/mes', perYear: '/año', until: 'Válido hasta el 2 de enero',
+    scratchHere: 'RASCA', off: 'DE DESCUENTO', perMonth: '/mes', perYear: '/año', until: 'Este precio ya es tuyo',
     claim: 'Abrir mi descuento', claimSub: 'Un tú más fuerte, por mucho menos.', skip: 'Ahora no',
-    bannerTitle: 'Precio de Papá Noel activo', bannerBody: 'Tu regalo se aplica hasta el 2 de enero.',
+    bannerTitle: 'Precio de Papá Noel activo', bannerBody: 'Tu regalo está aplicado.',
   },
 };
 
@@ -59,3 +59,9 @@ export function giftCopy(language: Language): Copy {
 }
 
 export const GIFT_STORAGE_KEY = 'gainmode-santa-gift';
+
+/** The usual price a gift price stands in for, ending in .99 (6.99 for 3.99, 49.99 for 29.99 in dollars). */
+export function regularPriceFor(price: number, kind: 'monthly' | 'annual'): number {
+  const ratio = kind === 'monthly' ? REGULAR_MONTHLY / GIFT_MONTHLY : REGULAR_ANNUAL / GIFT_ANNUAL;
+  return Math.ceil(price * ratio - 0.005) - 0.01;
+}

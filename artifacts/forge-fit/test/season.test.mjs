@@ -45,3 +45,9 @@ test('santa gift percentages', async () => {
   assert.equal(g.percentOff(5, 5), 0);
   assert.equal(g.giftCopy('tr').skip, 'Şimdi değil');
 });
+
+test('regular price stand-in for a gift price', async () => {
+  const g = await import('../lib/santaGift.ts');
+  assert.equal(g.regularPriceFor(3.99, 'monthly'), 6.99);
+  assert.equal(g.regularPriceFor(29.99, 'annual'), 49.99);
+});

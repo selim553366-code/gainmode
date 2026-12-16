@@ -8,7 +8,7 @@ import { useFit } from '@/context/FitContext';
 import { getPremiumPreviewProduct } from '@/lib/i18n';
 import { useSubscription } from '@/lib/revenuecat';
 import { isWinterSeason } from '@/lib/season';
-import { GIFT_ANNUAL, GIFT_MONTHLY, GIFT_STORAGE_KEY, REGULAR_ANNUAL, REGULAR_MONTHLY, percentOff, type GiftState } from '@/lib/santaGift';
+import { GIFT_ANNUAL, GIFT_MONTHLY, GIFT_STORAGE_KEY, REGULAR_ANNUAL, REGULAR_MONTHLY, percentOff, regularPriceFor, type GiftState } from '@/lib/santaGift';
 
 type PaywallProps = React.ComponentProps<typeof Paywall>;
 
@@ -20,7 +20,7 @@ type PaywallProps = React.ComponentProps<typeof Paywall>;
  */
 export function GiftPaywall(props: PaywallProps) {
   const { language } = useFit();
-  const { giftMonthlyPackage, giftAnnualPackage, monthlyPackage, annualPackage, isLoading } = useSubscription();
+  const { monthlyPackage, annualPackage, isLoading } = useSubscription();
   const season = isWinterSeason();
   const [state, setState] = React.useState<GiftState | undefined>(undefined);
   React.useEffect(() => {
@@ -33,19 +33,24 @@ export function GiftPaywall(props: PaywallProps) {
   if (!season) return <Paywall {...props} />;
   const preview = props.previewMode || Platform.OS === 'web';
   if (state === undefined || (!preview && isLoading)) return <View style={{ flex: 1, backgroundColor: '#0A1F5C' }} />;
-  const hasGiftPrices = preview || Boolean(giftMonthlyPackage || giftAnnualPackage);
-  if (state !== null || !hasGiftPrices) return <Paywall {...props} gift={state === 'claimed' && hasGiftPrices} />;
+  // The winter prices are the normal prices: whoever skips the ticket sees them too. In the store builds
+  // the ticket only plays once the store really charges less than the old price.
+  const storeMonthly = monthlyPackage?.product.price;
+  const hasGiftPrices = preview || (storeMonthly !== undefined && storeMonthly < REGULAR_MONTHLY);
+  if (state !== null || !hasGiftPrices) return <Paywall {...props} gift={hasGiftPrices} />;
 
   const money = (pkg: { product: { priceString: string } } | undefined, amount: number) => pkg?.product.priceString ?? getPremiumPreviewProduct(language, amount).priceString;
-  const giftMonthlyPrice = giftMonthlyPackage?.product.price ?? GIFT_MONTHLY;
-  const regularMonthlyPrice = monthlyPackage?.product.price ?? REGULAR_MONTHLY;
+  const wasMoney = (pkg: { product: { price: number; currencyCode: string } } | undefined, amount: number, kind: 'monthly' | 'annual') => {
+    if (!pkg) return getPremiumPreviewProduct(language, amount).priceString;
+    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: pkg.product.currencyCode }).format(regularPriceFor(pkg.product.price, kind)); } catch { return ''; }
+  };
   return <SantaGift
     language={language}
-    monthlyGift={money(giftMonthlyPackage, GIFT_MONTHLY)}
-    annualGift={money(giftAnnualPackage, GIFT_ANNUAL)}
-    monthlyRegular={money(monthlyPackage, REGULAR_MONTHLY)}
-    annualRegular={money(annualPackage, REGULAR_ANNUAL)}
-    percent={percentOff(regularMonthlyPrice, giftMonthlyPrice)}
+    monthlyGift={money(monthlyPackage, GIFT_MONTHLY)}
+    annualGift={money(annualPackage, GIFT_ANNUAL)}
+    monthlyRegular={wasMoney(monthlyPackage, REGULAR_MONTHLY, 'monthly')}
+    annualRegular={wasMoney(annualPackage, REGULAR_ANNUAL, 'annual')}
+    percent={percentOff(preview ? REGULAR_MONTHLY : regularPriceFor(storeMonthly ?? GIFT_MONTHLY, 'monthly'), preview ? GIFT_MONTHLY : storeMonthly ?? GIFT_MONTHLY)}
     onClaim={() => save('claimed')}
     onSkip={() => save('skipped')}
   />;

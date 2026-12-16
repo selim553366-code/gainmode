@@ -120,20 +120,6 @@ export default function TodayScreen() {
 
       {seasonLine ? <Text style={[styles.seasonLine, { color: colors.mutedForeground }]}>{seasonLine}</Text> : null}
 
-      {countdown ? (
-        <View accessibilityRole="text" accessibilityLabel={countdown.title} style={[styles.countdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.countdownLabel, { color: colors.mutedForeground }]}>{countdown.label}</Text>
-            <Text style={[styles.countdownTitle, { color: colors.foreground }]}>{countdown.title}</Text>
-          </View>
-          <View style={styles.countdownDots}>
-            {Array.from({ length: 7 }, (_, i) => (
-              <View key={i} style={[styles.countdownDot, { backgroundColor: i < 7 - Math.min(7, countdown.days) ? colors.accent : colors.border }]} />
-            ))}
-          </View>
-        </View>
-      ) : null}
-
       <View style={styles.content}>
         <View style={styles.bento}>
           <View style={[styles.calorieTile, { backgroundColor: colors.accent }]}>
@@ -170,6 +156,19 @@ export default function TodayScreen() {
             ? router.push({ pathname: '/(tabs)/plan', params: { day: todayWorkout.day } })
             : router.push('/(tabs)/plan'))}
         />
+        {countdown ? (
+          <View accessibilityRole="text" accessibilityLabel={countdown.title} style={[styles.countdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.countdownLabel, { color: colors.mutedForeground }]}>{countdown.label}</Text>
+              <Text style={[styles.countdownTitle, { color: colors.foreground }]}>{countdown.title}</Text>
+            </View>
+            <View style={styles.countdownDots}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <View key={i} style={[styles.countdownDot, { backgroundColor: i < 7 - Math.min(7, countdown.days) ? colors.accent : colors.border }]} />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </Screen>
     <SnowFall />
@@ -216,7 +215,7 @@ const styles = StyleSheet.create({
   badgeChip: { height: 46, borderRadius: 23, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 6, paddingRight: 12 },
   badgeChipText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13, fontVariant: ['tabular-nums'] },
   greeting: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, lineHeight: 34, letterSpacing: -1.1, marginTop: 22, marginBottom: 16 },
-  countdown: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14 },
+  countdown: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, marginTop: 18 },
   countdownLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' },
   countdownTitle: { fontFamily: 'Inter_700Bold', fontSize: 17, marginTop: 2 },
   countdownDots: { flexDirection: 'row', gap: 5 },
