@@ -1005,21 +1005,13 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
       </View>
       <ReAnimated.View style={[ui.welcomeSheet, { backgroundColor: dark ? colors.card : '#FFFFFF', borderColor: dark ? colors.border : 'transparent', paddingBottom: insets.bottom + 14 }, sheetStyle]}>
         <View style={[ui.sheetHandle, { backgroundColor: `${colors.foreground}22` }]} />
-        <Rise delay={260}><View style={ui.readyRow}>
-          <View style={ui.plateStack}>
-            {(['red', 'blue', 'yellow'] as const).map((tone, index) => <Image key={tone} source={BUMPER_PLATES[tone]} resizeMode="contain" style={[ui.plateStackItem, { marginLeft: index === 0 ? 0 : -9, zIndex: 3 - index }]} />)}
-          </View>
-          <Text numberOfLines={1} style={[ui.readyText, { color: colors.mutedForeground }]}>{t('welcomeReady')}</Text>
-        </View></Rise>
         {words.map((line, index) => <Rise key={line} delay={320 + index * 90}><Text style={[ui.welcomeTitle, { color: index === words.length - 1 ? colors.accent : colors.foreground }]}>{line}</Text></Rise>)}
         <Rise delay={490}><Text style={[ui.welcomeSubtitle, { color: colors.mutedForeground }]}>{t('welcomeHeroSubtitle')}</Text></Rise>
         <Rise delay={570}>
           <Pressable testID="onboarding-start" accessibilityRole="button" disabled={leaving} onPress={() => { triggerHaptic(); start(); }} scaleTo={0.98} style={[ui.startButton, { backgroundColor: colors.accent, opacity: leaving ? 0.7 : 1 }]}>
             <Text style={[ui.startText, { color: colors.accentForeground }]}>{t('welcomeHeroStart')}</Text>
-            <View style={[ui.startArrow, { backgroundColor: colors.accentForeground }]}><Ionicons name="arrow-forward" size={19} color={colors.accent} /></View>
           </Pressable>
         </Rise>
-        <Rise delay={640}><Text numberOfLines={1} adjustsFontSizeToFit style={[ui.featureLine, { color: colors.mutedForeground }]}>{t('welcomeFeatureLine')}</Text></Rise>
       </ReAnimated.View>
     </ReAnimated.View>
   </View>;
@@ -1821,7 +1813,7 @@ const ui = StyleSheet.create({
   plateStack: { flexDirection: 'row', alignItems: 'center' },
   plateStackItem: { width: 26, height: 26 },
   readyText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 7, marginTop: 18 },
+  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, marginTop: 22 },
   startText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
   startArrow: { width: 64, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   featureLine: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginTop: 12 },
