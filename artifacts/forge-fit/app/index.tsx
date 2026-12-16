@@ -713,15 +713,24 @@ function WelcomeLanguageSelector() {
     pill.current?.measureInWindow((x: number, y: number, w: number, h: number) => setAnchor({ top: y + h + 8, right: Math.max(12, windowWidth - (x + w)) }));
   };
   return <>
-    <View ref={pill} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel={appLanguageLabels[current]} onPress={openMenu} style={[styles.welcomeLanguagePill, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Image source={appLanguageFlags[current]} resizeMode="cover" style={styles.welcomeLanguageFlag} />
-      <Ionicons name={anchor ? 'chevron-up' : 'chevron-down'} size={14} color={anchor ? colors.foreground : colors.mutedForeground} />
+    <View ref={pill} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel={appLanguageLabels[current]} onPress={openMenu} style={[styles.welcomeLanguagePill, { borderColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.85)' }]}>
+      <View style={styles.glassFill} pointerEvents="none">
+        <BlurView intensity={70} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(28,32,40,0.35)' : 'rgba(255,255,255,0.38)' }]} />
+        <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.02)'] : ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0.05)']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+      </View>
+      <View style={styles.welcomeLanguageContent}>
+        <Image source={appLanguageFlags[current]} resizeMode="cover" style={styles.welcomeLanguageFlag} />
+        <Ionicons name={anchor ? 'chevron-up' : 'chevron-down'} size={14} color={colors.foreground} />
+      </View>
     </Pressable></View>
     <Modal visible={anchor !== null} transparent animationType="none" onRequestClose={() => setAnchor(null)}>
       <Pressable accessibilityLabel="close" onPress={() => setAnchor(null)} style={StyleSheet.absoluteFill}>
         {anchor ? <ReAnimated.View entering={FadeInUp.duration(200)} style={[styles.languageDropdown, { top: anchor.top, right: anchor.right, borderColor: dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.8)' }]}>
-          <BlurView intensity={80} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(20,24,31,0.7)' : 'rgba(255,255,255,0.72)' }]} />
+          <BlurView intensity={90} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(24,28,36,0.42)' : 'rgba(255,255,255,0.42)' }]} />
+          <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.06)'] : ['rgba(255,255,255,0.7)', 'rgba(255,255,255,0.06)', 'rgba(255,255,255,0.3)']} locations={[0, 0.5, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" style={[styles.languageSheen, { backgroundColor: dark ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.95)' }]} />
           <ScrollView
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={32}
@@ -733,6 +742,9 @@ function WelcomeLanguageSelector() {
           >
             <LanguageDropdownList value={current} onChange={(next) => { setAppLanguage(next); setAnchor(null); }} />
           </ScrollView>
+          {scroll.content > scroll.view + 8 ? <View pointerEvents="none" style={styles.languageScrollTrack}>
+            <View style={[styles.languageScrollThumb, { height: Math.max(28, (scroll.view / scroll.content) * (scroll.view - 16)), top: 8 + (scroll.y / Math.max(scroll.content - scroll.view, 1)) * ((scroll.view - 16) - Math.max(28, (scroll.view / scroll.content) * (scroll.view - 16))), backgroundColor: dark ? 'rgba(255,255,255,0.55)' : 'rgba(15,23,42,0.35)' }]} />
+          </View> : null}
           {moreAbove ? <LinearGradient pointerEvents="none" colors={[`${fade}0.95)`, `${fade}0)`]} style={styles.languageFadeTop} /> : null}
           {moreBelow ? <ReAnimated.View pointerEvents="none" entering={FadeIn.duration(200)} style={styles.languageFadeBottom}>
             <LinearGradient colors={[`${fade}0)`, `${fade}0.96)`]} style={StyleSheet.absoluteFill} />
@@ -1665,10 +1677,15 @@ const styles = StyleSheet.create({
    welcomeLogoDock: { transform: [{ translateX: -8 }, { translateY: -6 }] },
    welcomeLanguageDock: { transform: [{ translateY: -12 }, { translateX: 8 }] },
   welcomeBrand: { fontFamily: 'Inter_700Bold', fontSize: 25, letterSpacing: -1.2 },
-   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, borderWidth: 1 },
+   welcomeLanguagePill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, height: 38, borderRadius: 19, borderWidth: 1, overflow: 'hidden' },
   welcomeLanguageOption: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   welcomeLanguageSelected: {},
   welcomeLanguageFlag: { width: 28, height: 19, borderRadius: 4, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.16)' },
+  welcomeLanguageContent: { flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 2 },
+  glassFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 19, overflow: 'hidden' },
+  languageSheen: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
+  languageScrollTrack: { position: 'absolute', right: 3, top: 0, bottom: 0, width: 4 },
+  languageScrollThumb: { position: 'absolute', right: 0, width: 4, borderRadius: 2 },
   languageFadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 22 },
   languageFadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 42, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
   languageDropdown: { position: 'absolute', width: 232, borderRadius: 24, borderWidth: 1, overflow: 'hidden', shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 16 },

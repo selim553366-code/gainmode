@@ -79,7 +79,7 @@ export function LanguageDropdownList({ value, onChange }: { value: AppLanguage; 
           accessibilityState={{ selected: active }}
           accessibilityLabel={appLanguageLabels[item]}
           onPress={() => { if (!active) select(); onChange(item); }}
-          style={[styles.dropRow, active ? { backgroundColor: dark ? 'rgba(59,130,246,0.22)' : 'rgba(59,130,246,0.12)' } : null]}
+          style={[styles.dropRow, active ? { backgroundColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.6)', borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.95)', shadowColor: '#1E3A8A', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } } : { borderWidth: 1, borderColor: 'transparent' }]}
         >
           <View style={[styles.dropFlag, { borderColor: colors.border }]}><Image source={appLanguageFlags[item]} resizeMode="cover" style={styles.flagImage} /></View>
           <Text numberOfLines={1} style={[styles.dropLabel, { color: colors.foreground, fontFamily: active ? 'Inter_700Bold' : 'Inter_500Medium' }]}>{appLanguageLabels[item]}</Text>
