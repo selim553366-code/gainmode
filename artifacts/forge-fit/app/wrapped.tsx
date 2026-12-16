@@ -132,7 +132,7 @@ export default function WrappedScreen() {
       </View>
     </View>
 
-    <View style={styles.touchLayer} pointerEvents="box-none">
+    <View style={[styles.touchLayer, { top: insets.top + 64 }]} pointerEvents="box-none">
       <RNPressable accessibilityLabel="previous" style={styles.zoneLeft} onPressIn={pressIn} onPressOut={() => pressOut('left')} />
       <RNPressable accessibilityLabel="next" style={styles.zoneRight} onPressIn={pressIn} onPressOut={() => pressOut('right')} />
     </View>
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
   week: { fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 1.2, color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase' },
   close: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
-  touchLayer: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', top: 110, zIndex: 2, bottom: 120 },
+  touchLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', zIndex: 4 },
   zoneLeft: { flex: 1 },
   zoneRight: { flex: 2 },
   body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 28, paddingBottom: 150, zIndex: 3 },
