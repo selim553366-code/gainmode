@@ -89,18 +89,6 @@ export function SnowFall() {
   return <View pointerEvents="none" style={styles.fall}>{FLAKES.map((flake, index) => <Flake key={index} flake={flake} height={height} width={width} />)}</View>;
 }
 
-/** A little red cap with a white band and pom-pom. `size` is the width of the hat. */
-export function SantaHat({ size = 46 }: { size?: number }) {
-  if (!isWinterSeason()) return null;
-  return <Svg width={size} height={size * 0.86} viewBox="0 0 64 55" pointerEvents="none">
-    <Path d="M6 40 C8 18 24 4 46 8 C42 14 44 24 52 34 Z" fill="#D7263D" />
-    <Path d="M6 40 C20 34 40 34 56 40 C58 47 52 50 44 49 C30 46 16 46 8 49 C2 48 2 43 6 40 Z" fill="#FFFFFF" stroke="rgba(120,160,220,0.5)" strokeWidth={1} />
-    <Path d="M46 8 C50 4 56 6 56 11 C56 16 50 17 47 14" fill="none" stroke="none" />
-    <Circle cx={50} cy={9} r={7} fill="#FFFFFF" stroke="rgba(120,160,220,0.5)" strokeWidth={1} />
-    <Path d="M12 30 C20 18 30 12 40 10" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth={3} strokeLinecap="round" />
-  </Svg>;
-}
-
 const styles = StyleSheet.create({
   cap: { position: 'absolute', left: 0, right: 0, zIndex: 4 },
   fall: { ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 3, overflow: 'hidden' } as const) },

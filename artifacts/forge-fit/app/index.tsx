@@ -25,7 +25,8 @@ import {
 } from '@/context/FitContext';
 import { languageLabels, Language, translate } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
-import { SantaHat, SnowCap, SnowFall } from '@/components/Snow';
+import { SnowCap, SnowFall } from '@/components/Snow';
+import { isWinterSeason } from '@/lib/season';
 import { appLanguageFlags, appLanguageLabels, LanguageDropdownList } from '@/components/SettingsControls';
 import { BlurView } from 'expo-blur';
 import { ForgeFitMark, GainModeWordmark, PremiumLock, PremiumSuccessCelebration, Screen, triggerHaptic } from '@/components/FitUI';
@@ -1049,8 +1050,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
           <FloatingPlate tone="blue" size={w * 0.4} left={w * 0.74} top={h * 0.4} tilt={6} delay={260} phase={600} />
           <FloatingPlate tone="green" size={w * 0.2} left={w * 0.03} top={h * 0.58} tilt={-6} delay={380} phase={900} />
           <ReAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: (w - mascot) / 2, top: mascotTop, width: mascot, height: mascot }, mascotStyle]}>
-            <Image source={require('@/assets/images/coach-wave-transparent.png')} resizeMode="contain" style={{ width: mascot, height: mascot }} />
-            <View style={{ position: 'absolute', left: mascot * 0.51 - mascot * 0.12, top: mascot * 0.079 - mascot * 0.085, transform: [{ rotate: '-8deg' }] }}><SantaHat size={mascot * 0.24} /></View>
+            <Image source={isWinterSeason() ? require('@/assets/images/coach-wave-santa.png') : require('@/assets/images/coach-wave-transparent.png')} resizeMode="contain" style={{ width: mascot, height: mascot }} />
           </ReAnimated.View>
           <ReAnimated.View pointerEvents="none" style={[ui.helloBubble, { left: w / 2 + mascot * 0.11, top: Math.max(0, mascotTop - 14), backgroundColor: dark ? '#FFFFFF' : '#0B0D12' }, helloStyle]}>
             <Text numberOfLines={1} style={[ui.helloText, { color: dark ? '#0B0D12' : '#FFFFFF' }]}>{t('welcomeHello')}</Text>
