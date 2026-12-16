@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
-import { X } from 'lucide-react-native';
+import { ChevronRight, X } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
@@ -49,6 +49,7 @@ export function WrappedDrop({ language }: { language: Language }) {
         <Text numberOfLines={1} style={styles.title}>{`${weekLabel(new Date(), language)} ${copy.bannerReady}`}</Text>
         <Text style={styles.hint}>{copy.bannerOpen}</Text>
       </View>
+      <ChevronRight size={20} color="#FFFFFF" strokeWidth={2.6} />
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={dismiss} hitSlop={8} style={styles.x}><X size={14} color="#FFFFFF" strokeWidth={2.6} /></Pressable>
   </Animated.View>;

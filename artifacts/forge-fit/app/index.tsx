@@ -758,6 +758,7 @@ function OnboardingCTA({ label, onPress, disabled = false, testID }: { label: st
   return <View style={[ui.ctaWrap, { paddingBottom: insets.bottom + 16 }]}>
     <Pressable testID={testID} accessibilityRole="button" disabled={disabled} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={0.98} style={[ui.cta, { backgroundColor: colors.accent, opacity: disabled ? 0.6 : 1 }]}>
       <Text numberOfLines={1} style={[ui.ctaText, { color: colors.accentForeground }]}>{label}</Text>
+      <View style={{ marginLeft: 10 }}><Ionicons name="arrow-forward" size={20} color={colors.accentForeground} /></View>
     </Pressable>
   </View>;
 }
@@ -1009,6 +1010,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <Rise delay={570}>
           <Pressable testID="onboarding-start" accessibilityRole="button" disabled={leaving} onPress={() => { triggerHaptic(); start(); }} scaleTo={0.98} style={[ui.startButton, { backgroundColor: colors.accent, opacity: leaving ? 0.7 : 1 }]}>
             <Text style={[ui.startText, { color: colors.accentForeground }]}>{t('welcomeHeroStart')}</Text>
+            <View style={{ marginLeft: 10 }}><Ionicons name="arrow-forward" size={20} color={colors.accentForeground} /></View>
           </Pressable>
         </Rise>
       </ReAnimated.View>

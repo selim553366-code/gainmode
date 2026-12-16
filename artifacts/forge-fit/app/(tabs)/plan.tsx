@@ -222,6 +222,7 @@ export default function PlanScreen() {
 
           <Pressable testID="start-planned-workout" accessibilityRole="button" accessibilityLabel={t('startWorkout')} onPress={startWorkout} scaleTo={0.97} style={[styles.cta, { backgroundColor: colors.foreground }]}>
             <Text style={[styles.ctaText, { color: colors.background }]}>{active.completed ? copy.done : completedCount > 0 ? copy.resume : t('startWorkout')}</Text>
+            {active.completed ? <Check size={18} color={colors.background} strokeWidth={3} style={{ marginLeft: 10 }} /> : <ArrowRight size={18} color={colors.background} strokeWidth={2.6} style={{ marginLeft: 10 }} />}
           </Pressable>
         </View>
 
