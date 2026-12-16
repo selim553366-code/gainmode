@@ -141,7 +141,7 @@ export default function TodayScreen() {
           >
             <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
             <View style={styles.heroActionIcon}>
-              <Ionicons name="add" size={26} color="#2F6BFF" />
+              <Ionicons name="add" size={30} color="#FFFFFF" />
             </View>
             <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'left' }]}>{HERO_WORDS[language]?.[1] ?? HERO_WORDS.en[1]}</Text>
           </Pressable>
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
   macroTileFill: { height: '100%', borderRadius: 4 },
   heroAction: { height: 56, borderRadius: 28, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
-  heroActionIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(120,130,150,0.35)' },
+  heroActionIcon: { alignItems: 'center', justifyContent: 'center' },
   heroActionSide: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   heroActionText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14.5, letterSpacing: -0.4 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
