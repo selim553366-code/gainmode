@@ -22,7 +22,8 @@ import { getPremiumPreviewProduct, translate, type Language, type TranslationKey
 import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
-import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, regularPriceFor } from '@/lib/santaGift';
+import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
+import { GiftWonCard } from '@/components/GiftWonCard';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
@@ -179,7 +180,7 @@ function useEntrance(delay: number, distance = 14) {
  * Plan bar. Its colour always flows slowly; at rest it only tints the price side of the bar, and when chosen it
  * floods the whole bar (420ms) and the text turns white.
  */
-function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, tones, testID, compact = false }: {
+function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, discount, tones, testID, compact = false }: {
   selected: boolean;
   onPress: () => void;
   title: string;
@@ -193,6 +194,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   ticket?: { top: string; bottom: string };
   saveBadge?: string | null;
   strike?: string | null;
+  /** The percentage the gift takes off, drawn as a sticker beside the price. */
+  discount?: string | null;
   tones: [string, string];
   testID: string;
   /** A slim bar for the bottom of the trial offer: badges sit inline and the ticket becomes a pill. */
@@ -227,8 +230,9 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
           {compact && ticket ? <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.saveBadge}><Text style={[styles.saveBadgeText, { color: '#FFFFFF' }]}>{`${ticket.top} ${ticket.bottom}`}</Text></LinearGradient> : null}
           {saveBadge ? <View style={[styles.saveBadge, { backgroundColor: selected ? 'rgba(255,255,255,0.22)' : `${colors.success}22` }]}><Text style={[styles.saveBadgeText, { color: selected ? '#FFFFFF' : colors.success }]}>{saveBadge}</Text></View> : null}
         </View>
-        <Text numberOfLines={1} style={[styles.planNote, { color: muted }]}>{note}</Text>
+        <Text numberOfLines={discount ? 2 : 1} style={[styles.planNote, { color: muted }]}>{note}</Text>
       </View>
+      {discount ? <View style={[styles.discountSticker, { backgroundColor: selected ? '#FFFFFF' : '#2563EB' }]}><Text style={[styles.discountText, { color: selected ? '#1D4ED8' : '#FFFFFF' }]}>{discount}</Text></View> : null}
       <View style={styles.planPriceColumn}>
         {strike ? <Text style={[styles.planStrike, { color: selected ? 'rgba(255,255,255,0.7)' : dark ? 'rgba(255,255,255,0.7)' : colors.mutedForeground }]}>{strike}</Text> : null}
         <Text numberOfLines={1} style={[styles.planPrice, compact && styles.planPriceCompact, { color: selected || dark ? '#FFFFFF' : colors.foreground }]}>{price}</Text>
@@ -281,6 +285,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const annualPackage = regularAnnualPackage;
   // The winter prices are the normal prices now; the crossed-out ones only show while the store really charges less.
   const giftOn = gift && (usePreviewPrices || (monthlyPackage ? monthlyPackage.product.price < REGULAR_MONTHLY : false));
+  const pctOf = (product: DisplayProduct | undefined, kind: 'monthly' | 'annual') => (product ? percentOff(regularPriceFor(product.price, kind), product.price) : 0);
   const wasPrice = (product: DisplayProduct | undefined, kind: 'monthly' | 'annual') => {
     if (!giftOn || !product) return null;
     try {
@@ -290,7 +295,9 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   // Preview prices are illustrative; real purchases always use localized store products.
   const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
   const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
-  const savings = calculateAnnualSavingsPercent(monthly, annual);
+  const monthlyPercent = giftOn ? pctOf(monthly, 'monthly') : 0;
+  const annualPercent = giftOn ? pctOf(annual, 'annual') : 0;
+  const savings = giftOn ? null : calculateAnnualSavingsPercent(monthly, annual);
   const annualPerMonth = formatAnnualMonthlyPrice(annual);
   const selectedProduct = plan === 'annual' ? annual : monthly;
   // Only promise a free trial the store actually offers on the monthly product.
@@ -389,7 +396,8 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               testID="paywall-annual-plan"
               selected={plan === 'annual'}
               onPress={() => { pickedPlan.current = true; if (plan !== 'annual') { Haptics.selectionAsync().catch(() => undefined); setPlan('annual'); } }}
-              title={t('premiumAnnualPlan')}
+              title={giftOn ? giftCopy(language).annualName : t('premiumAnnualPlan')}
+              discount={annualPercent ? `-${annualPercent}%` : null}
               price={annual.priceString}
               strike={wasPrice(annual, 'annual')}
               unit={t('premiumPerYear')}
@@ -405,6 +413,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               selected={plan === 'monthly'}
               onPress={() => { pickedPlan.current = true; if (plan !== 'monthly') { Haptics.selectionAsync().catch(() => undefined); setPlan('monthly'); } }}
               title={t('premiumMonthlyPlan')}
+              discount={monthlyPercent ? `-${monthlyPercent}%` : null}
               price={monthly.priceString}
               strike={wasPrice(monthly, 'monthly')}
               unit={t('premiumPerMonth')}
@@ -444,10 +453,6 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
         </Pressable> : null}
       </View>
 
-      {giftOn ? <View style={styles.giftBanner}>
-        <Text style={styles.giftBannerTitle}>{giftCopy(language).bannerTitle}</Text>
-        <Text style={styles.giftBannerBody}>{giftCopy(language).bannerBody}</Text>
-      </View> : null}
 
       <View style={styles.content}>
         {/* The free-trial story only for the plan that has a trial; otherwise how the selected plan is charged. */}
@@ -461,6 +466,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {selectedProduct ? <StepRail filledThrough={0} items={termsCopy.steps[plan].map(([title, body], index) => ({ icon: PLAN_ICONS[index], title, body: fillTerms(body, selectedProduct.priceString) }))} /> : null}
         </Animated.View>}
 
+        {giftOn && monthly && annual ? <GiftWonCard language={language} percent={monthlyPercent} monthlyPercent={monthlyPercent} annualPercent={annualPercent} /> : null}
       </View>
     </ScrollView>
 
@@ -517,6 +523,8 @@ const styles = StyleSheet.create({
   planTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   planTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4 },
   planNote: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 4 },
+  discountSticker: { paddingHorizontal: 7, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
+  discountText: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   planPriceColumn: { alignItems: 'flex-end' },
   planStrike: { fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   planPrice: { fontFamily: 'Inter_800ExtraBold', fontSize: 21, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
@@ -527,9 +535,6 @@ const styles = StyleSheet.create({
   saveBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   terms: { fontFamily: 'Inter_600SemiBold', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 10 },
-  giftBanner: { alignSelf: 'center', marginTop: 10, marginBottom: 4, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: 'rgba(8,20,60,0.55)', borderWidth: 1, borderColor: 'rgba(255,224,138,0.7)', alignItems: 'center' },
-  giftBannerTitle: { color: '#FFE08A', fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 0.3 },
-  giftBannerBody: { color: 'rgba(255,255,255,0.9)', fontFamily: 'Inter_500Medium', fontSize: 12, marginTop: 1 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   trialTitle: { textAlign: 'center', marginTop: 22, marginBottom: 20 },
