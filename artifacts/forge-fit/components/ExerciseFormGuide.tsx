@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';

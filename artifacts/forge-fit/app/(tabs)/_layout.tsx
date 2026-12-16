@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { EASE_IN_OUT, EASE_OUT, PressableScale as Pressable } from '@/components/Motion';

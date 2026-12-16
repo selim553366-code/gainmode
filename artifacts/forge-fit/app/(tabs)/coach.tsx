@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Animated, Dimensions, Easing, FlatList, Image, Modal, StyleSheet, Text, TextInput, View } from 'react-native';

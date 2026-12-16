@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { Animated as RNAnimated, Easing, Image, Platform, Pressable as RNPressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';

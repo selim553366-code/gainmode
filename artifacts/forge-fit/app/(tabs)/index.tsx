@@ -1,3 +1,4 @@
+'use no memo';
 import { WrappedDrop } from '@/components/WrappedDrop';
 import React from 'react';
 import { BlurView } from 'expo-blur';

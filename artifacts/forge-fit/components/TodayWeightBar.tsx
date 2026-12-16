@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';

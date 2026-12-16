@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

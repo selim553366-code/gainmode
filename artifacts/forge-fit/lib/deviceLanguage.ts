@@ -1,4 +1,6 @@
 import type { Language } from './i18n';
+// @ts-ignore node's test runner needs the explicit extension
+import { isExtraLanguage, type ExtraLanguage } from './i18nExtra.ts';
 
 const supported: Language[] = ['tr', 'en', 'de', 'fr', 'es'];
 
@@ -16,5 +18,17 @@ export function detectDeviceLanguage(): Language {
     return languageFromLocale(locale);
   } catch {
     return 'en';
+  }
+}
+
+/** The phone's language when it is one of the extra (English-based) languages, otherwise null. */
+export function detectDeviceVariant(): ExtraLanguage | null {
+  try {
+    const nav = (globalThis as { navigator?: { languages?: readonly string[]; language?: string } }).navigator;
+    const locale = nav?.languages?.[0] ?? nav?.language ?? Intl.DateTimeFormat().resolvedOptions().locale;
+    const code = (locale ?? '').toLowerCase().split(/[-_]/)[0];
+    return isExtraLanguage(code) ? code : null;
+  } catch {
+    return null;
   }
 }
