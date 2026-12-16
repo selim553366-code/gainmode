@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { ChevronRight, X } from 'lucide-react-native';
@@ -12,16 +12,19 @@ import { markWrappedSeen, wrappedSeen } from '@/lib/wrappedStore';
 /** Drops in from the top of Home on Sunday evening and Monday, until the story is opened or dismissed. */
 export function WrappedDrop({ language }: { language: Language }) {
   const [visible, setVisible] = React.useState(false);
-  const weekKey = wrappedWindowKey();
+  // The web build is a preview, so the banner always shows there; on devices it follows the Sunday-evening window.
+  const preview = Platform.OS === 'web';
+  const weekKey = wrappedWindowKey() ?? (preview ? 'preview' : null);
   React.useEffect(() => {
     let alive = true;
     if (!weekKey) return undefined;
+    if (preview) { const t = setTimeout(() => alive && setVisible(true), 800); return () => { alive = false; clearTimeout(t); }; }
     void wrappedSeen(weekKey).then((seen) => { if (alive && !seen) setTimeout(() => alive && setVisible(true), 500); });
     return () => { alive = false; };
-  }, [weekKey]);
+  }, [weekKey, preview]);
   if (!visible || !weekKey) return null;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
-  const dismiss = () => { markWrappedSeen(weekKey); setVisible(false); };
+  const dismiss = () => { if (!preview) markWrappedSeen(weekKey); setVisible(false); };
   return <Animated.View entering={SlideInUp.duration(650).easing(EASE_OUT)} exiting={SlideOutUp.duration(300)} style={styles.card}>
     <Pressable accessibilityRole="button" onPress={() => { triggerHaptic(); router.push('/wrapped'); setVisible(false); }} scaleTo={0.98} style={styles.main}>
       <View style={styles.copy}>
