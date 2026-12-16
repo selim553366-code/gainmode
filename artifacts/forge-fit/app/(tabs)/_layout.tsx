@@ -4,6 +4,7 @@ import { EASE_IN_OUT, EASE_OUT, PressableScale as Pressable } from '@/components
 import Reanimated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
 import { translate } from '@/lib/i18n';
@@ -83,7 +84,7 @@ function TabIcon({ focused, children }: { focused: boolean; children: React.Reac
 type TabLayout = { x: number; width: number };
 
 // Pill that glides behind the active tab. Absolutely positioned and childless, so animating width is safe.
-function TabIndicator({ layout, visible, color }: { layout?: TabLayout; visible: boolean; color: string }) {
+function TabIndicator({ layout, visible, color, border }: { layout?: TabLayout; visible: boolean; color: string; border: string }) {
   const x = useSharedValue(layout?.x ?? 0);
   const width = useSharedValue(layout?.width ?? 0);
   const opacity = useSharedValue(0);
@@ -104,7 +105,7 @@ function TabIndicator({ layout, visible, color }: { layout?: TabLayout; visible:
     opacity.set(withTiming(visible && layout ? 1 : 0, { duration: 180, easing: EASE_OUT }));
   }, [layout, opacity, visible]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get(), width: width.get(), transform: [{ translateX: x.get() }] }));
-  return <Reanimated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: color }, style]} />;
+  return <Reanimated.View pointerEvents="none" style={[styles.tabIndicator, { backgroundColor: color, borderColor: border }, style]} />;
 }
 
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
@@ -115,6 +116,7 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarPr
     .filter((route): route is typeof state.routes[number] => Boolean(route));
   const [layouts, setLayouts] = React.useState<Record<string, TabLayout>>({});
   const focusedRoute = state.routes[state.index];
+  const dark = colors.colorScheme === 'dark';
   const handlePress = (route: typeof routes[number]) => {
     if (focusedRoute?.key !== route.key) Haptics.selectionAsync().catch(() => undefined);
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -130,13 +132,15 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarPr
 
   return (
     <View pointerEvents="box-none" style={[styles.tabBarOverlay, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-       <View style={[styles.tabBar, { borderColor: colors.glassBorder, shadowColor: '#000000' }]}>
+       <View style={[styles.tabBar, { borderColor: dark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.75)', shadowColor: dark ? '#000000' : '#1E3A8A' }]}>
          <View pointerEvents="none" style={styles.tabBarGlassMask}>
-           <BlurView intensity={42} tint={colors.colorScheme} style={StyleSheet.absoluteFill} />
-           <View style={[StyleSheet.absoluteFill, styles.tabBarGlassTint, { backgroundColor: colors.glass }]} />
+           <BlurView intensity={85} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+           <View style={[StyleSheet.absoluteFill, styles.tabBarGlassTint, { backgroundColor: dark ? 'rgba(28,32,40,0.34)' : 'rgba(255,255,255,0.3)' }]} />
+           <LinearGradient pointerEvents="none" colors={dark ? ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.07)'] : ['rgba(255,255,255,0.7)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.32)']} locations={[0, 0.5, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+           <View style={[styles.tabBarSheen, { backgroundColor: dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.95)' }]} />
          </View>
          <View style={styles.tabBarContent}>
-          <TabIndicator layout={focusedRoute ? layouts[focusedRoute.key] : undefined} visible={focusedRoute?.name !== 'coach'} color={`${colors.primary}10`} />
+          <TabIndicator layout={focusedRoute ? layouts[focusedRoute.key] : undefined} visible={focusedRoute?.name !== 'coach'} color={dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.55)'} border={dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.9)'} />
           {routes.map((route) => {
           const descriptor = descriptors[route.key];
           const focused = state.index === state.routes.findIndex((item) => item.key === route.key);
@@ -255,12 +259,13 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBarOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, zIndex: 10 },
-  tabBar: { height: 76, borderRadius: 38, borderWidth: 1, overflow: 'visible', backgroundColor: 'transparent', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  tabBar: { height: 76, borderRadius: 38, borderWidth: 1, overflow: 'visible', backgroundColor: 'transparent', shadowOpacity: 0.18, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  tabBarSheen: { position: 'absolute', top: 0, left: 28, right: 28, height: 1 },
   tabBarGlassMask: { ...StyleSheet.absoluteFill, borderRadius: 38, overflow: 'hidden' },
   tabBarGlassTint: { borderRadius: 38 },
   tabBarContent: { flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 4, zIndex: 1 },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 9, paddingTop: 12 },
-  tabIndicator: { position: 'absolute', left: 0, top: 8, bottom: 8, borderRadius: 30 },
+  tabIndicator: { position: 'absolute', left: 0, top: 6, bottom: 6, borderRadius: 32, borderWidth: 1, shadowColor: '#1E3A8A', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   tabLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 10, letterSpacing: 0.1 },
   coachTabItem: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
   coachTabButton: { position: 'absolute', top: -34, alignItems: 'center', shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
