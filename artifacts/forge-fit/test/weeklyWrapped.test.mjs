@@ -41,3 +41,29 @@ test('notifications are planned for the next Sundays at 19:00', () => {
   assert.ok(dates.every((d) => d.getDay() === 0 && d.getHours() === 19));
   assert.equal(dates[0].getDate(), 20);
 });
+
+import { analyzeCoachQuestions } from '../lib/coachTopics.ts';
+
+test('coach questions are grouped by topic across languages', () => {
+  const result = analyzeCoachQuestions(['Günde ne kadar protein almalıyım?', 'protein tozu işe yarar mı', 'Squat nasıl yapılır', 'How many calories should I eat?', 'Mein Rücken hat Schmerzen']);
+  assert.equal(result.sent, 5);
+  assert.equal(result.top[0].id, 'protein');
+  assert.equal(result.top[0].count, 2);
+  assert.ok(result.top.length <= 3);
+  assert.ok(result.avgWords >= 3);
+  assert.equal(analyzeCoachQuestions([]).sent, 0);
+});
+
+test('calorie balance, meal photos and coach slides appear only with data', () => {
+  const mk = (day, calories, imageUri) => ({ id: day, name: 'x', type: 'lunch', calories, protein: 10, carbs: 1, fat: 1, date: `2026-12-${day}T12:00:00`, imageUri });
+  const meals = [mk('10', 1500, 'file://a'), mk('11', 1600), mk('12', 1700, 'file://b')];
+  const summary = { weightChangeKg: null, currentWeightKg: null, weightOutcome: 'missing', completedWorkouts: 0, workoutMinutes: 0, totalSets: 0, totalExercises: 0, workoutCalories: 0, dumbbellWeightKg: null, dumbbellWeightIncreaseKg: null, dumbbellProgress: [], trackedCalorieDays: 3, onTargetCalorieDays: 0, calorieConsistency: 0.2, weekStart: '2026-12-10', weekEnd: '2026-12-16' };
+  const slides = buildWrappedSlides({ summary, workouts: [], meals, proteinGoal: null, streak: 0, calorieGoal: 2000, coachTexts: ['protein?'], fitnessGoal: 'fatLoss' });
+  const balance = slides.find((s) => s.id === 'balance');
+  assert.equal(balance.kcal, -1200);
+  assert.equal(balance.goal, 'cut');
+  assert.equal(slides.find((s) => s.id === 'photos').count, 2);
+  assert.equal(slides.find((s) => s.id === 'coach').top[0].id, 'protein');
+  const bare = buildWrappedSlides({ summary: { ...summary, trackedCalorieDays: 0 }, workouts: [], meals: [], proteinGoal: null, streak: 0 });
+  assert.deepEqual(bare.map((s) => s.id), ['intro', 'final']);
+});

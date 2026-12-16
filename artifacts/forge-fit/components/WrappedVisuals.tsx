@@ -227,5 +227,73 @@ const styles = StyleSheet.create({
   compare: { marginTop: 22, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
   compareText: { flex: 1, minWidth: 140, fontFamily: 'Inter_700Bold', fontSize: 15, lineHeight: 20, color: '#FFFFFF' },
   thingRow: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', maxWidth: 290 },
+  coachBars: { position: 'absolute', top: 78, left: 28, right: 28, gap: 11 },
+  coachRow: { gap: 4 },
+  coachLabel: { fontFamily: 'Inter_700Bold', fontSize: 14, color: 'rgba(255,255,255,0.75)' },
+  coachTrack: { height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  coachFill: { height: '100%', borderRadius: 9 },
   confetti: { position: 'absolute', top: 60, left: 0, right: 0, alignItems: 'center' },
 });
+
+/** Fanned instant-photo frames, one per logged meal photo (up to five), each with a plate drawn in it. */
+export function PhotosVisual({ count }: { count: number }) {
+  const p = useProgress(1100, 250);
+  const n = Math.min(Math.max(count, 1), 5);
+  const tints = ['#FDE68A', '#A7F3D0', '#FBCFE8', '#BFDBFE', '#DDD6FE'];
+  return <Frame><Svg width={W} height={H}>
+    {Array.from({ length: n }).map((_, i) => {
+      const k = stagger(p, i, n);
+      const spread = n === 1 ? 0 : (i - (n - 1) / 2) / ((n - 1) / 2);
+      const angle = spread * 16 * k;
+      const cx = 160 + spread * 62 * k;
+      return <G key={i} rotation={angle} origin={`${cx}, 235`} opacity={k}>
+        <Rect x={cx - 62} y={40} width={124} height={156} rx={10} fill={WHITE} />
+        <Rect x={cx - 52} y={50} width={104} height={104} rx={6} fill={tints[i % 5]} />
+        <Circle cx={cx} cy={102} r={34} fill={WHITE} />
+        <Circle cx={cx} cy={102} r={22} fill="rgba(8,145,178,0.25)" />
+        <Circle cx={cx - 8} cy={96} r={7} fill="#16A34A" />
+        <Circle cx={cx + 9} cy={108} r={7} fill="#F43F5E" />
+      </G>;
+    })}
+    {p > 0.7 ? <G opacity={clamp((p - 0.7) / 0.3)}><Line x1={278} y1={26} x2={296} y2={14} stroke={WHITE} strokeWidth={4} strokeLinecap="round" /><Line x1={284} y1={44} x2={308} y2={44} stroke={WHITE} strokeWidth={4} strokeLinecap="round" /><Line x1={278} y1={62} x2={296} y2={74} stroke={WHITE} strokeWidth={4} strokeLinecap="round" /></G> : null}
+  </Svg></Frame>;
+}
+
+/** A balance beam that tips toward what was eaten when over the goal and away from it when under. */
+export function BalanceVisual({ kcal, days }: { kcal: number; days: number }) {
+  const p = useProgress(1400, 300);
+  const tilt = Math.max(-1, Math.min(1, kcal / Math.max(days * 500, 1))) * 14 * p; // + means eaten side down
+  const rad = (tilt * Math.PI) / 180;
+  const half = 118;
+  const cx = 160;
+  const cy = 120;
+  const lx = cx - Math.cos(rad) * half;
+  const ly = cy - Math.sin(rad) * half;
+  const rx = cx + Math.cos(rad) * half;
+  const ry = cy + Math.sin(rad) * half;
+  return <Frame><Svg width={W} height={H}>
+    <Path d={`M ${cx - 34} 232 L ${cx} ${cy + 6} L ${cx + 34} 232 Z`} fill="rgba(255,255,255,0.35)" />
+    <Line x1={lx} y1={ly} x2={rx} y2={ry} stroke={WHITE} strokeWidth={10} strokeLinecap="round" />
+    <Circle cx={cx} cy={cy} r={12} fill={WHITE} />
+    <Line x1={lx} y1={ly} x2={lx} y2={ly + 36} stroke={soft} strokeWidth={3} />
+    <Line x1={rx} y1={ry} x2={rx} y2={ry + 36} stroke={soft} strokeWidth={3} />
+    <Rect x={lx - 34} y={ly + 36} width={68} height={22} rx={11} fill="rgba(255,255,255,0.4)" />
+    <Rect x={rx - 34} y={ry + 36} width={68} height={22} rx={11} fill={WHITE} />
+    <Circle cx={lx} cy={ly + 22} r={0} fill={WHITE} />
+  </Svg></Frame>;
+}
+
+/** Three bars for the topics asked about most, with the topic name beside each. */
+export function CoachVisual({ rows }: { rows: { label: string; value: number }[] }) {
+  const p = useProgress(1200, 300);
+  const max = Math.max(...rows.map((row) => row.value), 1);
+  return <View style={styles.coachBars} pointerEvents="none">
+    {rows.map((row, i) => {
+      const k = stagger(p, i, Math.max(rows.length, 2));
+      return <View key={i} style={styles.coachRow}>
+        <Text numberOfLines={1} style={[styles.coachLabel, i === 0 ? { color: WHITE } : null]}>{row.label}</Text>
+        <View style={styles.coachTrack}><View style={[styles.coachFill, { width: `${(row.value / max) * 100 * k}%`, backgroundColor: i === 0 ? WHITE : 'rgba(255,255,255,0.45)' }]} /></View>
+      </View>;
+    })}
+  </View>;
+}

@@ -4,10 +4,14 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, SlideInUp, ZoomIn } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
+import { TOPIC_NAMES, TOPIC_PERSONA } from '@/lib/coachTopics';
+import { EXTRA_COPY } from '@/lib/wrappedExtra';
 import { streakComparison, weightComparison } from '@/lib/wrappedCompare';
-import { StreakCompareCard, WeightCompareCard, ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
+import { BalanceVisual, CoachVisual, PhotosVisual, StreakCompareCard, WeightCompareCard, ConfettiVisual, FoodVisual, IntroVisual, MuscleVisual, ProteinVisual, RecordVisual, StreakVisual, WeightVisual, WorkoutsVisual } from '@/components/WrappedVisuals';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getCoachMessagesStorageKey, parseStoredCoachMessages } from '@/lib/coachMessages';
 import { useFit } from '@/context/FitContext';
 import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { getCurrentStreak } from '@/lib/streak';
@@ -38,13 +42,26 @@ function CountUp({ value, decimals = 0, style, prefix = '' }: { value: number; d
 export default function WrappedScreen() {
   const insets = useSafeAreaInsets();
   const fit = useFit();
-  const { language, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates } = fit;
+  const { accountId, language, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates } = fit;
   const copy = WRAPPED_COPY[language] ?? WRAPPED_COPY.en;
   const t = (key: TranslationKey) => translate(language, key);
+  const [coachTexts, setCoachTexts] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(getCoachMessagesStorageKey(accountId));
+        const sinceMs = Date.now() - 7 * 24 * 3600 * 1000;
+        const mine = (parseStoredCoachMessages(raw) ?? []).filter((m) => m.from === 'user' && !m.variant && /^\d{12,}$/.test(m.id) && Number(m.id) >= sinceMs).map((m) => m.text);
+        if (alive) setCoachTexts(mine);
+      } catch { /* the story simply skips the coach slide */ }
+    })();
+    return () => { alive = false; };
+  }, [accountId]);
   const slides = React.useMemo(() => Platform.OS === 'web' ? demoWrappedSlides() : buildWrappedSlides({
     summary: getWeeklySummary({ weight, weightLogs, meals, workouts, calorieGoal, goal: profile?.goal, profile: profile ?? undefined, dumbbellWeightHistory }),
-    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates), calorieGoal,
-  }), [weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);
+    workouts, meals, proteinGoal, streak: getCurrentStreak(streakDates), calorieGoal, coachTexts, fitnessGoal: profile?.goal,
+  }), [coachTexts, weight, weightLogs, meals, workouts, calorieGoal, proteinGoal, profile, dumbbellWeightHistory, streakDates]);
   const [index, setIndex] = React.useState(0);
   const progress = React.useRef(new RNAnimated.Value(0)).current;
   const held = React.useRef(false);
@@ -182,6 +199,47 @@ function SlideBody({ slide, copy, t, language }: { slide: WrappedSlide; copy: ty
             {(() => { const c = weightComparison(slide.changeKg, language); return c ? <Animated.View entering={enter(560)}><WeightCompareCard icon={c.icon} count={c.count} line={c.line} /></Animated.View> : null; })()}
           </>}
       </>;
+    case 'coach': {
+      const x = EXTRA_COPY[language] ?? EXTRA_COPY.en;
+      const top = slide.top[0];
+      return <>
+        <CoachVisual rows={slide.top.map((item) => ({ label: TOPIC_NAMES[item.id][language] ?? TOPIC_NAMES[item.id].en, value: item.count }))} />
+        <Animated.Text entering={enter(80)} style={styles.eyebrow}>{x.coachEyebrow}</Animated.Text>
+        <Animated.View entering={enter(180)}><CountUp value={slide.sent} style={styles.bigNumber} /></Animated.View>
+        <Animated.Text entering={enter(320)} style={styles.line}>{x.coachUnit}{slide.avgWords > 0 ? ` · ${slide.avgWords} ${x.coachAvg}` : ''}</Animated.Text>
+        {top ? <Animated.View entering={enter(520)} style={styles.statCard}>
+          <Text style={styles.statLabel}>{x.coachFavorite}</Text>
+          <Text style={styles.cardTitle}>{TOPIC_PERSONA[top.id][language] ?? TOPIC_PERSONA[top.id].en}</Text>
+          <Text style={styles.statLabel}>{TOPIC_NAMES[top.id][language] ?? TOPIC_NAMES[top.id].en} · {Math.round((top.count / slide.sent) * 100)}%</Text>
+        </Animated.View> : null}
+      </>;
+    }
+    case 'photos': {
+      const x = EXTRA_COPY[language] ?? EXTRA_COPY.en;
+      return <>
+        <PhotosVisual count={slide.count} />
+        <Animated.Text entering={enter(80)} style={styles.eyebrow}>{x.photosEyebrow}</Animated.Text>
+        <Animated.View entering={enter(180)}><CountUp value={slide.count} style={styles.bigNumber} /></Animated.View>
+        <Animated.Text entering={enter(320)} style={styles.line}>{x.photosLine}</Animated.Text>
+        <Animated.Text entering={enter(460)} style={styles.statLabel}>{x.photosNote}</Animated.Text>
+      </>;
+    }
+    case 'balance': {
+      const x = EXTRA_COPY[language] ?? EXTRA_COPY.en;
+      const under = slide.kcal < 0;
+      const fat = Math.round((Math.abs(slide.kcal) / 7700) * 1000);
+      const note = under && slide.goal === 'cut' ? x.balanceGoodCut : !under && slide.goal === 'gain' ? x.balanceGoodGain : x.balanceNeutral;
+      return <>
+        <BalanceVisual kcal={slide.kcal} days={slide.days} />
+        <Animated.Text entering={enter(80)} style={styles.eyebrow}>{x.balanceEyebrow}</Animated.Text>
+        <Animated.View entering={enter(180)} style={styles.inline}><CountUp value={Math.abs(slide.kcal)} style={[styles.bigNumber, { fontSize: 96, lineHeight: 100 }]} /><Text style={styles.ofText}> {x.balanceUnit}</Text></Animated.View>
+        <Animated.Text entering={enter(320)} style={styles.line}>{under ? x.balanceUnder : x.balanceOver}</Animated.Text>
+        <Animated.View entering={enter(520)} style={styles.statCard}>
+          <Text style={styles.cardTitle}>{x.balanceFat} {fat.toLocaleString()} {x.balanceFatUnit}</Text>
+          <Text style={styles.statLabel}>{note}</Text>
+        </Animated.View>
+      </>;
+    }
     case 'streak':
       return <>
         <StreakVisual days={slide.days} />
@@ -227,6 +285,8 @@ const styles = StyleSheet.create({
   stat: { borderRadius: 22, paddingHorizontal: 18, paddingVertical: 14, backgroundColor: 'rgba(255,255,255,0.18)' },
   statValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 30, letterSpacing: -1, color: '#FFFFFF' },
   statLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: 'rgba(255,255,255,0.85)', marginTop: 6 },
+  statCard: { marginTop: 22, borderRadius: 22, padding: 16, backgroundColor: 'rgba(255,255,255,0.18)', gap: 2 },
+  cardTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.5, color: '#FFFFFF', marginVertical: 2 },
   recordRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 18 },
   recordOld: { fontFamily: 'Inter_700Bold', fontSize: 28, color: 'rgba(255,255,255,0.6)', textDecorationLine: 'line-through' },
   recordArrow: { fontFamily: 'Inter_700Bold', fontSize: 28, color: '#FFFFFF', marginHorizontal: 12 },
