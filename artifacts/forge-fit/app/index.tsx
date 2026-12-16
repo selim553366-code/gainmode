@@ -758,7 +758,7 @@ function OnboardingCTA({ label, onPress, disabled = false, testID }: { label: st
   return <View style={[ui.ctaWrap, { paddingBottom: insets.bottom + 16 }]}>
     <Pressable testID={testID} accessibilityRole="button" disabled={disabled} onPress={() => { triggerHaptic(); onPress(); }} scaleTo={0.98} style={[ui.cta, { backgroundColor: colors.accent, opacity: disabled ? 0.6 : 1 }]}>
       <Text numberOfLines={1} style={[ui.ctaText, { color: colors.accentForeground }]}>{label}</Text>
-      <View style={{ marginLeft: 10 }}><Ionicons name="arrow-forward" size={20} color={colors.accentForeground} /></View>
+      <View style={[ui.arrowDot, { backgroundColor: colors.accentForeground }]}><Ionicons name="arrow-forward" size={18} color={colors.accent} /></View>
     </Pressable>
   </View>;
 }
@@ -1010,7 +1010,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <Rise delay={570}>
           <Pressable testID="onboarding-start" accessibilityRole="button" disabled={leaving} onPress={() => { triggerHaptic(); start(); }} scaleTo={0.98} style={[ui.startButton, { backgroundColor: colors.accent, opacity: leaving ? 0.7 : 1 }]}>
             <Text style={[ui.startText, { color: colors.accentForeground }]}>{t('welcomeHeroStart')}</Text>
-            <View style={{ marginLeft: 10 }}><Ionicons name="arrow-forward" size={20} color={colors.accentForeground} /></View>
+            <View style={[ui.arrowDot, { backgroundColor: colors.accentForeground }]}><Ionicons name="arrow-forward" size={18} color={colors.accent} /></View>
           </Pressable>
         </Rise>
       </ReAnimated.View>
@@ -1793,7 +1793,8 @@ const ui = StyleSheet.create({
   progressTrack: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 14 },
   progressFill: { height: '100%', borderRadius: 2 },
   ctaWrap: { paddingHorizontal: 20, paddingTop: 10 },
-  cta: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
+  cta: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingLeft: 26, paddingRight: 12 },
+  arrowDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   ctaText: { flexShrink: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
   eyebrow: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' },
   title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 38, letterSpacing: -1.3, marginTop: 10 },
@@ -1813,7 +1814,7 @@ const ui = StyleSheet.create({
   plateStack: { flexDirection: 'row', alignItems: 'center' },
   plateStackItem: { width: 26, height: 26 },
   readyText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26, marginTop: 22 },
+  startButton: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 12, marginTop: 22 },
   startText: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.2 },
   featureLine: { fontFamily: 'Inter_500Medium', fontSize: 12, textAlign: 'center', marginTop: 12 },
   welcomeTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 34, lineHeight: 38, letterSpacing: -1.5, textAlign: 'center', paddingHorizontal: 4 },

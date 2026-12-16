@@ -49,7 +49,7 @@ export function WrappedDrop({ language }: { language: Language }) {
         <Text numberOfLines={1} style={styles.title}>{`${weekLabel(new Date(), language)} ${copy.bannerReady}`}</Text>
         <Text style={styles.hint}>{copy.bannerOpen}</Text>
       </View>
-      <ChevronRight size={20} color="#FFFFFF" strokeWidth={2.6} />
+      <View style={styles.dot}><ChevronRight size={18} color="#0B1220" strokeWidth={2.8} /></View>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={dismiss} hitSlop={8} style={styles.x}><X size={14} color="#FFFFFF" strokeWidth={2.6} /></Pressable>
   </Animated.View>;
@@ -63,6 +63,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.4, color: '#FFFFFF', marginTop: 2 },
   blobs: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   blob: { position: 'absolute', borderRadius: 999 },
+  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   hint: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: 'rgba(255,255,255,0.72)', marginTop: 4 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 38, paddingLeft: 14, paddingRight: 8, borderRadius: 14, backgroundColor: '#FFFFFF' },
   openText: { fontFamily: 'Inter_700Bold', fontSize: 12, color: '#3B82F6' },

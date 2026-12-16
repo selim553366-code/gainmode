@@ -222,7 +222,7 @@ export default function PlanScreen() {
 
           <Pressable testID="start-planned-workout" accessibilityRole="button" accessibilityLabel={t('startWorkout')} onPress={startWorkout} scaleTo={0.97} style={[styles.cta, { backgroundColor: colors.foreground }]}>
             <Text style={[styles.ctaText, { color: colors.background }]}>{active.completed ? copy.done : completedCount > 0 ? copy.resume : t('startWorkout')}</Text>
-            {active.completed ? <Check size={18} color={colors.background} strokeWidth={3} style={{ marginLeft: 10 }} /> : <ArrowRight size={18} color={colors.background} strokeWidth={2.6} style={{ marginLeft: 10 }} />}
+            <View style={[styles.ctaDot, { backgroundColor: colors.accent }]}>{active.completed ? <Check size={17} color="#FFFFFF" strokeWidth={3} /> : <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.4} />}</View>
           </Pressable>
         </View>
 
@@ -309,8 +309,9 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 3 },
   progressText: { fontFamily: 'Inter_800ExtraBold', fontSize: 13 },
-  cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
-  ctaText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
+  cta: { height: 62, borderRadius: 31, marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 26, paddingRight: 13 },
+  ctaDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   live: { borderRadius: 32, padding: 20, marginBottom: 18, overflow: 'hidden' },
   liveTop: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   liveTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 21, letterSpacing: -0.8, marginTop: 10, color: '#FFFFFF' },
