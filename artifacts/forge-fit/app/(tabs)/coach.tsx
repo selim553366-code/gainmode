@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useFit } from '@/context/FitContext';
-import { translate, type TranslationKey } from '@/lib/i18n';
+import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { useColors } from '@/hooks/useColors';
 import { HOURLY_COACH_MESSAGE_LIMIT } from '@/lib/usageLimits';
 import { buildCoachContext } from '@/lib/coachContext';
@@ -31,6 +31,10 @@ import { WeatherIntroSheet } from '@/components/WeatherIntroSheet';
 import { coachKickoffText } from '@/lib/coachKickoff';
 import { takeCoachKickoff } from '@/lib/coachKickoffStore';
 import { getWeekdayKey } from '@/lib/workoutPlan';
+import { ExerciseFigure } from '@/components/ExerciseFigure';
+import { FORM_KEYS, FORM_SPECS } from '@/lib/formSpecs';
+import { FORM_STEP_LABELS, formCuesFor } from '@/lib/formCopy';
+import { matchExercise, type ExerciseNames } from '@/lib/formMatch';
 
 const WEATHER_ENABLED_KEY = 'gainmode-coach-weather-enabled-v1';
 const WEATHER_REFRESH_MS = 30 * 60_000;
@@ -613,6 +617,7 @@ export default function CoachScreen() {
       setCoachThinking(false);
     }
   };
+  const formNames = React.useMemo<ExerciseNames>(() => FORM_KEYS.map((key) => [key, (['tr', 'en', 'de', 'fr', 'es'] as Language[]).map((l) => translate(l, key as TranslationKey))]), []);
   const send = () => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -621,6 +626,16 @@ export default function CoachScreen() {
       return;
     }
     setText('');
+    const matched = trimmed.length <= 80 ? matchExercise(trimmed, formNames) : null;
+    if (matched) {
+      // Known exercise: answer from the stored form text and drawing, no AI request.
+      const cues = formCuesFor(FORM_SPECS[matched].pattern, language);
+      const labels = FORM_STEP_LABELS[language];
+      const body = `${translate(language, matched as TranslationKey)}\n${cues.map((cue, i) => `${i + 1}. ${labels[i]}: ${cue}`).join('\n')}`;
+      const stamp = Date.now();
+      setMessages((current) => [...current, { id: `${stamp}`, text: trimmed, from: 'user' }, { id: `${stamp}-form`, text: body, from: 'coach', exercise: matched }]);
+      return;
+    }
     void requestCoach(trimmed, { id: `${Date.now()}`, text: trimmed, from: 'user' });
   };
   const actionLabel = (action: CoachAction) => {
@@ -714,7 +729,7 @@ export default function CoachScreen() {
          >
             {item.from === 'coach' ? <View style={styles.messageAvatarShell}><Image accessibilityLabel={t('coachTitle')} source={require('@/assets/images/coach-tab-custom.jpeg')} resizeMode="cover" style={styles.messageAvatar} /></View> : null}
            <View style={styles.messageContent}>
-                  {item.variant === 'weeklyAnalysis' ? <LinearGradient colors={['#1B1E24', '#30353F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weeklyMessageCard}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.weeklyMessageLabel}>{item.text}</Text></View><View style={styles.weeklyMessageBars}>{[0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8].map((h, i) => <View key={i} style={[styles.weeklyMessageBar, { height: 22 * h, opacity: i === 5 ? 1 : 0.55 }]} />)}</View></LinearGradient> : <><View style={[styles.bubble, item.from === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.coachBubble, { backgroundColor: colors.card }]]}>{item.text ? <Text style={[styles.bubbleText, { color: item.from === 'user' ? colors.primaryForeground : colors.foreground }]}>{item.text}</Text> : null}</View>{item.id === 'coach-welcome' || item.media === 'welcomeGif' ? <Pressable accessibilityRole="button" onPress={() => setAppTourVisible(true)} style={({ pressed }) => [styles.appTourButton, { backgroundColor: `${colors.primary}14`, borderColor: `${colors.primary}48`, opacity: pressed ? 0.68 : 1 }]}><Ionicons name="compass-outline" size={16} color={colors.primary} /><Text style={[styles.appTourButtonText, { color: colors.primary }]}>{t('appTourButton')}</Text><Ionicons name="arrow-forward" size={15} color={colors.primary} /></Pressable> : null}{item.variant === 'kickoff' ? <View style={styles.kickoffActions}>
+                  {item.variant === 'weeklyAnalysis' ? <LinearGradient colors={['#1B1E24', '#30353F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weeklyMessageCard}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.weeklyMessageLabel}>{item.text}</Text></View><View style={styles.weeklyMessageBars}>{[0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8].map((h, i) => <View key={i} style={[styles.weeklyMessageBar, { height: 22 * h, opacity: i === 5 ? 1 : 0.55 }]} />)}</View></LinearGradient> : <><View style={[styles.bubble, item.from === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.coachBubble, { backgroundColor: colors.card }]]}>{item.text ? <Text style={[styles.bubbleText, { color: item.from === 'user' ? colors.primaryForeground : colors.foreground }]}>{item.text}</Text> : null}</View>{item.exercise && FORM_SPECS[item.exercise] ? <View style={{ width: '82%', maxWidth: 300, marginTop: 6 }}><ExerciseFigure exerciseName={item.exercise} /></View> : null}{item.id === 'coach-welcome' || item.media === 'welcomeGif' ? <Pressable accessibilityRole="button" onPress={() => setAppTourVisible(true)} style={({ pressed }) => [styles.appTourButton, { backgroundColor: `${colors.primary}14`, borderColor: `${colors.primary}48`, opacity: pressed ? 0.68 : 1 }]}><Ionicons name="compass-outline" size={16} color={colors.primary} /><Text style={[styles.appTourButtonText, { color: colors.primary }]}>{t('appTourButton')}</Text><Ionicons name="arrow-forward" size={15} color={colors.primary} /></Pressable> : null}{item.variant === 'kickoff' ? <View style={styles.kickoffActions}>
                     {todayWorkout && !todayWorkout.completed ? <Pressable testID="coach-kickoff-workout" accessibilityRole="button" onPress={() => router.push({ pathname: '/workout-session', params: { workoutId: todayWorkout.id } })} scaleTo={0.96} style={[styles.kickoffButton, { backgroundColor: colors.accent }]}>
                       <Ionicons name="barbell-outline" size={15} color="#FFFFFF" />
                       <Text style={[styles.kickoffButtonText, { color: '#FFFFFF' }]}>{t('startWorkout')}</Text>

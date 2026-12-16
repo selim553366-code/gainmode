@@ -1,10 +1,14 @@
 import React from 'react';
-import { Image, Modal, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { Image, Modal, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { Ionicons } from '@/components/AppIcon';
 import { useColors } from '@/hooks/useColors';
 import { apiUrl } from '@/lib/api';
 import { translate, type Language, type TranslationKey } from '@/lib/i18n';
+import { ExerciseFigure, hasExerciseFigure } from '@/components/ExerciseFigure';
+import { FORM_STEP_LABELS, formCuesFor } from '@/lib/formCopy';
+import { FORM_SPECS } from '@/lib/formSpecs';
+import type { Step } from '@/lib/formFigure';
 
 type FormKind = 'push' | 'squat' | 'lunge' | 'hinge' | 'plank' | 'row' | 'press' | 'curl' | 'bridge' | 'calf' | 'pullup' | 'core';
 const FORM_GUIDE_ASSET_VERSION = 'coach-reference-v3';
@@ -244,17 +248,23 @@ export function exerciseFormGuideFor(name: string) {
 }
 
 export function hasExerciseFormGuide(name: string) {
-  return name in guideByExercise;
+  return name in guideByExercise || hasExerciseFigure(name);
 }
 
 export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: { visible: boolean; exerciseName: string; language: Language; onClose: () => void }) {
   const colors = useColors();
+  const [step, setStep] = React.useState<Step>(1);
+  const [slow, setSlow] = React.useState(false);
   if (!visible) return null;
   const guide = exerciseFormGuideFor(exerciseName);
   const title = translate(language, exerciseName as TranslationKey);
+  const drawn = hasExerciseFigure(exerciseName);
+  const cues = drawn ? formCuesFor(FORM_SPECS[exerciseName].pattern, language) : [];
+  const stepLabels = FORM_STEP_LABELS[language];
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <View style={styles.backdrop}>
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.heading}>
             <View style={[styles.icon, { backgroundColor: `${colors.primary}18` }]}><Ionicons name="body-outline" size={18} color={colors.primary} /></View>
@@ -267,7 +277,22 @@ export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: 
             <Ionicons name="close" size={19} color={colors.foreground} />
           </Pressable>
         </View>
-        <Image source={guide.image ?? formImages[guide.kind]} resizeMode="contain" style={styles.image} />
+        {drawn ? <ExerciseFigure exerciseName={exerciseName} slow={slow} onStep={setStep} /> : <Image source={guide.image ?? formImages[guide.kind]} resizeMode="contain" style={styles.image} />}
+        {drawn ? <View style={styles.steps}>
+          {cues.map((cue, i) => {
+            const active = (i === 0 && step === 1) || (i === 1 && step === 2) || (i === 2 && step === 3);
+            return <View key={i} style={[styles.stepRow, { backgroundColor: active ? `${colors.primary}16` : 'transparent', borderColor: active ? `${colors.primary}45` : 'transparent' }]}>
+              <View style={[styles.stepNum, { backgroundColor: active ? colors.primary : colors.secondary }]}><Text style={[styles.stepNumText, { color: active ? colors.primaryForeground : colors.foreground }]}>{i + 1}</Text></View>
+              <View style={styles.stepCopy}>
+                <Text style={[styles.stepLabel, { color: colors.primary }]}>{stepLabels[i]}</Text>
+                <Text style={[styles.stepText, { color: colors.foreground }]}>{cue}</Text>
+              </View>
+            </View>;
+          })}
+          <Pressable accessibilityRole="button" onPress={() => setSlow((v) => !v)} style={[styles.slowChip, { backgroundColor: slow ? colors.primary : colors.secondary }]}>
+            <Text style={[styles.slowText, { color: slow ? colors.primaryForeground : colors.foreground }]}>{slow ? '0.5x' : '1x'}</Text>
+          </Pressable>
+        </View> : null}
         <View style={[styles.tip, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}35` }]}>
           <Ionicons name="checkmark-circle-outline" size={18} color={colors.primary} />
           <Text style={[styles.tipText, { color: colors.foreground }]}>{translate(language, guide.tip)}</Text>
@@ -275,6 +300,7 @@ export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: 
         <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.action, { backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }]}>
           <Text style={[styles.actionText, { color: colors.primaryForeground }]}>{translate(language, 'exerciseFormClose')}</Text>
         </Pressable>
+      </ScrollView>
       </View>
     </View>
   </Modal>;
@@ -282,7 +308,7 @@ export function ExerciseFormGuide({ visible, exerciseName, language, onClose }: 
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#020B18B8', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  card: { width: '100%', maxWidth: 360, borderRadius: 22, borderWidth: 1, padding: 11, overflow: 'hidden' },
+  card: { width: '100%', maxWidth: 360, borderRadius: 22, borderWidth: 1, padding: 11, overflow: 'hidden', maxHeight: '94%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   heading: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 9 },
   icon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -291,6 +317,15 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'Inter_700Bold', fontSize: 17, lineHeight: 21, marginTop: 1 },
   close: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', aspectRatio: 1, borderRadius: 15, backgroundColor: '#2461B4' },
+  steps: { marginTop: 8, gap: 4 },
+  stepRow: { flexDirection: 'row', gap: 9, borderRadius: 12, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 6 },
+  stepNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  stepNumText: { fontFamily: 'Inter_700Bold', fontSize: 11 },
+  stepCopy: { flex: 1 },
+  stepLabel: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase' },
+  stepText: { fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 16, marginTop: 1 },
+  slowChip: { alignSelf: 'flex-end', borderRadius: 10, paddingHorizontal: 11, paddingVertical: 5, marginTop: 2 },
+  slowText: { fontFamily: 'Inter_700Bold', fontSize: 11 },
   tip: { minHeight: 54, borderRadius: 13, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 9, marginTop: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
   tipText: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 12, lineHeight: 17 },
   action: { minHeight: 44, borderRadius: 14, marginTop: 10, alignItems: 'center', justifyContent: 'center' },
