@@ -25,8 +25,8 @@ export function GiftWonCard({ language, percent, monthlyPercent, annualPercent }
       <LinearGradient colors={['#1E40AF', '#2563EB', '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
       <Animated.View style={[styles.gift, giftStyle]}>
-        <GiftLid size={58} />
-        <View style={{ marginTop: -2 }}><GiftBottom size={58} /></View>
+        <GiftLid size={44} />
+        <View style={{ marginTop: -2 }}><GiftBottom size={44} /></View>
       </Animated.View>
       <View style={styles.copy}>
         <Text style={styles.eyebrow}>{copy.wonEyebrow}</Text>
@@ -46,16 +46,16 @@ export function GiftWonCard({ language, percent, monthlyPercent, annualPercent }
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 70, paddingHorizontal: 14, paddingVertical: 18, borderRadius: 24, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 40, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 20, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.65)' },
   sweep: { position: 'absolute', top: -20, bottom: -20, width: 50, backgroundColor: 'rgba(255,255,255,0.25)' },
-  gift: { width: 58, alignItems: 'center' },
+  gift: { width: 44, alignItems: 'center' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   eyebrow: { color: '#BFE6FF', fontFamily: 'Inter_700Bold', fontSize: 10.5, letterSpacing: 1.4 },
-  title: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 18, letterSpacing: -0.3 },
-  sub: { color: 'rgba(255,255,255,0.88)', fontFamily: 'Inter_500Medium', fontSize: 12 },
-  chips: { flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' },
-  chip: { color: '#0B2A6B', backgroundColor: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 11, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden', fontVariant: ['tabular-nums'] },
-  percent: { alignItems: 'center', minWidth: 74 },
-  percentNumber: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 38, letterSpacing: -1.5, textShadowColor: 'rgba(8,30,100,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+  title: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15.5, letterSpacing: -0.3 },
+  sub: { color: 'rgba(255,255,255,0.88)', fontFamily: 'Inter_500Medium', fontSize: 11 },
+  chips: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },
+  chip: { color: '#0B2A6B', backgroundColor: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, overflow: 'hidden', fontVariant: ['tabular-nums'] },
+  percent: { alignItems: 'center', minWidth: 62 },
+  percentNumber: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 30, letterSpacing: -1.2, textShadowColor: 'rgba(8,30,100,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
   percentLabel: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 10.5, letterSpacing: 1.2, textAlign: 'center' },
 });
