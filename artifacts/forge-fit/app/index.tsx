@@ -715,7 +715,7 @@ function WelcomeLanguageSelector() {
   return <>
     <View ref={pill} collapsable={false}><Pressable accessibilityRole="button" accessibilityLabel={appLanguageLabels[current]} onPress={openMenu} style={[styles.welcomeLanguagePill, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Image source={appLanguageFlags[current]} resizeMode="cover" style={styles.welcomeLanguageFlag} />
-      <Ionicons name="chevron-down" size={14} color={colors.mutedForeground} />
+      <Ionicons name={anchor ? 'chevron-up' : 'chevron-down'} size={14} color={anchor ? colors.foreground : colors.mutedForeground} />
     </Pressable></View>
     <Modal visible={anchor !== null} transparent animationType="none" onRequestClose={() => setAnchor(null)}>
       <Pressable accessibilityLabel="close" onPress={() => setAnchor(null)} style={StyleSheet.absoluteFill}>
