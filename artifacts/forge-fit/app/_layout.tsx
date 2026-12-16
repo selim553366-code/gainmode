@@ -18,6 +18,7 @@ import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { WrappedDrop } from '@/components/WrappedDrop';
+import { checkForStoreUpdate } from '@/lib/inAppUpdate';
 import type { NotificationResponse } from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -44,6 +45,7 @@ try {
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  useEffect(() => { void checkForStoreUpdate(); }, []);
   const { resolvedTheme } = useTheme();
   const reducedMotion = useReducedMotion();
   const handledNotificationResponse = useRef<string | null>(null);

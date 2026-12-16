@@ -74,6 +74,7 @@
     "react-native-android-widget": "0.24.0",
     "react-native-pose-detection": "0.1.0",
     "react-native-purchases": "^10.8.1",
-    "react-native-view-shot": "6.4.0"
+    "react-native-view-shot": "6.4.0",
+    "sp-react-native-in-app-updates": "2.0.0"
   }
 }
