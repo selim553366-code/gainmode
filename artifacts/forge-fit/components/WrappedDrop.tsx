@@ -14,7 +14,6 @@ import { markWrappedSeen, wrappedSeen } from '@/lib/wrappedStore';
 export function WrappedDrop({ language }: { language: Language }) {
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = React.useState(false);
-  React.useEffect(() => { if (!visible) return undefined; const t = setTimeout(() => setVisible(false), 12000); return () => clearTimeout(t); }, [visible]);
   // The web build is a preview, so the banner always shows there; on devices it follows the Sunday-evening window.
   const preview = Platform.OS === 'web';
   const weekKey = wrappedWindowKey() ?? (preview ? 'preview' : null);

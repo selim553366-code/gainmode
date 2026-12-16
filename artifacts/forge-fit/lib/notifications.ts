@@ -145,6 +145,16 @@ async function scheduleDaily(language: Language, titleKey: Parameters<typeof tra
   });
 }
 
+/** The mood check-in reminder runs Monday to Saturday; Sunday evening belongs to the weekly Wrapped. */
+async function scheduleMoodReminders(language: Language) {
+  const Notifications = await loadNotifications();
+  if (!Notifications) return;
+  await Promise.all([2, 3, 4, 5, 6, 7].map((weekday) => Notifications.scheduleNotificationAsync({
+    content: content(language, 'notificationDailyMoodTitle', 'notificationDailyMoodBody'),
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, channelId: CHANNEL_ID, weekday, hour: DAILY_MOOD_NOTIFICATION_HOUR, minute: DAILY_MOOD_NOTIFICATION_MINUTE },
+  })));
+}
+
 /** One notification per coming Sunday evening, each with its own "week N of month" text. */
 async function scheduleWrappedStories(language: Language) {
   const Notifications = await loadNotifications();
@@ -238,7 +248,7 @@ async function syncFitnessNotificationsNow({
   if (settings.coachCheckIn) {
     await scheduleDaily(language, 'notificationCoachTitle', 'notificationCoachBody', 20);
   }
-  await scheduleDaily(language, 'notificationDailyMoodTitle', 'notificationDailyMoodBody', DAILY_MOOD_NOTIFICATION_HOUR, DAILY_MOOD_NOTIFICATION_MINUTE);
+  await scheduleMoodReminders(language);
   if (settings.weeklySummary && isWeeklyAnalysisUnlocked(registeredAt)) {
     await scheduleWrappedStories(language);
   }

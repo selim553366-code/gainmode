@@ -207,6 +207,7 @@ function DailyMoodPrompt() {
     AsyncStorage.setItem(MOOD_PROMPT_HANDLED_KEY, String(promptWindow)).catch(() => undefined);
   };
 
+  if (new Date(now).getDay() === 0) return null; // Sundays are for the weekly Wrapped
   if (!onboardingComplete || handledWindow === undefined || !shouldShowDailyMoodPrompt(promptWindow, handledWindow) || dailyMoodCompletedDate === localDateKey()) return null;
 
   return (

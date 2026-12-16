@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated as RNAnimated, Easing, Platform, Pressable as RNPressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated as RNAnimated, Easing, Image, Platform, Pressable as RNPressable, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, SlideInUp, ZoomIn } from 'react-native-reanimated';
@@ -96,7 +96,26 @@ export default function WrappedScreen() {
     if (side === 'left') go(index - 1); else if (!last) go(index + 1);
   };
   const close = () => { triggerHaptic(); router.back(); };
-  const share = () => { void Share.share({ message: `${copy.shareText} ${label}` }); };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cardRef = React.useRef<any>(null);
+  const finalSlide = slides[slides.length - 1];
+  const facts = shareFacts(slides, copy, language).slice(0, 4);
+  const share = async () => {
+    const message = `${copy.shareText} ${label}`;
+    if (Platform.OS !== 'web') {
+      try {
+        // Loaded on demand so a build without these native modules still shares text.
+        const { captureRef } = require('react-native-view-shot') as typeof import('react-native-view-shot');
+        const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+        if (cardRef.current && await Sharing.isAvailableAsync()) {
+          const uri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile', width: 1080, height: 1920 });
+          await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: message });
+          return;
+        }
+      } catch { /* falls back to text below */ }
+    }
+    void Share.share({ message }).catch(() => undefined);
+  };
 
   return <Animated.View entering={SlideInUp.duration(520).easing(EASE_OUT)} style={[styles.root, { backgroundColor: slide.color }]}>
     <Animated.View key={slide.id} entering={FadeIn.duration(420)} style={[StyleSheet.absoluteFill, { backgroundColor: slide.color }]} />
@@ -122,11 +141,37 @@ export default function WrappedScreen() {
       <SlideBody slide={slide} copy={copy} t={t} language={language} />
     </View>
 
+    {finalSlide?.id === 'final' ? <View ref={cardRef} collapsable={false} pointerEvents="none" style={styles.shareCard}>
+      <Image accessibilityLabel="GainMode" source={require('@/assets/images/gainmode-wordmark.png')} resizeMode="contain" style={{ width: 150, height: 18, tintColor: '#FFFFFF' }} />
+      <View style={styles.shareMiddle}>
+        <Text style={styles.shareWeek}>{label}</Text>
+        <Text style={styles.shareTitle}>{copy.titles[finalSlide.title]}</Text>
+        <Text style={styles.shareLine}>{copy.titleLine[finalSlide.title]}</Text>
+        <View style={styles.shareGrid}>{facts.map((fact, i) => <View key={i} style={styles.shareTile}><Text style={styles.shareValue}>{fact.value}</Text><Text style={styles.shareLabel}>{fact.label}</Text></View>)}</View>
+      </View>
+      <Text style={styles.shareFoot}>gainmode</Text>
+    </View> : null}
+
     {last ? <Animated.View entering={FadeInDown.delay(500).duration(450)} style={[styles.actions, { paddingBottom: insets.bottom + 20 }]}>
       <Pressable accessibilityRole="button" onPress={close} style={styles.ghost}><Text style={styles.ghostText}>{copy.close}</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={share} style={styles.primary}><Text style={[styles.primaryText, { color: slide.color }]}>{copy.share}</Text></Pressable>
     </Animated.View> : null}
   </Animated.View>;
+}
+
+/** Up to four headline numbers for the share picture, taken from the slides that exist. */
+function shareFacts(slides: WrappedSlide[], copy: typeof WRAPPED_COPY.en, language: Language) {
+  const x = EXTRA_COPY[language] ?? EXTRA_COPY.en;
+  const out: { value: string; label: string }[] = [];
+  slides.forEach((slide) => {
+    if (slide.id === 'workouts') { out.push({ value: String(slide.count), label: copy.workoutsUnit }); out.push({ value: String(slide.minutes), label: copy.minutes }); }
+    if (slide.id === 'streak') out.push({ value: String(slide.days), label: copy.days });
+    if (slide.id === 'protein') out.push({ value: `${slide.avg} ${copy.grams}`, label: copy.proteinEyebrow });
+    if (slide.id === 'weight' && slide.outcome !== 'steady') out.push({ value: `${slide.changeKg > 0 ? '+' : '-'}${Math.abs(slide.changeKg).toFixed(1)} ${copy.kg}`, label: copy.weightEyebrow });
+    if (slide.id === 'photos') out.push({ value: String(slide.count), label: x.photosEyebrow });
+    if (slide.id === 'coach') out.push({ value: String(slide.sent), label: x.coachUnit });
+  });
+  return out;
 }
 
 function SlideBody({ slide, copy, t, language }: { slide: WrappedSlide; copy: typeof WRAPPED_COPY.en; t: (key: TranslationKey) => string; language: Language }) {
@@ -303,6 +348,16 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: 'rgba(255,255,255,0.85)', marginTop: 6 },
   statCard: { marginTop: 22, borderRadius: 22, padding: 16, backgroundColor: 'rgba(255,255,255,0.18)', gap: 2 },
   cardTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.5, color: '#FFFFFF', marginVertical: 2 },
+  shareCard: { position: 'absolute', left: -4000, top: 0, width: 360, height: 640, backgroundColor: '#3B82F6', padding: 28, justifyContent: 'space-between' },
+  shareMiddle: { gap: 10 },
+  shareWeek: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 2, color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase' },
+  shareTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 52, lineHeight: 54, letterSpacing: -2, color: '#FFFFFF' },
+  shareLine: { fontFamily: 'Inter_600SemiBold', fontSize: 17, lineHeight: 22, color: '#FFFFFF' },
+  shareGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 },
+  shareTile: { flexBasis: '47%', flexGrow: 1, borderRadius: 20, padding: 14, backgroundColor: 'rgba(255,255,255,0.2)' },
+  shareValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, letterSpacing: -1, color: '#FFFFFF' },
+  shareLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  shareFoot: { fontFamily: 'Inter_700Bold', fontSize: 12, letterSpacing: 2, color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' },
   recordRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 18 },
   recordOld: { fontFamily: 'Inter_700Bold', fontSize: 28, color: 'rgba(255,255,255,0.6)', textDecorationLine: 'line-through' },
   recordArrow: { fontFamily: 'Inter_700Bold', fontSize: 28, color: '#FFFFFF', marginHorizontal: 12 },
