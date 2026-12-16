@@ -133,26 +133,12 @@ export default function TodayScreen() {
               </View>
             ))}
           </View>
-          <Pressable
-            testID="analyze-meal-photo"
-            accessibilityRole="button"
-            accessibilityLabel={t('analyzeMealPhoto')}
-            onPress={() => router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } })}
-            scaleTo={0.98}
-            style={[styles.heroAction, { backgroundColor: colors.colorScheme === 'dark' ? '#0F1B33' : '#DCEBFF', borderColor: colors.colorScheme === 'dark' ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
-          >
-            <View style={styles.heroBlobs} pointerEvents="none">
-              <View style={[styles.heroBlob, { left: '8%', bottom: -46, width: '54%', height: 78, backgroundColor: '#3B82F6', opacity: colors.colorScheme === 'dark' ? 0.7 : 0.6 }]} />
-              <View style={[styles.heroBlob, { right: '-6%', bottom: -38, width: '48%', height: 70, backgroundColor: '#60A5FA', opacity: colors.colorScheme === 'dark' ? 0.55 : 0.6 }]} />
-              <BlurView intensity={55} tint={colors.colorScheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-              <LinearGradient pointerEvents="none" colors={colors.colorScheme === 'dark' ? ['rgba(15,27,51,0)', 'rgba(59,130,246,0.1)', 'rgba(59,130,246,0.38)'] : ['rgba(255,255,255,0)', 'rgba(147,197,253,0.16)', 'rgba(59,130,246,0.34)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-            </View>
-            <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
-            <View style={styles.heroActionIcon}>
-              <Ionicons name="add" size={30} color={colors.foreground} />
-            </View>
-            <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'left' }]}>{HERO_WORDS[language]?.[1] ?? HERO_WORDS.en[1]}</Text>
-          </Pressable>
+          {Platform.OS === 'web' ? <>
+            <Text style={[styles.heroCompareLabel, { color: colors.mutedForeground }]}>Üstten</Text>
+            <MealBar from="top" language={language} />
+            <Text style={[styles.heroCompareLabel, { color: colors.mutedForeground }]}>Alttan</Text>
+          </> : null}
+          <MealBar from="bottom" language={language} />
         </View>
 
         <View style={styles.sectionRow}>
@@ -174,6 +160,34 @@ export default function TodayScreen() {
 }
 
 const HERO_WORDS: Record<string, [string, string]> = { tr: ['Analiz', 'Öğün'], en: ['Analyze', 'Meal'], de: ['Analyse', 'Mahlzeit'], fr: ['Analyser', 'Repas'], es: ['Analizar', 'Comida'] };
+
+/** The Analyze + Meal action: a soft blue blur that fades in from the top or the bottom edge. */
+function MealBar({ from, language }: { from: 'top' | 'bottom'; language: Language }) {
+  const colors = useColors();
+  const dark = colors.colorScheme === 'dark';
+  const edge = from === 'top' ? { top: -42 } : { bottom: -42 };
+  const wash = dark ? ['rgba(59,130,246,0.38)', 'rgba(59,130,246,0.1)', 'rgba(15,27,51,0)'] : ['rgba(59,130,246,0.34)', 'rgba(147,197,253,0.16)', 'rgba(255,255,255,0)'];
+  return <Pressable
+    testID={from === 'bottom' ? 'analyze-meal-photo' : 'analyze-meal-photo-top'}
+    accessibilityRole="button"
+    accessibilityLabel={translate(language, 'analyzeMealPhoto')}
+    onPress={() => router.push({ pathname: '/(tabs)/nutrition', params: { openCamera: 'meal' } })}
+    scaleTo={0.98}
+    style={[styles.heroAction, { backgroundColor: dark ? '#0F1B33' : '#DCEBFF', borderColor: dark ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
+  >
+    <View style={styles.heroBlobs} pointerEvents="none">
+      <View style={[styles.heroBlob, edge, { left: '8%', width: '54%', height: 78, backgroundColor: '#3B82F6', opacity: dark ? 0.7 : 0.6 }]} />
+      <View style={[styles.heroBlob, edge, { right: '-6%', width: '48%', height: 70, backgroundColor: '#60A5FA', opacity: dark ? 0.55 : 0.6 }]} />
+      <BlurView intensity={55} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+      <LinearGradient pointerEvents="none" colors={(from === 'top' ? wash : [...wash].reverse()) as [string, string, string]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+    </View>
+    <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'right' }]}>{HERO_WORDS[language]?.[0] ?? HERO_WORDS.en[0]}</Text>
+    <View style={styles.heroActionIcon}>
+      <Ionicons name="add" size={30} color={colors.foreground} />
+    </View>
+    <Text numberOfLines={1} style={[styles.heroActionSide, { color: colors.foreground, textAlign: 'left' }]}>{HERO_WORDS[language]?.[1] ?? HERO_WORDS.en[1]}</Text>
+  </Pressable>;
+}
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -198,6 +212,7 @@ const styles = StyleSheet.create({
   macroTileGoal: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 1 },
   macroTileTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
   macroTileFill: { height: '100%', borderRadius: 4 },
+  heroCompareLabel: { fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', marginTop: 10, marginBottom: 6, marginLeft: 6 },
   heroBlobs: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   heroBlob: { position: 'absolute', borderRadius: 999 },
   heroAction: { height: 56, borderRadius: 28, borderWidth: 1, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20 },
