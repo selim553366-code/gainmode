@@ -474,7 +474,8 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
       {/* The plans sit on the page itself, with no bar behind them, right above the button. */}
       <View style={styles.footerPlans}>{planCards}</View>
       {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
-      {termsLine ? <Text testID="paywall-terms" style={[styles.terms, { color: colors.foreground }]}>{termsLine}</Text> : null}
+      {/* A fixed-height slot, so switching plans never moves the button. */}
+      <View style={styles.termsSlot}>{termsLine ? <Text testID="paywall-terms" numberOfLines={3} style={[styles.terms, { color: colors.mutedForeground }]}>{termsLine}</Text> : null}</View>
       <View>
         {isWinterSeason() ? <SnowCap radius={28} seed={91} depth={8} delay={400} /> : null}
       <SubscribeButton
@@ -534,7 +535,8 @@ const styles = StyleSheet.create({
   planBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 9.5, letterSpacing: 0.9 },
   saveBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
-  terms: { fontFamily: 'Inter_600SemiBold', fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginBottom: 10 },
+  termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
+  terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   trialTitle: { textAlign: 'center', marginTop: 22, marginBottom: 20 },
