@@ -212,11 +212,18 @@ function DailyMoodPrompt() {
 
   return (
     <View pointerEvents="box-none" style={[styles.moodPromptOverlay, { top: insets.top + 10 }]}>
-      <Reanimated.View entering={moodPromptEntering} style={[styles.moodPrompt, { backgroundColor: colors.card, borderColor: colors.border, shadowColor: '#000000' }]}>
-        <View style={[styles.moodPromptIcon, { backgroundColor: `${colors.primary}1F` }]}><Ionicons name="analytics-outline" size={19} color={colors.primary} /></View>
-        <View style={styles.moodPromptCopy}><Text style={[styles.moodPromptTitle, { color: colors.foreground }]}>{t('dailyMoodPromptTitle')}</Text><Text style={[styles.moodPromptBody, { color: colors.mutedForeground }]}>{t('dailyMoodPromptBody')}</Text></View>
-        <Pressable accessibilityRole="button" onPress={() => { markHandled(); router.push('/daily-mood'); }} style={({ pressed }) => [styles.moodPromptButton, { backgroundColor: colors.primary, opacity: pressed ? 0.72 : 1 }]}><Text style={[styles.moodPromptButtonText, { color: colors.primaryForeground }]}>{t('dailyMoodOpen')}</Text></Pressable>
-        <Pressable accessibilityLabel={t('dailyMoodLater')} onPress={markHandled} hitSlop={8}><Ionicons name="close" size={18} color={colors.mutedForeground} /></Pressable>
+      <Reanimated.View entering={moodPromptEntering} style={[styles.moodPrompt, { shadowColor: '#000000' }]}>
+        <View style={styles.moodBlobs} pointerEvents="none">
+          <View style={[styles.moodBlob, { left: -26, top: -30, width: 120, height: 120, backgroundColor: '#F43F5E' }]} />
+          <View style={[styles.moodBlob, { left: 70, top: 14, width: 110, height: 110, backgroundColor: '#EAB308' }]} />
+          <View style={[styles.moodBlob, { left: 170, top: -34, width: 120, height: 120, backgroundColor: '#22C55E' }]} />
+          <View style={[styles.moodBlob, { right: -30, top: 10, width: 110, height: 110, backgroundColor: '#14B8A6' }]} />
+          <BlurView intensity={48} tint="light" style={StyleSheet.absoluteFill} />
+        </View>
+        <View style={styles.moodPromptIcon}><Ionicons name="analytics-outline" size={19} color="#0B1220" /></View>
+        <View style={styles.moodPromptCopy}><Text style={[styles.moodPromptTitle, { color: '#0B1220' }]}>{t('dailyMoodPromptTitle')}</Text><Text style={[styles.moodPromptBody, { color: 'rgba(11,18,32,0.78)' }]}>{t('dailyMoodPromptBody')}</Text></View>
+        <Pressable accessibilityRole="button" onPress={() => { markHandled(); router.push('/daily-mood'); }} style={({ pressed }) => [styles.moodPromptButton, { backgroundColor: '#0B1220', opacity: pressed ? 0.72 : 1 }]}><Text style={[styles.moodPromptButtonText, { color: '#FFFFFF' }]}>{t('dailyMoodOpen')}</Text></Pressable>
+        <Pressable accessibilityLabel={t('dailyMoodLater')} onPress={markHandled} hitSlop={8}><Ionicons name="close" size={18} color="#0B1220" /></Pressable>
       </Reanimated.View>
     </View>
   );
@@ -265,8 +272,10 @@ const styles = StyleSheet.create({
   coachTabLabel: { fontFamily: 'Inter_700Bold', fontSize: 11, marginTop: 5, letterSpacing: 0.2 },
   coachTabDot: { width: 4, height: 4, borderRadius: 2, marginTop: 2 },
   moodPromptOverlay: { position: 'absolute', left: 14, right: 14, zIndex: 20 },
-  moodPrompt: { borderRadius: 24, borderWidth: 1, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
-  moodPromptIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  moodPrompt: { borderRadius: 24, overflow: 'hidden', backgroundColor: '#FDE68A', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  moodBlobs: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  moodBlob: { position: 'absolute', borderRadius: 999 },
+  moodPromptIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.55)' },
   moodPromptCopy: { flex: 1, minWidth: 0 },
   moodPromptTitle: { fontFamily: 'Inter_700Bold', fontSize: 12 },
   moodPromptBody: { fontFamily: 'Inter_400Regular', fontSize: 10, lineHeight: 14, marginTop: 2 },
