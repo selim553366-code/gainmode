@@ -525,7 +525,7 @@ export default function CoachScreen() {
       if (action.type === 'update_nutrition') updateNutritionGoals(action);
     });
   };
-  const requestCoach = async (message: string, displayMessage: Message) => {
+  const requestCoach = async (message: string, displayMessage: Message, skipDisplay = false) => {
     const prompt = message.trim();
     if (!prompt || loading) return;
     if (coachMessagesUsed >= HOURLY_COACH_MESSAGE_LIMIT) {
@@ -551,7 +551,7 @@ export default function CoachScreen() {
       fatGoal,
       language,
     });
-    setMessages((current) => [...current, displayMessage]);
+    if (!skipDisplay) setMessages((current) => [...current, displayMessage]);
     setLoading(true);
     setIsStreamingReply(false);
     setCoachThinking(true);
@@ -627,14 +627,19 @@ export default function CoachScreen() {
       return;
     }
     setText('');
-    const matched = trimmed.length <= 80 ? matchExercise(trimmed, formNames) : null;
+    const matched = matchExercise(trimmed, formNames);
     if (matched) {
-      // Known exercise: answer from the stored form text and drawing, no AI request.
+      // Known exercise: show the stored drawing and steps (no AI cost); only a real question also goes to the coach.
       const cues = formCuesFor(FORM_SPECS[matched].pattern, language);
       const labels = FORM_STEP_LABELS[language];
       const body = `${translate(language, matched as TranslationKey)}\n${cues.map((cue, i) => `${i + 1}. ${labels[i]}: ${cue}`).join('\n')}`;
       const stamp = Date.now();
-      setMessages((current) => [...current, { id: `${stamp}`, text: trimmed, from: 'user' }, { id: `${stamp}-form`, text: body, from: 'coach', exercise: matched }]);
+      const userMessage: Message = { id: `${stamp}`, text: trimmed, from: 'user' };
+      setMessages((current) => [...current, userMessage, { id: `${stamp}-form`, text: body, from: 'coach', exercise: matched }]);
+      const names = formNames.find(([key]) => key === matched)?.[1] ?? [];
+      const rest = names.reduce((acc, name) => acc.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ' '), trimmed).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const generic = /^(form|formu|formunu|nasil|nasıl|yapilir|yapılır|goster|göster|how|to|do|a|an|the|show|me|zeigen|wie|comment|faire|como|cómo|hacer)(\s+(form|formu|formunu|nasil|nasıl|yapilir|yapılır|goster|göster|how|to|do|a|an|the|show|me|zeigen|wie|comment|faire|como|cómo|hacer))*$/i;
+      if (rest.length > 3 && !generic.test(rest)) void requestCoach(trimmed, userMessage, true);
       return;
     }
     void requestCoach(trimmed, { id: `${Date.now()}`, text: trimmed, from: 'user' });
