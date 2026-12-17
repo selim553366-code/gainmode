@@ -23,7 +23,8 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
-import { foodComparison, guessRegion } from '@/lib/foodPrice';
+import { foodComparison, foodKindFor, guessRegion } from '@/lib/foodPrice';
+import { FoodIcon } from '@/components/FoodIcons';
 import { FeaturesSheet } from '@/components/FeaturesSheet';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
@@ -161,7 +162,7 @@ function useEntrance(delay: number, distance = 14) {
  * Plan bar. Its colour always flows slowly; at rest it only tints the price side of the bar, and when chosen it
  * floods the whole bar (420ms) and the text turns white.
  */
-function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, discount, tones, testID, compact = false }: {
+function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, discount, noteIcon, tones, testID, compact = false }: {
   selected: boolean;
   onPress: () => void;
   title: string;
@@ -177,6 +178,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   strike?: string | null;
   /** The percentage the gift takes off, drawn as a sticker beside the price. */
   discount?: string | null;
+  /** A small drawing shown next to the note. */
+  noteIcon?: React.ReactNode;
   tones: [string, string];
   testID: string;
   /** A slim bar for the bottom of the trial offer: badges sit inline and the ticket becomes a pill. */
@@ -215,7 +218,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
           {compact && ticket ? <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.saveBadge}><Text style={[styles.saveBadgeText, { color: '#FFFFFF' }]}>{`${ticket.top} ${ticket.bottom}`}</Text></LinearGradient> : null}
           {saveBadge ? <View style={[styles.saveBadge, { backgroundColor: selected ? 'rgba(255,255,255,0.22)' : `${colors.success}22` }]}><Text style={[styles.saveBadgeText, { color: selected ? '#FFFFFF' : colors.success }]}>{saveBadge}</Text></View> : null}
         </View>
-        <Text numberOfLines={discount ? 2 : 1} style={[styles.planNote, { color: muted }]}>{note}</Text>
+        {noteIcon ? <View style={styles.noteRow}>{noteIcon}<Text numberOfLines={2} style={[styles.planNote, styles.noteText, { color: muted }]}>{note}</Text></View>
+          : <Text numberOfLines={discount ? 2 : 1} style={[styles.planNote, { color: muted }]}>{note}</Text>}
       </View>
       {discount ? <View style={[styles.discountSticker, { backgroundColor: selected ? '#FFFFFF' : '#2563EB' }]}><Text style={[styles.discountText, { color: selected ? '#1D4ED8' : '#FFFFFF' }]}>{discount}</Text></View> : null}
       <View style={styles.planPriceColumn}>
@@ -407,6 +411,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               price={monthly.priceString}
               strike={wasPrice(monthly, 'monthly')}
               unit={t('premiumPerMonth')}
+              noteIcon={monthlyFood && foodKindFor(deviceRegion) ? <FoodIcon kind={foodKindFor(deviceRegion)!} size={30} /> : null}
               note={monthlyFood ?? (trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote'))}
               ticket={trialDays !== null ? { top: fillTrial(trialCopy.ticketTop, trialDays, monthly.priceString), bottom: trialCopy.ticketBottom } : undefined}
               tones={MONTHLY_TONES}
@@ -543,6 +548,8 @@ const styles = StyleSheet.create({
   planTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   planTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4 },
   planNote: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 4 },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  noteText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold' },
   discountSticker: { paddingHorizontal: 7, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   discountText: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   planPriceColumn: { alignItems: 'flex-end' },

@@ -6,24 +6,25 @@ import { getActiveExtraLanguage } from './i18nExtra.ts';
  * "About 1.5 döner" for the monthly plan: the price put next to a local everyday food. The food prices are
  * rough estimates in each country's own currency and need an occasional update; they are only used for this one line.
  */
-type Region = { food: string; currency: string; price: number; usdRate: number };
+export type FoodKind = 'doner' | 'coffee' | 'currywurst' | 'croissant' | 'tapa' | 'frikandel' | 'nata' | 'coxinha' | 'taco' | 'pierogi' | 'ramen' | 'kimbap' | 'nasigoreng';
+type Region = { food: string; kind: FoodKind; currency: string; price: number; usdRate: number };
 
 const REGIONS: Record<string, Region> = {
-  TR: { food: 'döner', currency: 'TRY', price: 220, usdRate: 42 },
-  US: { food: 'latte', currency: 'USD', price: 5.5, usdRate: 1 },
-  GB: { food: 'flat white', currency: 'GBP', price: 3.8, usdRate: 0.78 },
-  DE: { food: 'Currywurst', currency: 'EUR', price: 5, usdRate: 0.92 },
-  FR: { food: 'croissant', currency: 'EUR', price: 1.6, usdRate: 0.92 },
-  ES: { food: 'tapa', currency: 'EUR', price: 3, usdRate: 0.92 },
-  IT: { food: 'cornetto', currency: 'EUR', price: 1.5, usdRate: 0.92 },
-  NL: { food: 'frikandel', currency: 'EUR', price: 3, usdRate: 0.92 },
-  PT: { food: 'pastel de nata', currency: 'EUR', price: 1.4, usdRate: 0.92 },
-  BR: { food: 'coxinha', currency: 'BRL', price: 9, usdRate: 5.6 },
-  MX: { food: 'taco', currency: 'MXN', price: 28, usdRate: 19 },
-  PL: { food: 'pierogi', currency: 'PLN', price: 22, usdRate: 4 },
-  JP: { food: 'ramen', currency: 'JPY', price: 1000, usdRate: 150 },
-  KR: { food: 'kimbap', currency: 'KRW', price: 4500, usdRate: 1350 },
-  ID: { food: 'nasi goreng', currency: 'IDR', price: 25000, usdRate: 16000 },
+  TR: { food: 'döner', kind: 'doner', currency: 'TRY', price: 220, usdRate: 42 },
+  US: { food: 'latte', kind: 'coffee', currency: 'USD', price: 5.5, usdRate: 1 },
+  GB: { food: 'flat white', kind: 'coffee', currency: 'GBP', price: 3.8, usdRate: 0.78 },
+  DE: { food: 'Currywurst', kind: 'currywurst', currency: 'EUR', price: 5, usdRate: 0.92 },
+  FR: { food: 'croissant', kind: 'croissant', currency: 'EUR', price: 1.6, usdRate: 0.92 },
+  ES: { food: 'tapa', kind: 'tapa', currency: 'EUR', price: 3, usdRate: 0.92 },
+  IT: { food: 'cornetto', kind: 'croissant', currency: 'EUR', price: 1.5, usdRate: 0.92 },
+  NL: { food: 'frikandel', kind: 'frikandel', currency: 'EUR', price: 3, usdRate: 0.92 },
+  PT: { food: 'pastel de nata', kind: 'nata', currency: 'EUR', price: 1.4, usdRate: 0.92 },
+  BR: { food: 'coxinha', kind: 'coxinha', currency: 'BRL', price: 9, usdRate: 5.6 },
+  MX: { food: 'taco', kind: 'taco', currency: 'MXN', price: 28, usdRate: 19 },
+  PL: { food: 'pierogi', kind: 'pierogi', currency: 'PLN', price: 22, usdRate: 4 },
+  JP: { food: 'ramen', kind: 'ramen', currency: 'JPY', price: 1000, usdRate: 150 },
+  KR: { food: 'kimbap', kind: 'kimbap', currency: 'KRW', price: 4500, usdRate: 1350 },
+  ID: { food: 'nasi goreng', kind: 'nasigoreng', currency: 'IDR', price: 25000, usdRate: 16000 },
 };
 
 const TEXT: Record<Language, { about: string; cheap: string }> = {
@@ -75,4 +76,9 @@ export function guessRegion(locale: string, language: Language): string | null {
   if (fromLocale) return fromLocale;
   const extra = language === 'en' ? getActiveExtraLanguage() : null;
   return LANGUAGE_REGION[extra ?? language] ?? null;
+}
+
+/** Which drawing goes with the food of this country, or null when it has none. */
+export function foodKindFor(region: string | null): FoodKind | null {
+  return (region && REGIONS[region]?.kind) || null;
 }
