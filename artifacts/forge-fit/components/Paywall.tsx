@@ -203,6 +203,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   const colors = useColors();
   const dark = colors.colorScheme === 'dark';
   const [width, setWidth] = React.useState(0);
+  // On taller phones the cards are given more height and room to breathe.
+  const roomy = useWindowDimensions().height >= 740;
   const fill = useSharedValue(selected ? 1 : 0);
   React.useEffect(() => {
     fill.set(withTiming(selected ? 1 : 0, { duration: selected ? 420 : 280, easing: EASE_OUT }));
@@ -212,7 +214,7 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   const ink = selected ? '#FFFFFF' : colors.foreground;
   const muted = selected ? 'rgba(255,255,255,0.8)' : colors.mutedForeground;
   return <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} scaleTo={0.98} style={styles.planWrap}>
-    <View onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))} style={[styles.plan, compact && styles.planCompact, { backgroundColor: colors.card, borderColor: selected ? (dark ? 'rgba(255,255,255,0.85)' : tones[0]) : colors.border }]}>
+    <View onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))} style={[styles.plan, compact && styles.planCompact, compact && roomy && styles.planRoomy, { backgroundColor: colors.card, borderColor: selected ? (dark ? 'rgba(255,255,255,0.85)' : tones[0]) : colors.border }]}>
       <View pointerEvents="none" style={styles.planColor}>
         <Animated.View style={[StyleSheet.absoluteFill, colorStyle]}><WaterFill colors={tones} width={width} /></Animated.View>
         {/* At rest the card colour covers the left so the text stays readable and the colour pools at the price. */}
@@ -512,6 +514,7 @@ const styles = StyleSheet.create({
   planWrap: {},
   plan: { borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', minHeight: 84 },
   planCompact: { minHeight: 0, paddingVertical: 11, borderRadius: 18 },
+  planRoomy: { minHeight: 104, paddingVertical: 18, borderRadius: 24 },
   planPriceCompact: { fontSize: 19 },
   planBadgeCompact: { top: -9, left: 14, paddingVertical: 3 },
   plansCompact: { gap: 12, marginTop: 0 },
