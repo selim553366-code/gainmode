@@ -129,31 +129,11 @@ function TrialSteps({ days, copy, price }: { days: number; copy: TrialCopy; pric
   return <StepRail filledThrough={1} items={copy.steps.map(([title, body], index) => ({ icon: STEP_ICONS[index], title: fillIn(title), body: fillIn(body) }))} />;
 }
 
-/** Light rays fanning down from above the screen, behind the trial title, fading into the page. */
+/** The blue wash at the top of the page, fading into the backdrop. */
 function RayHeader({ height }: { height: number }) {
-  const { width } = useWindowDimensions();
-  const cx = width / 2;
-  const cy = -60;
-  const r = Math.hypot(width, height) + 80;
-  const rays = Array.from({ length: 16 }, (_, i) => {
-    const a0 = (i * 22.5) * Math.PI / 180;
-    const a1 = a0 + 10 * Math.PI / 180;
-    return `M${cx} ${cy} L${cx + Math.cos(a0) * r} ${cy + Math.sin(a0) * r} L${cx + Math.cos(a1) * r} ${cy + Math.sin(a1) * r}Z`;
-  }).join(' ');
   return <View pointerEvents="none" style={[styles.rayHeader, { height }]}>
     {/* Fades to transparent rather than to a colour, so it melts into whatever backdrop is behind it. */}
     <LinearGradient colors={['#1E3A8A', '#1D4ED8', '#2563EBE6', '#3B82F6B3', '#3B82F675', '#60A5FA3D', '#60A5FA14', '#60A5FA00']} locations={[0, 0.22, 0.36, 0.5, 0.63, 0.76, 0.89, 1]} style={StyleSheet.absoluteFill} />
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <SvgGradient id="rayFade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.1} />
-          <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0.06} />
-          <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.02} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </SvgGradient>
-      </Defs>
-      <Path d={rays} fill="url(#rayFade)" />
-    </Svg>
   </View>;
 }
 
