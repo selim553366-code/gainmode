@@ -40,24 +40,6 @@ type Plan = 'monthly' | 'annual';
 type DisplayProduct = { price: number; currencyCode: string; priceString: string };
 const ANNUAL_TONES: [string, string] = ['#E8364F', '#FF8A3D'];
 const MONTHLY_TONES: [string, string] = ['#2563EB', '#38BDF8'];
-/** How much taller than wide the discount headline is drawn. */
-const HEADLINE_STRETCH = 1.5;
-const HEADLINE_LAYERS = 14;
-/** Layers for the fading headline: how much of the height each covers and its opacity (cumulative alpha rises towards the top). */
-function headlineLayers(count: number): Array<{ cut: number; alpha: number }> {
-  const bottom = 0.06; // opacity at the very bottom edge
-  const solidFrom = 0.45; // above this share of the height the letters are fully opaque
-  const out: Array<{ cut: number; alpha: number }> = [];
-  let previous = 0; // cumulative alpha of the layers below
-  for (let j = 0; j <= count; j += 1) {
-    const cut = 1 - (1 - solidFrom) * (j / count);
-    const target = j === count ? 1 : bottom + (1 - bottom) * (j / count);
-    const alpha = 1 - (1 - target) / (1 - previous);
-    out.push({ cut, alpha: Math.min(1, Math.max(0, alpha)) });
-    previous = target;
-  }
-  return out;
-}
 /** The free trial shown on the monthly plan in the web preview, where there is no store. */
 const PREVIEW_TRIAL_DAYS = 3;
 
@@ -468,37 +450,33 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {selectedProduct ? <StepRail filledThrough={0} items={termsCopy.steps[plan].map(([title, body], index) => ({ icon: PLAN_ICONS[index], title, body: fillTerms(body, selectedProduct.priceString) }))} /> : null}
         </Animated.View>}
 
-        {giftOn && monthly && annual ? <Animated.View style={[styles.giftHero, titleEntrance]}>
-          {(() => {
-            // Sized from the text length so long languages (e.g. "%43 İNDİRİM!") still fit on one line.
-            const headline = giftCopy(language).headline.replace('{p}', String(monthlyPercent));
-            // Wide scripts (Japanese, Korean, Cyrillic) take more room per letter than Latin ones.
-            const em = Array.from(headline).reduce((sum, ch) => {
-              const code = ch.codePointAt(0) ?? 0;
-              if (code >= 0x2E80) return sum + 1.08;
-              if (code >= 0x0400 && code <= 0x04FF) return sum + 0.8;
-              return sum + (ch === ' ' ? 0.3 : 0.67);
-            }, 0);
-            const size = Math.max(26, Math.min(64, Math.floor((windowWidth - 40) / em)));
-            const line = Math.round(size * 1.1);
-            // The letters are stretched upwards and downwards for a tall, poster-like look and fade out towards
-            // their bottom edge. The same text is stacked in layers cut off a little higher each time, so the
-            // opacity builds up smoothly from the bottom (no seams) and is full above 45% of the height.
-            const layers = headlineLayers(HEADLINE_LAYERS);
-            return <View style={{ height: Math.round(line * HEADLINE_STRETCH), justifyContent: 'center', alignItems: 'center' }}>
-              <View style={{ width: windowWidth - 24, height: line, transform: [{ scaleY: HEADLINE_STRETCH }] }}>
-                {layers.map((layer, i) => (
-                  <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: line * layer.cut, overflow: 'hidden', opacity: layer.alpha }}>
-                    <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { position: 'absolute', left: 0, right: 0, top: 0, fontSize: size, lineHeight: line, height: line }]}>{headline}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>;
-          })()}
-          <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
-            <Text style={styles.seeFeaturesText}>{giftCopy(language).seeFeatures}</Text>
-          </Pressable>
-        </Animated.View> : null}
+        {giftOn && monthly && annual ? (() => {
+          // "43%" over "off", left aligned and set in one heavy lime colour; sized so the longer line fills the column.
+          const copy = giftCopy(language);
+          const number = language === 'tr' ? `%${monthlyPercent}` : `${monthlyPercent}%`;
+          const word = language === 'tr' ? copy.off.toLocaleLowerCase('tr') : copy.off.toLowerCase();
+          const em = (text: string) => Array.from(text).reduce((sum, ch) => {
+            const code = ch.codePointAt(0) ?? 0;
+            if (code >= 0x2E80) return sum + 1.08;
+            if (code >= 0x0400 && code <= 0x04FF) return sum + 0.74;
+            return sum + (ch === ' ' ? 0.3 : 0.6);
+          }, 0);
+          const columnWidth = Math.round((windowWidth - 40) * 0.52);
+          const size = Math.max(30, Math.min(68, Math.floor(columnWidth / Math.max(em(number), em(word)))));
+          return <Animated.View style={[styles.giftHero, titleEntrance]}>
+            <View style={{ width: columnWidth }}>
+              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftNumber, { fontSize: size, lineHeight: Math.round(size * 0.98) }]}>{number}</Text>
+              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftNumber, { fontSize: size, lineHeight: Math.round(size * 0.98) }]}>{word}</Text>
+              <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
+                <Text numberOfLines={1} style={styles.seeFeaturesText}>{copy.seeFeatures}</Text>
+              </Pressable>
+            </View>
+            <View style={styles.giftArt} pointerEvents="none">
+              <Image source={require('@/assets/images/winter/kettlebell.png')} resizeMode="contain" style={styles.kettlebell} />
+              <Image source={require('@/assets/images/winter/dumbbell.png')} resizeMode="contain" style={styles.dumbbell} />
+            </View>
+          </Animated.View>;
+        })() : null}
       </View>
     </ScrollView>
     <FeaturesSheet visible={featuresOpen} onClose={() => setFeaturesOpen(false)} />
@@ -571,9 +549,12 @@ const styles = StyleSheet.create({
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
-  giftHero: { alignItems: 'center', marginTop: 40, gap: 20 },
-  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -1, textAlign: 'center', },
-  seeFeatures: { paddingHorizontal: 22, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
+  giftHero: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 },
+  giftNumber: { color: '#C9E83A', fontFamily: 'Inter_800ExtraBold', letterSpacing: -2, textShadowColor: 'rgba(6,28,90,0.4)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 5 },
+  giftArt: { flex: 1, height: 150, marginLeft: 6 },
+  kettlebell: { position: 'absolute', right: 70, top: 2, width: 96, height: 108, transform: [{ rotate: '-6deg' }] },
+  dumbbell: { position: 'absolute', right: -6, top: 62, width: 110, height: 86, transform: [{ rotate: '8deg' }] },
+  seeFeatures: { alignSelf: 'flex-start', flexShrink: 0, marginTop: 14, paddingHorizontal: 18, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
   seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
