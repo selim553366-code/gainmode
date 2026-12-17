@@ -246,6 +246,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // On short phones the hero shrinks and the intro line goes, so both plans still show without scrolling.
+  const windowWidth = useWindowDimensions().width;
   const compact = useWindowDimensions().height < 740;
   const { language } = useFit();
   const t = (key: TranslationKey) => translate(language, key);
@@ -450,7 +451,12 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
         </Animated.View>}
 
         {giftOn && monthly && annual ? <Animated.View style={[styles.giftHero, titleEntrance]}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.giftHeadline}>{giftCopy(language).headline.replace('{p}', String(monthlyPercent))}</Text>
+          {(() => {
+            // Sized from the text length so long languages (e.g. "%43 İNDİRİM!") still fit on one line.
+            const headline = giftCopy(language).headline.replace('{p}', String(monthlyPercent));
+            const size = Math.max(30, Math.min(64, Math.floor((windowWidth - 48) / (headline.length * 0.61))));
+            return <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { fontSize: size, lineHeight: Math.round(size * 1.1) }]}>{headline}</Text>;
+          })()}
           <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
             <Text style={styles.seeFeaturesText}>{giftCopy(language).seeFeatures}</Text>
           </Pressable>
