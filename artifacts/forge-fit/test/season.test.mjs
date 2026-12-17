@@ -86,3 +86,18 @@ test('region guess falls back to the app language', async () => {
   assert.equal(f.guessRegion('en-GB', 'en'), 'GB');
   assert.equal(f.guessRegion('de', 'de'), 'DE');
 });
+
+test('the winter look can be turned off', async () => {
+  const s = await import('../lib/season.ts');
+  const day = new Date(2026, 11, 20);
+  s.setWinterEnabled(true);
+  assert.equal(s.isWinterSeason(day), true);
+  assert.ok(s.countdownCopy('en', day));
+  s.setWinterEnabled(false);
+  assert.equal(s.isWinterSeason(day), false);
+  assert.equal(s.isWinterDates(day), true);
+  assert.equal(s.countdownCopy('en', day), null);
+  assert.equal(s.seasonGreeting('en', day), null);
+  s.setWinterEnabled(true);
+  assert.equal(s.winterSettingCopy('tr').title, 'Kış modu');
+});

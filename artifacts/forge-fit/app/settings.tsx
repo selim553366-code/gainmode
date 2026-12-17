@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useFit, type FitnessGoal } from '@/context/FitContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
+import { isWinterDates, winterSettingCopy } from '@/lib/season';
 import { useColors } from '@/hooks/useColors';
 import { languageLabels, translate, type TranslationKey } from '@/lib/i18n';
 import { legalDocumentUrl, type LegalDocument } from '@/lib/legalDocuments';
@@ -108,7 +109,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
 
 export default function SettingsScreen() {
   const colors = useColors();
-  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const { preference: themePreference, setPreference: setThemePreference, winterMode, setWinterMode } = useTheme();
   const { language, isPremium, notificationSettings, resetLocalUserData } = useFit();
   const { customerInfo, restore, isRestoring, isAvailable } = useSubscription();
   const t = (key: TranslationKey) => translate(language, key);
@@ -192,6 +193,16 @@ export default function SettingsScreen() {
             ]}
           />
         </SettingsRow>
+        {isWinterDates() ? <SettingsRow testID="settings-winter-mode" icon="gift-outline" tone="#38BDF8" title={winterSettingCopy(language).title}>
+          <SegmentedControl<'on' | 'off'>
+            value={winterMode ? 'on' : 'off'}
+            onChange={(value) => setWinterMode(value === 'on')}
+            options={[
+              { value: 'on', label: winterSettingCopy(language).on, icon: 'checkmark' },
+              { value: 'off', label: winterSettingCopy(language).off, icon: 'close' },
+            ]}
+          />
+        </SettingsRow> : null}
         <SettingsRow
           testID="settings-notifications"
           icon="notifications-outline"

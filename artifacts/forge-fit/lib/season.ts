@@ -2,10 +2,22 @@ import type { Language } from './i18n.ts';
 // @ts-ignore node's test runner needs the explicit extension
 import { getActiveExtraLanguage, type ExtraLanguage } from './i18nExtra.ts';
 
-/** The winter-holiday look runs from 1 December to 2 January and switches itself off afterwards. */
-export function isWinterSeason(now = new Date()): boolean {
+// The person can turn the winter look off in Settings; the app keeps the choice here so every screen sees it.
+let winterEnabled = true;
+
+export function setWinterEnabled(enabled: boolean) {
+  winterEnabled = enabled;
+}
+
+/** True during the dates of the winter holidays (1 December to 2 January), whatever the setting says. */
+export function isWinterDates(now = new Date()): boolean {
   const month = now.getMonth();
   return month === 11 || (month === 0 && now.getDate() <= 2);
+}
+
+/** The winter-holiday look runs from 1 December to 2 January, switches itself off afterwards, and can be turned off in Settings. */
+export function isWinterSeason(now = new Date()): boolean {
+  return winterEnabled && isWinterDates(now);
 }
 
 type Moment = 'early' | 'eve' | 'between' | 'newYearsEve' | 'newYear';
@@ -51,7 +63,7 @@ export function seasonGreeting(language: Language, now = new Date()): string | n
 
 /** Whole days left until 1 January, or null outside 1–31 December. 31 Dec gives 1. */
 export function daysToNewYear(now = new Date()): number | null {
-  if (now.getMonth() !== 11) return null;
+  if (!winterEnabled || now.getMonth() !== 11) return null;
   return 32 - now.getDate();
 }
 
@@ -86,4 +98,26 @@ export function countdownCopy(language: Language, now = new Date()): { title: st
   }
   const copy = COUNTDOWN[language] ?? COUNTDOWN.en;
   return { title: days === 1 ? copy.one : copy.many(days), label: copy.label, days };
+}
+
+const SETTING: Record<string, { title: string; on: string; off: string }> = {
+  tr: { title: 'Kış modu', on: 'Açık', off: 'Kapalı' },
+  en: { title: 'Winter mode', on: 'On', off: 'Off' },
+  de: { title: 'Wintermodus', on: 'An', off: 'Aus' },
+  fr: { title: 'Mode hiver', on: 'Oui', off: 'Non' },
+  es: { title: 'Modo invierno', on: 'Sí', off: 'No' },
+  pt: { title: 'Modo inverno', on: 'Ligado', off: 'Desligado' },
+  it: { title: 'Modalità invernale', on: 'Attivo', off: 'Spento' },
+  nl: { title: 'Wintermodus', on: 'Aan', off: 'Uit' },
+  pl: { title: 'Tryb zimowy', on: 'Wł.', off: 'Wył.' },
+  ru: { title: 'Зимний режим', on: 'Вкл.', off: 'Выкл.' },
+  id: { title: 'Mode musim dingin', on: 'Aktif', off: 'Mati' },
+  ja: { title: '冬モード', on: 'オン', off: 'オフ' },
+  ko: { title: '겨울 모드', on: '켜기', off: '끄기' },
+};
+
+/** Labels for the Settings switch that turns the winter look on or off. */
+export function winterSettingCopy(language: Language) {
+  const extra = language === 'en' ? getActiveExtraLanguage() : null;
+  return SETTING[extra ?? language] ?? SETTING.en;
 }
