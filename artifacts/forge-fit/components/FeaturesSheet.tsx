@@ -33,7 +33,7 @@ export function FeaturesSheet({ visible, onClose }: { visible: boolean; onClose:
         <View style={styles.list}>
           {FEATURES.map((f) => (
             <View key={f.title} style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <LinearGradient colors={['#2563EB', '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
+              <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
                 <Ionicons name={f.icon} size={20} color="#FFFFFF" />
               </LinearGradient>
               <View style={styles.copy}>
