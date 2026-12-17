@@ -391,10 +391,6 @@ export default function WorkoutSessionScreen() {
           <Text style={[styles.mapCtaText, { color: colors.accent }]}>{t('clickToViewWorkouts')}</Text>
         </View>
       </Card>
-      <Pressable testID="add-custom-exercise" accessibilityRole="button" onPress={() => { triggerHaptic(); setSheet({ mode: 'add', muscle: 'other' }); }} scaleTo={0.98} style={[styles.addExercise, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.addExerciseIcon, { backgroundColor: colors.accent }]}><Ionicons name="add" size={22} color={colors.accentForeground} /></View>
-        <Text style={[styles.addExerciseText, { color: colors.foreground }]}>{t('customExerciseAdd')}</Text>
-      </Pressable>
       {customExercises.length ? <View style={styles.myExercises}>
         <Text style={[styles.sectionTitle, styles.myExercisesTitle, { color: colors.foreground }]}>{t('customExerciseMine')}</Text>
         {customExercises.map((exercise, index) => renderExercise(exercise, index, false))}
@@ -410,13 +406,14 @@ export default function WorkoutSessionScreen() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t(muscleLabels[selectedMuscle])}</Text>
             <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>{selectedExercises.length} {t('exercises')}</Text>
           </View>
-          <Pressable testID="add-muscle-exercise" accessibilityRole="button" accessibilityLabel={t('customExerciseAdd')} onPress={() => { triggerHaptic(); setSheet({ mode: 'add', muscle: selectedMuscle }); }} hitSlop={8} style={[styles.closeButton, { backgroundColor: colors.accent, marginRight: 8 }]}>
-            <Ionicons name="add" size={22} color={colors.accentForeground} />
-          </Pressable>
           <Pressable testID="close-muscle-exercises" accessibilityRole="button" accessibilityLabel={t('close')} onPress={closeMuscle} hitSlop={8} style={[styles.closeButton, { backgroundColor: colors.card }]}>
             <Ionicons name="close" size={20} color={colors.foreground} />
           </Pressable>
         </View>
+      <Pressable testID="add-muscle-exercise" accessibilityRole="button" onPress={() => { triggerHaptic(); setSheet({ mode: 'add', muscle: selectedMuscle }); }} scaleTo={0.98} style={[styles.addExercise, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.addExerciseIcon, { backgroundColor: colors.accent }]}><Ionicons name="add" size={22} color={colors.accentForeground} /></View>
+        <Text style={[styles.addExerciseText, { color: colors.foreground }]}>{t('customExerciseAdd')}</Text>
+      </Pressable>
         {selectedExercises.map((exercise, index) => renderExercise(exercise, index, true))}
       </Animated.View> : null}
     </ScrollView>
