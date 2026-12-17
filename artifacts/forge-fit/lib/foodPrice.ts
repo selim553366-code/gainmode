@@ -1,0 +1,64 @@
+import type { Language } from './i18n.ts';
+
+/**
+ * "About 1.5 döner" for the monthly plan: the price put next to a local everyday food. The food prices are
+ * rough estimates in each country's own currency and need an occasional update; they are only used for this one line.
+ */
+type Region = { food: string; currency: string; price: number; usdRate: number };
+
+const REGIONS: Record<string, Region> = {
+  TR: { food: 'döner', currency: 'TRY', price: 220, usdRate: 42 },
+  US: { food: 'latte', currency: 'USD', price: 5.5, usdRate: 1 },
+  GB: { food: 'flat white', currency: 'GBP', price: 3.8, usdRate: 0.78 },
+  DE: { food: 'Currywurst', currency: 'EUR', price: 5, usdRate: 0.92 },
+  FR: { food: 'croissant', currency: 'EUR', price: 1.6, usdRate: 0.92 },
+  ES: { food: 'tapa', currency: 'EUR', price: 3, usdRate: 0.92 },
+  IT: { food: 'cornetto', currency: 'EUR', price: 1.5, usdRate: 0.92 },
+  NL: { food: 'frikandel', currency: 'EUR', price: 3, usdRate: 0.92 },
+  PT: { food: 'pastel de nata', currency: 'EUR', price: 1.4, usdRate: 0.92 },
+  BR: { food: 'coxinha', currency: 'BRL', price: 9, usdRate: 5.6 },
+  MX: { food: 'taco', currency: 'MXN', price: 28, usdRate: 19 },
+  PL: { food: 'pierogi', currency: 'PLN', price: 22, usdRate: 4 },
+  JP: { food: 'ramen', currency: 'JPY', price: 1000, usdRate: 150 },
+  KR: { food: 'kimbap', currency: 'KRW', price: 4500, usdRate: 1350 },
+  ID: { food: 'nasi goreng', currency: 'IDR', price: 25000, usdRate: 16000 },
+};
+
+const TEXT: Record<Language, { about: string; cheap: string }> = {
+  tr: { about: '≈ {n} {food} fiyatı', cheap: 'Bir {food} fiyatından az' },
+  en: { about: '≈ {n} {food}', cheap: 'Less than 1 {food}' },
+  de: { about: '≈ {n} {food}', cheap: 'Weniger als 1 {food}' },
+  fr: { about: '≈ {n} {food}', cheap: 'Moins d’1 {food}' },
+  es: { about: '≈ {n} {food}', cheap: 'Menos que 1 {food}' },
+};
+
+export function regionFromLocale(locale: string): string | null {
+  const parts = locale.replace('_', '-').split('-');
+  const region = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
+  return /^[A-Z]{2}$/.test(region) ? region : null;
+}
+
+/** The comparison line, or null when this country has no food or the store's currency is not the country's own. */
+export function foodComparison({ region, currency, price, language, converted = false }: {
+  region: string | null;
+  currency: string;
+  price: number;
+  language: Language;
+  /** Preview only: the price is in dollars, so it is converted with a fixed rate instead of being rejected. */
+  converted?: boolean;
+}): string | null {
+  const entry = region ? REGIONS[region] : undefined;
+  if (!entry || !(price > 0)) return null;
+  let local = price;
+  if (currency !== entry.currency) {
+    if (!converted) return null;
+    local = price * entry.usdRate;
+  }
+  const ratio = local / entry.price;
+  const text = TEXT[language] ?? TEXT.en;
+  if (ratio <= 1) return text.cheap.replace('{food}', entry.food);
+  const half = Math.round(ratio * 2) / 2;
+  let amount = String(half);
+  try { amount = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(half); } catch { /* keep the plain number */ }
+  return text.about.replace('{n}', amount).replace('{food}', entry.food);
+}

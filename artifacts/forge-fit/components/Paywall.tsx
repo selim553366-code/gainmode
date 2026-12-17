@@ -23,6 +23,7 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
+import { foodComparison, regionFromLocale } from '@/lib/foodPrice';
 import { FeaturesSheet } from '@/components/FeaturesSheet';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
@@ -281,6 +282,9 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   // Preview prices are illustrative; real purchases always use localized store products.
   const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
   const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
+  // "≈ 1.5 döner": the monthly price next to a local everyday food, shown instead of the plain trial note.
+  const deviceRegion = (() => { try { return regionFromLocale(Intl.DateTimeFormat().resolvedOptions().locale); } catch { return null; } })();
+  const monthlyFood = monthly ? foodComparison({ region: deviceRegion, currency: monthly.currencyCode, price: monthly.price, language, converted: usePreviewPrices && !monthlyPackage }) : null;
   const monthlyPercent = giftOn ? pctOf(monthly, 'monthly') : 0;
   const annualPercent = giftOn ? pctOf(annual, 'annual') : 0;
   const savings = giftOn ? null : calculateAnnualSavingsPercent(monthly, annual);
@@ -403,7 +407,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               price={monthly.priceString}
               strike={wasPrice(monthly, 'monthly')}
               unit={t('premiumPerMonth')}
-              note={trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote')}
+              note={monthlyFood ?? (trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote'))}
               ticket={trialDays !== null ? { top: fillTrial(trialCopy.ticketTop, trialDays, monthly.priceString), bottom: trialCopy.ticketBottom } : undefined}
               tones={MONTHLY_TONES}
               compact

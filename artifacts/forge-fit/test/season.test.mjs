@@ -68,3 +68,14 @@ test('extra languages get their own winter copy', async () => {
   extra.setActiveExtraLanguage(null);
   assert.equal(giftCopy('en').title, 'Santa has a gift for you');
 });
+
+test('monthly price as a local food', async () => {
+  const f = await import('../lib/foodPrice.ts');
+  assert.equal(f.regionFromLocale('tr-TR'), 'TR');
+  assert.equal(f.regionFromLocale('en'), null);
+  assert.equal(f.foodComparison({ region: 'TR', currency: 'TRY', price: 330, language: 'tr' }), '≈ 1,5 döner fiyatı');
+  assert.equal(f.foodComparison({ region: 'TR', currency: 'TRY', price: 150, language: 'tr' }), 'Bir döner fiyatından az');
+  assert.equal(f.foodComparison({ region: 'TR', currency: 'USD', price: 3.99, language: 'tr' }), null);
+  assert.ok(f.foodComparison({ region: 'DE', currency: 'USD', price: 3.99, language: 'de', converted: true }).includes('Currywurst'));
+  assert.equal(f.foodComparison({ region: 'XX', currency: 'USD', price: 3.99, language: 'en' }), null);
+});
