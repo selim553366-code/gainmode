@@ -42,6 +42,22 @@ const ANNUAL_TONES: [string, string] = ['#E8364F', '#FF8A3D'];
 const MONTHLY_TONES: [string, string] = ['#2563EB', '#38BDF8'];
 /** How much taller than wide the discount headline is drawn. */
 const HEADLINE_STRETCH = 1.5;
+const HEADLINE_LAYERS = 14;
+/** Layers for the fading headline: how much of the height each covers and its opacity (cumulative alpha rises towards the top). */
+function headlineLayers(count: number): Array<{ cut: number; alpha: number }> {
+  const bottom = 0.06; // opacity at the very bottom edge
+  const solidFrom = 0.45; // above this share of the height the letters are fully opaque
+  const out: Array<{ cut: number; alpha: number }> = [];
+  let previous = 0; // cumulative alpha of the layers below
+  for (let j = 0; j <= count; j += 1) {
+    const cut = 1 - (1 - solidFrom) * (j / count);
+    const target = j === count ? 1 : bottom + (1 - bottom) * (j / count);
+    const alpha = 1 - (1 - target) / (1 - previous);
+    out.push({ cut, alpha: Math.min(1, Math.max(0, alpha)) });
+    previous = target;
+  }
+  return out;
+}
 /** The free trial shown on the monthly plan in the web preview, where there is no store. */
 const PREVIEW_TRIAL_DAYS = 3;
 
@@ -465,9 +481,18 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
             }, 0);
             const size = Math.max(26, Math.min(64, Math.floor((windowWidth - 40) / em)));
             const line = Math.round(size * 1.1);
-            // The letters are stretched upwards and downwards for a tall, poster-like look; the box grows with them.
+            // The letters are stretched upwards and downwards for a tall, poster-like look and fade out towards
+            // their bottom edge. The same text is stacked in layers cut off a little higher each time, so the
+            // opacity builds up smoothly from the bottom (no seams) and is full above 45% of the height.
+            const layers = headlineLayers(HEADLINE_LAYERS);
             return <View style={{ height: Math.round(line * HEADLINE_STRETCH), justifyContent: 'center', alignItems: 'center' }}>
-              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { fontSize: size, lineHeight: line, transform: [{ scaleY: HEADLINE_STRETCH }] }]}>{headline}</Text>
+              <View style={{ width: windowWidth - 24, height: line, transform: [{ scaleY: HEADLINE_STRETCH }] }}>
+                {layers.map((layer, i) => (
+                  <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: line * layer.cut, overflow: 'hidden', opacity: layer.alpha }}>
+                    <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { position: 'absolute', left: 0, right: 0, top: 0, fontSize: size, lineHeight: line, height: line }]}>{headline}</Text>
+                  </View>
+                ))}
+              </View>
             </View>;
           })()}
           <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
@@ -547,7 +572,7 @@ const styles = StyleSheet.create({
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
   giftHero: { alignItems: 'center', marginTop: 40, gap: 20 },
-  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -1, textAlign: 'center', textShadowColor: 'rgba(6,24,90,0.5)', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8 },
+  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -1, textAlign: 'center', },
   seeFeatures: { paddingHorizontal: 22, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
   seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
