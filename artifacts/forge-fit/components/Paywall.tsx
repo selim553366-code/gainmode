@@ -40,6 +40,8 @@ type Plan = 'monthly' | 'annual';
 type DisplayProduct = { price: number; currencyCode: string; priceString: string };
 const ANNUAL_TONES: [string, string] = ['#E8364F', '#FF8A3D'];
 const MONTHLY_TONES: [string, string] = ['#2563EB', '#38BDF8'];
+/** How much taller than wide the discount headline is drawn. */
+const HEADLINE_STRETCH = 1.5;
 /** The free trial shown on the monthly plan in the web preview, where there is no store. */
 const PREVIEW_TRIAL_DAYS = 3;
 
@@ -459,10 +461,14 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               const code = ch.codePointAt(0) ?? 0;
               if (code >= 0x2E80) return sum + 1.08;
               if (code >= 0x0400 && code <= 0x04FF) return sum + 0.8;
-              return sum + (ch === ' ' ? 0.3 : 0.62);
+              return sum + (ch === ' ' ? 0.3 : 0.67);
             }, 0);
-            const size = Math.max(26, Math.min(64, Math.floor((windowWidth - 48) / em)));
-            return <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { fontSize: size, lineHeight: Math.round(size * 1.1) }]}>{headline}</Text>;
+            const size = Math.max(26, Math.min(64, Math.floor((windowWidth - 40) / em)));
+            const line = Math.round(size * 1.1);
+            // The letters are stretched upwards and downwards for a tall, poster-like look; the box grows with them.
+            return <View style={{ height: Math.round(line * HEADLINE_STRETCH), justifyContent: 'center', alignItems: 'center' }}>
+              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { fontSize: size, lineHeight: line, transform: [{ scaleY: HEADLINE_STRETCH }] }]}>{headline}</Text>
+            </View>;
           })()}
           <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
             <Text style={styles.seeFeaturesText}>{giftCopy(language).seeFeatures}</Text>
@@ -540,8 +546,8 @@ const styles = StyleSheet.create({
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
-  giftHero: { alignItems: 'center', marginTop: 56, gap: 18 },
-  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -2.5, textAlign: 'center', textShadowColor: 'rgba(8,30,100,0.4)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 14 },
+  giftHero: { alignItems: 'center', marginTop: 40, gap: 20 },
+  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -1, textAlign: 'center', textShadowColor: 'rgba(6,24,90,0.5)', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8 },
   seeFeatures: { paddingHorizontal: 22, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
   seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
