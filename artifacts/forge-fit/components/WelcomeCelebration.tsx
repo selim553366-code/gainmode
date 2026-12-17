@@ -22,7 +22,13 @@ import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
 import { translate, type TranslationKey } from '@/lib/i18n';
 import { Ionicons } from '@/components/AppIcon';
+import Svg, { Defs, Path, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { ChargeButton } from '@/components/ChargeButton';
+import { SnowFall } from '@/components/Snow';
+import { isWinterSeason } from '@/lib/season';
+import { giftCopy } from '@/lib/santaGift';
+import { FeatureIcon } from '@/components/FeatureIcons';
+import { PressableScale as Pressable } from '@/components/Motion';
 import { SkyBackdrop } from '@/components/SkyBackdrop';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -40,14 +46,49 @@ const T = {
   cta: [3000, 3400],
 } as const;
 const at = (ms: number) => ms / TOTAL;
-const MEDAL = 150;
+const MEDAL = 160;
+const RAYS = 16;
 
-const unlocked: Array<{ icon: IconName; key: TranslationKey }> = [
-  { icon: 'coach-outline', key: 'paywallFeature1Title' },
-  { icon: 'camera-outline', key: 'paywallFeature2Title' },
-  { icon: 'barbell-outline', key: 'paywallFeature3Title' },
-  { icon: 'analytics-outline', key: 'paywallFeature4Title' },
+const unlocked: Array<{ icon: IconName; key: TranslationKey; body: TranslationKey }> = [
+  { icon: 'coach-outline', key: 'paywallFeature1Title', body: 'paywallFeature1Body' },
+  { icon: 'camera-outline', key: 'paywallFeature2Title', body: 'paywallFeature2Body' },
+  { icon: 'barbell-outline', key: 'paywallFeature3Title', body: 'paywallFeature3Body' },
+  { icon: 'analytics-outline', key: 'paywallFeature4Title', body: 'paywallFeature4Body' },
 ];
+
+/** A slowly turning sunburst behind the medal. */
+function Sunburst({ size, color }: { size: number; color: string }) {
+  const wedges = Array.from({ length: RAYS }, (_, i) => {
+    const a1 = (i / RAYS) * Math.PI * 2;
+    const a2 = a1 + (Math.PI * 2) / RAYS / 2;
+    return `M0 0 L${Math.cos(a1) * 100} ${Math.sin(a1) * 100} L${Math.cos(a2) * 100} ${Math.sin(a2) * 100} Z`;
+  });
+  return (
+    <Svg width={size} height={size} viewBox="-100 -100 200 200">
+      <Defs>
+        <RadialGradient id="rayFade" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">
+          <Stop offset="0.15" stopColor={color} stopOpacity="0.85" />
+          <Stop offset="1" stopColor={color} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      {wedges.map((d, i) => <Path key={i} d={d} fill="url(#rayFade)" />)}
+    </Svg>
+  );
+}
+
+function Halo({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="-50 -50 100 100">
+      <Defs>
+        <RadialGradient id="halo" cx="0" cy="0" r="50" gradientUnits="userSpaceOnUse">
+          <Stop offset="0.35" stopColor="#FFE08A" stopOpacity="0.85" />
+          <Stop offset="1" stopColor="#FFE08A" stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Circle cx="0" cy="0" r="50" fill="url(#halo)" />
+    </Svg>
+  );
+}
 
 // Streamers in the paywall's plan colours plus the medal's gold. Fixed, so every run looks the same.
 const STREAMER_COLORS = ['#E8364F', '#FF8A3D', '#2563EB', '#38BDF8', '#F5C542', '#3DD68C'];
@@ -81,7 +122,7 @@ function Streamer({ clock, piece }: { clock: SharedValue<number>; piece: (typeof
 }
 
 /** An unlocked feature: slides in locked, then its lock flips into a check while a green wash sweeps across. */
-function UnlockRow({ icon, label, index, clock }: { icon: IconName; label: string; index: number; clock: SharedValue<number> }) {
+function UnlockRow({ icon, label, body, index, clock, compact }: { icon: IconName; label: string; body: string; index: number; clock: SharedValue<number>; compact: boolean }) {
   const colors = useColors();
   const inFrom = at(T.rowIn + index * 110);
   const inTo = at(T.rowIn + index * 110 + 380);
@@ -102,10 +143,11 @@ function UnlockRow({ icon, label, index, clock }: { icon: IconName; label: strin
   });
   return <Animated.View style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }, rowStyle]}>
     <Animated.View style={[styles.rowWash, { backgroundColor: `${colors.success}1A` }, washStyle]} />
-    <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
-      <Ionicons name={icon} size={16} color="#FFFFFF" />
-    </LinearGradient>
-    <Text numberOfLines={1} style={[styles.rowText, { color: colors.foreground }]}>{label}</Text>
+    <FeatureIcon index={index} size={42} />
+    <View style={styles.rowCopy}>
+      <Text numberOfLines={1} style={[styles.rowText, { color: colors.foreground }]}>{label}</Text>
+      {compact ? null : <Text numberOfLines={2} style={[styles.rowBody, { color: colors.mutedForeground }]}>{body}</Text>}
+    </View>
     <View style={styles.rowState}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.center, lockStyle]}><Ionicons name="badge-lock" size={17} color={colors.mutedForeground} /></Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, styles.center, checkStyle]}>
@@ -131,6 +173,7 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
   const successTone = useAudioPlayer(require('@/assets/sounds/premium-success.wav'));
   const clock = useSharedValue(0);
   const drift = useSharedValue(0);
+  const spin = useSharedValue(0);
   const doneRef = React.useRef(onDone);
   doneRef.current = onDone;
 
@@ -150,6 +193,7 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
       return () => { successTone.pause(); };
     }
     clock.set(withTiming(1, { duration: TOTAL, easing: Easing.linear }));
+    spin.set(withRepeat(withTiming(360, { duration: 30000, easing: Easing.linear }), -1));
     const landing = setTimeout(land, T.land);
     const unlocks = unlocked.map((_, index) => setTimeout(() => { Haptics.selectionAsync().catch(() => undefined); }, T.unlock + index * 260 + 200));
     drift.set(withDelay(T.land + 400, withRepeat(withSequence(
@@ -161,7 +205,7 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
       unlocks.forEach(clearTimeout);
       successTone.pause();
     };
-  }, [clock, drift, reduced, successTone, visible]);
+  }, [clock, drift, spin, reduced, successTone, visible]);
 
   const medalStyle = useAnimatedStyle(() => {
     const d = interpolate(clock.get(), [at(T.drop[0]), at(T.drop[1])], [0, 1], 'clamp');
@@ -173,6 +217,14 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
       opacity: interpolate(d, [0, 0.12], [0, 1], 'clamp'),
       transform: [{ perspective: 700 }, { translateY: y }, { rotateY: `${(1 - d) * 900}deg` }, { rotate: `${-4 + drift.get() * 4}deg` }],
     };
+  });
+  const raysStyle = useAnimatedStyle(() => {
+    const b = interpolate(clock.get(), [at(T.beam[0]), at(T.beam[1] + 300)], [0, 1], 'clamp');
+    return { opacity: b, transform: [{ rotate: `${spin.get()}deg` }, { scale: 0.7 + b * 0.3 }] };
+  });
+  const haloStyle = useAnimatedStyle(() => {
+    const b = interpolate(clock.get(), [at(T.beam[0]), at(T.beam[1])], [0, 1], 'clamp');
+    return { opacity: b * (0.75 + drift.get() * 0.25), transform: [{ scale: 0.8 + b * 0.2 + drift.get() * 0.06 }] };
   });
   const beamStyle = useAnimatedStyle(() => {
     const b = interpolate(clock.get(), [at(T.beam[0]), at(T.beam[1])], [0, 1], 'clamp');
@@ -190,30 +242,37 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
   if (!visible) return null;
   const greeting = username ? `${t('premiumPurchaseSuccessEyebrow')} · ${username}` : t('premiumPurchaseSuccessEyebrow');
   const dark = colors.colorScheme === 'dark';
+  const compact = height < 780;
 
   const content = <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}>
     <SkyBackdrop />
-    <View style={styles.stage}>
+    {isWinterSeason() ? <SnowFall /> : null}
+    <View style={[styles.stage, compact && { height: 150 }]}>
       <Animated.View pointerEvents="none" style={[styles.beam, beamStyle]}>
         <LinearGradient colors={[dark ? 'rgba(245,197,66,0)' : 'rgba(255,255,255,0)', dark ? 'rgba(245,197,66,0.28)' : 'rgba(255,255,255,0.95)', dark ? 'rgba(245,197,66,0)' : 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.rays, raysStyle]}><Sunburst size={330} color={dark ? '#F5C542' : '#FFFFFF'} /></Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.halo, haloStyle]}><Halo size={270} /></Animated.View>
       {!reduced ? <View pointerEvents="none" style={styles.burst}>{streamers.map((piece, index) => <Streamer key={index} clock={clock} piece={piece} />)}</View> : null}
       <Animated.View style={medalStyle}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={{ width: MEDAL, height: MEDAL }} />
+        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={{ width: compact ? 118 : MEDAL, height: compact ? 118 : MEDAL }} />
       </Animated.View>
     </View>
     <Animated.View style={[styles.copy, copyStyle]}>
       <LinearGradient colors={['#F5C542', '#E39A1F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.eyebrowPill}>
         <Text numberOfLines={1} style={styles.eyebrow}>{greeting.toUpperCase()}</Text>
       </LinearGradient>
-      <Text style={[styles.title, { color: colors.foreground }]}>{t('premiumPurchaseSuccessTitle')}</Text>
-      <Text style={[styles.body, { color: colors.mutedForeground }]}>{t('premiumPurchaseSuccessBody')}</Text>
+      <Text style={[styles.title, compact && { fontSize: 27, lineHeight: 31, marginTop: 8 }, { color: colors.foreground }]}>{t('premiumPurchaseSuccessTitle')}</Text>
+      <Text style={[styles.body, compact && { fontSize: 13.5, lineHeight: 19, marginTop: 4 }, { color: colors.mutedForeground }]}>{t('premiumPurchaseSuccessBody')}</Text>
+      {isWinterSeason() && !compact ? <View style={styles.seasonChip}><Text style={styles.seasonChipText}>{giftCopy(language).annualName}</Text></View> : null}
     </Animated.View>
     <View style={styles.rows}>
-      {unlocked.map((item, index) => <UnlockRow key={item.key} icon={item.icon} label={t(item.key)} index={index} clock={clock} />)}
+      {unlocked.map((item, index) => <UnlockRow key={item.key} icon={item.icon} label={t(item.key)} body={t(item.body)} index={index} clock={clock} compact={compact} />)}
     </View>
     <Animated.View style={[styles.ctaWrap, ctaStyle]}>
-      <ChargeButton testID="welcome-continue" label={t('paywallWelcomeCta')} tones={['#2563EB', '#38BDF8']} onPress={() => doneRef.current()} />
+      <Pressable testID="welcome-continue" accessibilityRole="button" onPress={() => doneRef.current()} scaleTo={0.98} style={[styles.cta, { backgroundColor: colors.foreground }]}>
+        <Text style={[styles.ctaText, { color: colors.background }]}>{t('paywallWelcomeCta')}</Text>
+      </Pressable>
     </Animated.View>
   </View>;
 
@@ -222,22 +281,30 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 20, overflow: 'hidden' },
-  stage: { height: 210, alignItems: 'center', justifyContent: 'center' },
+  stage: { height: 200, alignItems: 'center', justifyContent: 'center' },
+  rays: { position: 'absolute', width: 330, height: 330 },
+  halo: { position: 'absolute', width: 270, height: 270 },
+  seasonChip: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 14, backgroundColor: '#1D4ED8' },
+  seasonChipText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 12.5, letterSpacing: 0.4 },
   beam: { position: 'absolute', width: 170, top: -120, bottom: -10 },
   burst: { position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 },
   streamer: { position: 'absolute', borderRadius: 2 },
   copy: { alignItems: 'center', marginTop: 6 },
   eyebrowPill: { borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, maxWidth: '100%' },
   eyebrow: { fontFamily: 'Inter_800ExtraBold', fontSize: 10.5, letterSpacing: 1.1, color: '#3A2600' },
-  title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 36, letterSpacing: -1.4, textAlign: 'center', marginTop: 14 },
+  title: { fontFamily: 'Inter_800ExtraBold', fontSize: 32, lineHeight: 36, letterSpacing: -1.4, textAlign: 'center', marginTop: 12 },
   body: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 8, maxWidth: 320 },
-  rows: { gap: 8, marginTop: 24 },
-  row: { height: 56, borderRadius: 20, borderWidth: 1, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
+  rows: { gap: 8, marginTop: 14 },
+  row: { minHeight: 60, paddingVertical: 7, borderRadius: 20, borderWidth: 1, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
   rowWash: { position: 'absolute', left: 0, top: 0, bottom: 0 },
-  rowIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 14.5, letterSpacing: -0.2 },
+  rowIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  rowCopy: { flex: 1, minWidth: 0 },
+  rowText: { fontFamily: 'Inter_700Bold', fontSize: 14.5, letterSpacing: -0.2 },
+  rowBody: { fontFamily: 'Inter_400Regular', fontSize: 11.5, lineHeight: 15, marginTop: 1 },
   rowState: { width: 28, height: 28 },
   center: { alignItems: 'center', justifyContent: 'center' },
   checkTile: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  ctaWrap: { marginTop: 'auto' },
+  cta: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { fontFamily: 'Inter_700Bold', fontSize: 17 },
+  ctaWrap: { marginTop: 'auto', paddingTop: 12 },
 });

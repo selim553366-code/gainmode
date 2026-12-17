@@ -23,7 +23,9 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
-import { GiftWonCard } from '@/components/GiftWonCard';
+import { foodComparison, foodKindFor, guessRegion } from '@/lib/foodPrice';
+import { FoodIcon } from '@/components/FoodIcons';
+import { FeaturesSheet } from '@/components/FeaturesSheet';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
@@ -130,31 +132,11 @@ function TrialSteps({ days, copy, price }: { days: number; copy: TrialCopy; pric
   return <StepRail filledThrough={1} items={copy.steps.map(([title, body], index) => ({ icon: STEP_ICONS[index], title: fillIn(title), body: fillIn(body) }))} />;
 }
 
-/** Light rays fanning down from above the screen, behind the trial title, fading into the page. */
+/** The blue wash at the top of the page, fading into the backdrop. */
 function RayHeader({ height }: { height: number }) {
-  const { width } = useWindowDimensions();
-  const cx = width / 2;
-  const cy = -60;
-  const r = Math.hypot(width, height) + 80;
-  const rays = Array.from({ length: 16 }, (_, i) => {
-    const a0 = (i * 22.5) * Math.PI / 180;
-    const a1 = a0 + 10 * Math.PI / 180;
-    return `M${cx} ${cy} L${cx + Math.cos(a0) * r} ${cy + Math.sin(a0) * r} L${cx + Math.cos(a1) * r} ${cy + Math.sin(a1) * r}Z`;
-  }).join(' ');
   return <View pointerEvents="none" style={[styles.rayHeader, { height }]}>
     {/* Fades to transparent rather than to a colour, so it melts into whatever backdrop is behind it. */}
     <LinearGradient colors={['#1E3A8A', '#1D4ED8', '#2563EBE6', '#3B82F6B3', '#3B82F675', '#60A5FA3D', '#60A5FA14', '#60A5FA00']} locations={[0, 0.22, 0.36, 0.5, 0.63, 0.76, 0.89, 1]} style={StyleSheet.absoluteFill} />
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <SvgGradient id="rayFade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.1} />
-          <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0.06} />
-          <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0.02} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </SvgGradient>
-      </Defs>
-      <Path d={rays} fill="url(#rayFade)" />
-    </Svg>
   </View>;
 }
 
@@ -180,7 +162,7 @@ function useEntrance(delay: number, distance = 14) {
  * Plan bar. Its colour always flows slowly; at rest it only tints the price side of the bar, and when chosen it
  * floods the whole bar (420ms) and the text turns white.
  */
-function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, discount, tones, testID, compact = false }: {
+function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge, ticket, saveBadge, strike, discount, noteIcon, tones, testID, compact = false }: {
   selected: boolean;
   onPress: () => void;
   title: string;
@@ -196,6 +178,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   strike?: string | null;
   /** The percentage the gift takes off, drawn as a sticker beside the price. */
   discount?: string | null;
+  /** A small drawing shown next to the note. */
+  noteIcon?: React.ReactNode;
   tones: [string, string];
   testID: string;
   /** A slim bar for the bottom of the trial offer: badges sit inline and the ticket becomes a pill. */
@@ -204,6 +188,10 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   const colors = useColors();
   const dark = colors.colorScheme === 'dark';
   const [width, setWidth] = React.useState(0);
+  // On taller phones the cards are given more height and room to breathe.
+  const windowHeight = useWindowDimensions().height;
+  const roomy = windowHeight >= 740;
+  const tall = windowHeight >= 860;
   const fill = useSharedValue(selected ? 1 : 0);
   React.useEffect(() => {
     fill.set(withTiming(selected ? 1 : 0, { duration: selected ? 420 : 280, easing: EASE_OUT }));
@@ -213,7 +201,7 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
   const ink = selected ? '#FFFFFF' : colors.foreground;
   const muted = selected ? 'rgba(255,255,255,0.8)' : colors.mutedForeground;
   return <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} scaleTo={0.98} style={styles.planWrap}>
-    <View onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))} style={[styles.plan, compact && styles.planCompact, { backgroundColor: colors.card, borderColor: selected ? (dark ? 'rgba(255,255,255,0.85)' : tones[0]) : colors.border }]}>
+    <View onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))} style={[styles.plan, compact && styles.planCompact, compact && roomy && styles.planRoomy, compact && tall && styles.planTall, { backgroundColor: colors.card, borderColor: selected ? (dark ? 'rgba(255,255,255,0.85)' : tones[0]) : colors.border }]}>
       <View pointerEvents="none" style={styles.planColor}>
         <Animated.View style={[StyleSheet.absoluteFill, colorStyle]}><WaterFill colors={tones} width={width} /></Animated.View>
         {/* At rest the card colour covers the left so the text stays readable and the colour pools at the price. */}
@@ -230,7 +218,8 @@ function PlanCard({ selected, onPress, title, price, unit, perMonth, note, badge
           {compact && ticket ? <LinearGradient colors={['#34D399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.saveBadge}><Text style={[styles.saveBadgeText, { color: '#FFFFFF' }]}>{`${ticket.top} ${ticket.bottom}`}</Text></LinearGradient> : null}
           {saveBadge ? <View style={[styles.saveBadge, { backgroundColor: selected ? 'rgba(255,255,255,0.22)' : `${colors.success}22` }]}><Text style={[styles.saveBadgeText, { color: selected ? '#FFFFFF' : colors.success }]}>{saveBadge}</Text></View> : null}
         </View>
-        <Text numberOfLines={discount ? 2 : 1} style={[styles.planNote, { color: muted }]}>{note}</Text>
+        {noteIcon ? <View style={styles.noteRow}>{noteIcon}<Text numberOfLines={2} style={[styles.planNote, styles.noteText, { color: muted }]}>{note}</Text></View>
+          : <Text numberOfLines={discount ? 2 : 1} style={[styles.planNote, { color: muted }]}>{note}</Text>}
       </View>
       {discount ? <View style={[styles.discountSticker, { backgroundColor: selected ? '#FFFFFF' : '#2563EB' }]}><Text style={[styles.discountText, { color: selected ? '#1D4ED8' : '#FFFFFF' }]}>{discount}</Text></View> : null}
       <View style={styles.planPriceColumn}>
@@ -264,6 +253,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // On short phones the hero shrinks and the intro line goes, so both plans still show without scrolling.
+  const windowWidth = useWindowDimensions().width;
   const compact = useWindowDimensions().height < 740;
   const { language } = useFit();
   const t = (key: TranslationKey) => translate(language, key);
@@ -274,6 +264,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const [error, setError] = React.useState<string | null>(null);
   const [previewBusy, setPreviewBusy] = React.useState(false);
 
+  const [featuresOpen, setFeaturesOpen] = React.useState(false);
   const [reloadingPlans, setReloadingPlans] = React.useState(false);
   const reloadPlans = async () => {
     setReloadingPlans(true);
@@ -295,6 +286,9 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   // Preview prices are illustrative; real purchases always use localized store products.
   const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
   const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
+  // "≈ 1.5 döner": the monthly price next to a local everyday food, shown instead of the plain trial note.
+  const deviceRegion = (() => { try { return guessRegion(Intl.DateTimeFormat().resolvedOptions().locale, language); } catch { return guessRegion('', language); } })();
+  const monthlyFood = monthly ? foodComparison({ region: deviceRegion, currency: monthly.currencyCode, price: monthly.price, language, converted: usePreviewPrices && !monthlyPackage }) : null;
   const monthlyPercent = giftOn ? pctOf(monthly, 'monthly') : 0;
   const annualPercent = giftOn ? pctOf(annual, 'annual') : 0;
   const savings = giftOn ? null : calculateAnnualSavingsPercent(monthly, annual);
@@ -417,7 +411,8 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               price={monthly.priceString}
               strike={wasPrice(monthly, 'monthly')}
               unit={t('premiumPerMonth')}
-              note={trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote')}
+              noteIcon={monthlyFood && foodKindFor(deviceRegion) ? <FoodIcon kind={foodKindFor(deviceRegion)!} size={30} /> : null}
+              note={monthlyFood ?? (trialDays !== null ? fillTrial(trialCopy.note, trialDays, monthly.priceString) : t('paywallMonthlyNote'))}
               ticket={trialDays !== null ? { top: fillTrial(trialCopy.ticketTop, trialDays, monthly.priceString), bottom: trialCopy.ticketBottom } : undefined}
               tones={MONTHLY_TONES}
               compact
@@ -466,9 +461,36 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {selectedProduct ? <StepRail filledThrough={0} items={termsCopy.steps[plan].map(([title, body], index) => ({ icon: PLAN_ICONS[index], title, body: fillTerms(body, selectedProduct.priceString) }))} /> : null}
         </Animated.View>}
 
-        {giftOn && monthly && annual ? <GiftWonCard language={language} percent={monthlyPercent} monthlyPercent={monthlyPercent} annualPercent={annualPercent} /> : null}
+        {giftOn && monthly && annual ? (() => {
+          // "43%" over "off", left aligned and set in one heavy lime colour; sized so the longer line fills the column.
+          const copy = giftCopy(language);
+          const number = language === 'tr' ? `%${monthlyPercent}` : `${monthlyPercent}%`;
+          const word = language === 'tr' ? copy.off.toLocaleLowerCase('tr') : copy.off.toLowerCase();
+          const em = (text: string) => Array.from(text).reduce((sum, ch) => {
+            const code = ch.codePointAt(0) ?? 0;
+            if (code >= 0x2E80) return sum + 1.08;
+            if (code >= 0x0400 && code <= 0x04FF) return sum + 0.74;
+            return sum + (ch === ' ' ? 0.3 : 0.6);
+          }, 0);
+          const columnWidth = Math.round((windowWidth - 40) * 0.52);
+          const size = Math.max(30, Math.min(68, Math.floor(columnWidth / Math.max(em(number), em(word)))));
+          return <Animated.View style={[styles.giftHero, titleEntrance]}>
+            <View style={{ width: columnWidth }}>
+              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftNumber, { fontSize: size, lineHeight: Math.round(size * 0.98) }]}>{number}</Text>
+              <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftNumber, { fontSize: size, lineHeight: Math.round(size * 0.98) }]}>{word}</Text>
+              <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
+                <Text numberOfLines={1} style={styles.seeFeaturesText}>{copy.seeFeatures}</Text>
+              </Pressable>
+            </View>
+            <View style={styles.giftArt} pointerEvents="none">
+              <Image source={require('@/assets/images/winter/kettlebell-santa.png')} resizeMode="contain" style={styles.kettlebell} />
+              <Image source={require('@/assets/images/winter/dumbbell.png')} resizeMode="contain" style={styles.dumbbell} />
+            </View>
+          </Animated.View>;
+        })() : null}
       </View>
     </ScrollView>
+    <FeaturesSheet visible={featuresOpen} onClose={() => setFeaturesOpen(false)} />
 
     <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} style={[styles.footer, styles.footerOffer, { paddingBottom: insets.bottom + 12, borderTopColor: colors.border }]}>
       {/* The plans sit on the page itself, with no bar behind them, right above the button. */}
@@ -514,6 +536,8 @@ const styles = StyleSheet.create({
   planWrap: {},
   plan: { borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', minHeight: 84 },
   planCompact: { minHeight: 0, paddingVertical: 11, borderRadius: 18 },
+  planTall: { minHeight: 172, paddingVertical: 32, borderRadius: 32 },
+  planRoomy: { minHeight: 132, paddingVertical: 24, borderRadius: 28 },
   planPriceCompact: { fontSize: 19 },
   planBadgeCompact: { top: -9, left: 14, paddingVertical: 3 },
   plansCompact: { gap: 12, marginTop: 0 },
@@ -524,6 +548,8 @@ const styles = StyleSheet.create({
   planTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   planTitle: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, letterSpacing: -0.4 },
   planNote: { fontFamily: 'Inter_500Medium', fontSize: 12.5, marginTop: 4 },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  noteText: { flexShrink: 1, fontFamily: 'Inter_600SemiBold' },
   discountSticker: { paddingHorizontal: 7, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   discountText: { fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   planPriceColumn: { alignItems: 'flex-end' },
@@ -537,6 +563,13 @@ const styles = StyleSheet.create({
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
+  giftHero: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 },
+  giftNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', letterSpacing: -2, textShadowColor: 'rgba(6,28,90,0.4)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 5 },
+  giftArt: { flex: 1, height: 150, marginLeft: 6 },
+  kettlebell: { position: 'absolute', right: 58, top: -14, width: 144, height: 148, transform: [{ rotate: '-4deg' }] },
+  dumbbell: { position: 'absolute', right: -6, top: 62, width: 110, height: 86, transform: [{ rotate: '8deg' }] },
+  seeFeatures: { alignSelf: 'flex-start', flexShrink: 0, marginTop: 14, paddingHorizontal: 18, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
+  seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   trialTitle: { textAlign: 'center', marginTop: 22, marginBottom: 20 },
