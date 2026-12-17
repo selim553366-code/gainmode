@@ -3,7 +3,7 @@ import React from 'react';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FEATURE_TONES } from '@/lib/featureTones';
 
-const SPARK = '#FFD54A';
+const SPARK = '#FFFFFF';
 
 /** A four-point sparkle centred on (x, y). */
 function Spark({ x, y, r }: { x: number; y: number; r: number }) {
@@ -15,6 +15,7 @@ function Spark({ x, y, r }: { x: number; y: number; r: number }) {
 export function FeatureIcon({ index, size = 44 }: { index: number; size?: number }) {
   const [from, to] = FEATURE_TONES[index] ?? FEATURE_TONES[0];
   const id = `fi${index}`;
+  // The only other colour is the tile's own, showing through the white glyph as its details.
   const ink = to;
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48">
@@ -47,19 +48,19 @@ export function FeatureIcon({ index, size = 44 }: { index: number; size?: number
             <Path d="M17 38 H13.5 Q10 38 10 34.5 V31" />
           </G>
           <Circle cx="24" cy="24" r="8.5" fill="#FFFFFF" />
-          <Circle cx="24" cy="25.5" r="4.4" fill="#F43F5E" />
-          <Path d="M24 21.6 Q25.6 18.6 28.4 19.4 Q27.4 22.2 24 21.6Z" fill="#86EFAC" />
+          <Circle cx="24" cy="25.5" r="4.4" fill={ink} />
+          <Path d="M24 21.6 Q25.6 18.6 28.4 19.4 Q27.4 22.2 24 21.6Z" fill={ink} />
         </G>
       ) : null}
       {index === 2 ? (
         <G>
           {/* a tilted dumbbell */}
-          <G transform="rotate(-35 24 25)">
+          <G transform="translate(24 25) rotate(-35) scale(1.2) translate(-24 -25)">
             <Rect x="12" y="23.3" width="24" height="3.4" rx="1.7" fill="#FFFFFF" />
             <Rect x="8" y="17" width="6" height="16" rx="3" fill="#FFFFFF" />
             <Rect x="34" y="17" width="6" height="16" rx="3" fill="#FFFFFF" />
-            <Rect x="14.4" y="19.2" width="3.6" height="11.6" rx="1.8" fill="#DDD6FE" />
-            <Rect x="30" y="19.2" width="3.6" height="11.6" rx="1.8" fill="#DDD6FE" />
+            <Rect x="14.4" y="19.2" width="3.6" height="11.6" rx="1.8" fill={ink} opacity={0.55} />
+            <Rect x="30" y="19.2" width="3.6" height="11.6" rx="1.8" fill={ink} opacity={0.55} />
           </G>
           <Spark x={38} y={10} r={5.5} />
           <Spark x={10} y={38} r={3.6} />
