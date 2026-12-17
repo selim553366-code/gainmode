@@ -13,10 +13,11 @@ import { SkyBackdrop } from '@/components/SkyBackdrop';
 import { ExerciseFormGuide, hasExerciseFormGuide } from '@/components/ExerciseFormGuide';
 import { ExerciseWeightProgressChart } from '@/components/ExerciseWeightProgressChart';
 import { useFit } from '@/context/FitContext';
+import { ExerciseEditSheet, draftWeight, type ExerciseDraft } from '@/components/ExerciseEditSheet';
 import { useColors } from '@/hooks/useColors';
 import { translate, type TranslationKey } from '@/lib/i18n';
 import { getExerciseWeightHistory } from '@/lib/exerciseWeightHistory';
-import { estimateExerciseCalories, type MuscleGroup } from '@/lib/workoutPlan';
+import { estimateExerciseCalories, parseExerciseWeight, type MuscleGroup } from '@/lib/workoutPlan';
 
 type BodySide = 'front' | 'back';
 const MUSCLE_TAP_HINT_SEEN_KEY = 'gainmode-muscle-tap-hint-seen';
@@ -93,7 +94,7 @@ export default function WorkoutSessionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
-  const { language, profile, workouts, dumbbellWeightHistory, toggleExercise, updateExercise } = useFit();
+  const { language, profile, workouts, dumbbellWeightHistory, toggleExercise, updateExercise, addExercise, removeExercise } = useFit();
   const workout = workouts.find((item) => item.id === workoutId);
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   const label = (value: string) => translate(language, value as Parameters<typeof translate>[1]) || value;
@@ -104,6 +105,7 @@ export default function WorkoutSessionScreen() {
   const [guideExercise, setGuideExercise] = React.useState<string | null>(null);
   const [expandedWeightChartId, setExpandedWeightChartId] = React.useState<string | null>(null);
   const [weightDrafts, setWeightDrafts] = React.useState<Record<string, string>>({});
+  const [sheet, setSheet] = React.useState<{ mode: 'add'; muscle: MuscleGroup } | { mode: 'edit'; exerciseId: string } | null>(null);
   const listAnimation = React.useRef(new Animated.Value(0)).current;
   const mapAnimation = React.useRef(new Animated.Value(1)).current;
   const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -176,6 +178,26 @@ export default function WorkoutSessionScreen() {
     Animated.timing(mapAnimation, { toValue: 1, duration: 240, useNativeDriver: true }).start();
   };
 
+  const editedExercise = sheet?.mode === 'edit' ? workout.exercises.find((item) => item.id === sheet.exerciseId) : undefined;
+  const sheetInitial: ExerciseDraft = sheet?.mode === 'edit' && editedExercise
+    ? { name: editedExercise.name, muscle: editedExercise.muscleGroup ?? 'other', sets: editedExercise.sets, reps: editedExercise.reps, weight: editedExercise.dumbbellWeightKg !== undefined ? String(editedExercise.dumbbellWeightKg) : '' }
+    : { name: '', muscle: sheet?.mode === 'add' ? sheet.muscle : 'other', sets: 3, reps: 10, weight: '' };
+  const saveSheet = (draft: ExerciseDraft) => {
+    triggerHaptic();
+    if (sheet?.mode === 'add') {
+      addExercise(workout.id, draft.name, draft.sets, draft.reps, { muscleGroup: draft.muscle, dumbbellWeightKg: draftWeight(draft) });
+    } else if (sheet?.mode === 'edit' && editedExercise) {
+      updateExercise(workout.id, editedExercise.id, {
+        ...(editedExercise.custom ? { name: draft.name } : {}),
+        sets: draft.sets,
+        reps: draft.reps,
+        dumbbellWeightKg: draft.weight.trim() ? draftWeight(draft) ?? editedExercise.dumbbellWeightKg ?? null : null,
+      });
+    }
+    setSheet(null);
+  };
+  const customExercises = workout.exercises.filter((item) => item.custom);
+
   const completeExercise = (exerciseId: string) => {
     const exercise = workout.exercises.find((item) => item.id === exerciseId);
     if (!exercise) return;
@@ -186,21 +208,118 @@ export default function WorkoutSessionScreen() {
   };
 
   const updateDumbbellWeight = (exerciseId: string, text: string) => {
-    const normalized = text.replace(',', '.').trim();
-    if (!normalized) {
-      updateExercise(workout.id, exerciseId, { dumbbellWeightKg: null });
-    } else {
-      const parsed = Number(normalized);
-      if (Number.isFinite(parsed) && parsed > 0 && parsed <= 100) {
-        updateExercise(workout.id, exerciseId, { dumbbellWeightKg: Math.round(parsed * 10) / 10 });
-      }
-    }
+    const parsed = parseExerciseWeight(text);
+    if (!text.trim()) updateExercise(workout.id, exerciseId, { dumbbellWeightKg: null });
+    else if (parsed !== undefined) updateExercise(workout.id, exerciseId, { dumbbellWeightKg: parsed });
     setWeightDrafts((current) => {
       if (!Object.prototype.hasOwnProperty.call(current, exerciseId)) return current;
       const next = { ...current };
       delete next[exerciseId];
       return next;
     });
+  };
+
+  const renderExercise = (exercise: (typeof workout.exercises)[number], index: number, animated: boolean) => {
+          const revealStart = Math.min(0.65, index * 0.1);
+          const revealEnd = Math.min(1, revealStart + 0.32);
+          const exerciseCalories = estimateExerciseCalories(workout, exercise, profile ?? undefined);
+           const exerciseWeightHistory = getExerciseWeightHistory(dumbbellWeightHistory, {
+             workoutId: workout.id,
+             exerciseId: exercise.id,
+             exerciseName: exercise.name,
+             muscleGroup: exercise.muscleGroup,
+           });
+           const previousDumbbellWeight = exerciseWeightHistory.length > 1
+             ? exerciseWeightHistory[exerciseWeightHistory.length - 2].weightKg
+             : null;
+           const dumbbellWeightIncrease = previousDumbbellWeight !== null && exercise.dumbbellWeightKg !== undefined
+             ? Math.round((exercise.dumbbellWeightKg - previousDumbbellWeight) * 10) / 10
+             : null;
+           const weightChartExpanded = expandedWeightChartId === exercise.id;
+           const usesWeight = profile?.equipment !== 'bodyweight' || Boolean(exercise.custom) || exercise.dumbbellWeightKg !== undefined || exerciseWeightHistory.length > 0;
+           const canShowWeightChart = usesWeight
+             && (exercise.dumbbellWeightKg !== undefined || exerciseWeightHistory.length > 0);
+          const ink = exercise.completed
+            ? { fg: '#FFFFFF', mf: 'rgba(255,255,255,0.8)', line: 'rgba(255,255,255,0.28)', chip: 'rgba(255,255,255,0.2)', chipBorder: 'rgba(255,255,255,0.32)', unit: '#FFFFFF' }
+            : { fg: colors.foreground, mf: colors.mutedForeground, line: colors.border, chip: colors.secondary, chipBorder: colors.border, unit: colors.accent };
+          return <Animated.View key={exercise.id} style={!animated ? undefined : {
+            opacity: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [0, 1], extrapolate: 'clamp' }),
+            transform: [{ translateY: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [18, 0], extrapolate: 'clamp' }) }],
+          }}>
+           <Card style={[styles.exerciseCard, exercise.completed ? { backgroundColor: '#16A34A' } : null]}>
+              <View style={styles.exerciseCardTop}>
+                <View style={styles.exerciseInfo}>
+                  <Text numberOfLines={2} style={[styles.exerciseName, { color: ink.fg }]}>{label(exercise.name)}</Text>
+                </View>
+                <Pressable testID={`exercise-edit-${exercise.id}`} accessibilityRole="button" accessibilityLabel={t('edit')} onPress={() => { triggerHaptic(); setSheet({ mode: 'edit', exerciseId: exercise.id }); }} hitSlop={6} scaleTo={0.94} style={[styles.editPill, { backgroundColor: ink.chip, borderColor: ink.chipBorder }]}>
+                  <Text style={[styles.editPillText, { color: ink.fg }]}>{t('edit')}</Text>
+                </Pressable>
+                <ExerciseCompletionButton
+                  completed={Boolean(exercise.completed)}
+                  colors={colors}
+                  label={t(exercise.completed ? 'markExerciseUndone' : 'markExerciseDone')}
+                  onPress={() => completeExercise(exercise.id)}
+                />
+              </View>
+              <View style={[styles.exerciseStats, { borderTopColor: ink.line }]}>
+                <View style={styles.exerciseStat}>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.sets}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('sets')}</Text>
+                </View>
+                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.reps}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('repetitions')}</Text>
+                </View>
+                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
+                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exerciseCalories}</Text>
+                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('caloriesShort')}</Text>
+                </View>
+              </View>
+              {hasExerciseFormGuide(exercise.name) ? <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('exerciseFormShow')}
+                onPress={() => setGuideExercise(exercise.name)}
+                style={[styles.formGuideButton, { borderTopColor: ink.line }]}
+              >
+                <Text style={[styles.formGuideButtonText, { color: ink.fg }]}>{t('exerciseFormShow')}</Text>
+                <View style={[styles.rowChevron, { backgroundColor: ink.chip }]}><Ionicons name="chevron-forward" size={15} color={ink.fg} /></View>
+              </Pressable> : null}
+                {usesWeight ? <View style={[styles.dumbbellWeightRow, { borderTopColor: ink.line }]}>
+                 <View style={styles.dumbbellWeightCopy}>
+                   <Text style={[styles.dumbbellWeightTitle, { color: ink.fg }]}>{t('exerciseDumbbellWeight')}</Text>
+                   <Text style={[styles.dumbbellWeightHint, { color: ink.mf }]}>{t('exerciseDumbbellWeightHint')}</Text>
+                 </View>
+                 <View style={[styles.dumbbellWeightInputShell, { backgroundColor: ink.chip, borderColor: ink.chipBorder }]}>
+                   <TextInput
+                     accessibilityLabel={t('exerciseDumbbellWeight')}
+                      value={Object.prototype.hasOwnProperty.call(weightDrafts, exercise.id)
+                        ? weightDrafts[exercise.id]
+                        : exercise.dumbbellWeightKg !== undefined ? String(exercise.dumbbellWeightKg) : ''}
+                      onChangeText={(text) => setWeightDrafts((current) => ({ ...current, [exercise.id]: text }))}
+                      onEndEditing={({ nativeEvent }) => updateDumbbellWeight(exercise.id, nativeEvent.text)}
+                     keyboardType="decimal-pad"
+                     placeholder="—"
+                     placeholderTextColor={ink.mf}
+                     style={[styles.dumbbellWeightInput, { color: ink.fg }]}
+                   />
+                   <Text style={[styles.dumbbellWeightUnit, { color: ink.unit }]}>kg</Text>
+                 </View>
+               </View> : null}
+               {usesWeight && dumbbellWeightIncrease !== null ? <Text style={[styles.dumbbellWeightIncrease, { color: dumbbellWeightIncrease >= 0 ? colors.success : colors.orange }]}>{t('exerciseDumbbellIncrease')}: {dumbbellWeightIncrease >= 0 ? '+' : ''}{dumbbellWeightIncrease} kg</Text> : null}
+                 {canShowWeightChart ? <Pressable
+                   testID={`exercise-weight-chart-toggle-${exercise.id}`}
+                   accessibilityRole="button"
+                   accessibilityState={{ expanded: weightChartExpanded }}
+                   accessibilityLabel={t(weightChartExpanded ? 'exerciseWeightProgressHide' : 'exerciseWeightProgressShow')}
+                   onPress={() => setExpandedWeightChartId(weightChartExpanded ? null : exercise.id)}
+                   style={[styles.weightChartToggle, { borderColor: `${colors.accent}40`, backgroundColor: `${colors.accent}12` }]}
+                 >
+                   <Ionicons name={weightChartExpanded ? 'chevron-up' : 'analytics-outline'} size={14} color={colors.accent} />
+                   <Text style={[styles.weightChartToggleText, { color: colors.accent }]}>{t(weightChartExpanded ? 'exerciseWeightProgressHide' : 'exerciseWeightProgressShow')}</Text>
+                 </Pressable> : null}
+             {weightChartExpanded ? <ExerciseWeightProgressChart entries={exerciseWeightHistory} language={language} /> : null}
+          </Card>
+        </Animated.View>;
   };
 
   return <View style={styles.page}>
@@ -272,6 +391,14 @@ export default function WorkoutSessionScreen() {
           <Text style={[styles.mapCtaText, { color: colors.accent }]}>{t('clickToViewWorkouts')}</Text>
         </View>
       </Card>
+      <Pressable testID="add-custom-exercise" accessibilityRole="button" onPress={() => { triggerHaptic(); setSheet({ mode: 'add', muscle: 'other' }); }} scaleTo={0.98} style={[styles.addExercise, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.addExerciseIcon, { backgroundColor: colors.accent }]}><Ionicons name="add" size={22} color={colors.accentForeground} /></View>
+        <Text style={[styles.addExerciseText, { color: colors.foreground }]}>{t('customExerciseAdd')}</Text>
+      </Pressable>
+      {customExercises.length ? <View style={styles.myExercises}>
+        <Text style={[styles.sectionTitle, styles.myExercisesTitle, { color: colors.foreground }]}>{t('customExerciseMine')}</Text>
+        {customExercises.map((exercise, index) => renderExercise(exercise, index, false))}
+      </View> : null}
       </Animated.View> : null}
 
       {selectedMuscle ? <Animated.View style={{
@@ -283,110 +410,26 @@ export default function WorkoutSessionScreen() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t(muscleLabels[selectedMuscle])}</Text>
             <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>{selectedExercises.length} {t('exercises')}</Text>
           </View>
+          <Pressable testID="add-muscle-exercise" accessibilityRole="button" accessibilityLabel={t('customExerciseAdd')} onPress={() => { triggerHaptic(); setSheet({ mode: 'add', muscle: selectedMuscle }); }} hitSlop={8} style={[styles.closeButton, { backgroundColor: colors.accent, marginRight: 8 }]}>
+            <Ionicons name="add" size={22} color={colors.accentForeground} />
+          </Pressable>
           <Pressable testID="close-muscle-exercises" accessibilityRole="button" accessibilityLabel={t('close')} onPress={closeMuscle} hitSlop={8} style={[styles.closeButton, { backgroundColor: colors.card }]}>
             <Ionicons name="close" size={20} color={colors.foreground} />
           </Pressable>
         </View>
-        {selectedExercises.map((exercise, index) => {
-          const revealStart = Math.min(0.65, index * 0.1);
-          const revealEnd = Math.min(1, revealStart + 0.32);
-          const exerciseCalories = estimateExerciseCalories(workout, exercise, profile ?? undefined);
-           const exerciseWeightHistory = getExerciseWeightHistory(dumbbellWeightHistory, {
-             workoutId: workout.id,
-             exerciseId: exercise.id,
-             exerciseName: exercise.name,
-             muscleGroup: exercise.muscleGroup,
-           });
-           const previousDumbbellWeight = exerciseWeightHistory.length > 1
-             ? exerciseWeightHistory[exerciseWeightHistory.length - 2].weightKg
-             : null;
-           const dumbbellWeightIncrease = previousDumbbellWeight !== null && exercise.dumbbellWeightKg !== undefined
-             ? Math.round((exercise.dumbbellWeightKg - previousDumbbellWeight) * 10) / 10
-             : null;
-           const weightChartExpanded = expandedWeightChartId === exercise.id;
-           const canShowWeightChart = profile?.equipment !== 'bodyweight'
-             && (exercise.dumbbellWeightKg !== undefined || exerciseWeightHistory.length > 0);
-          const ink = exercise.completed
-            ? { fg: '#FFFFFF', mf: 'rgba(255,255,255,0.8)', line: 'rgba(255,255,255,0.28)', chip: 'rgba(255,255,255,0.2)', chipBorder: 'rgba(255,255,255,0.32)', unit: '#FFFFFF' }
-            : { fg: colors.foreground, mf: colors.mutedForeground, line: colors.border, chip: colors.secondary, chipBorder: colors.border, unit: colors.accent };
-          return <Animated.View key={exercise.id} style={{
-            opacity: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [0, 1], extrapolate: 'clamp' }),
-            transform: [{ translateY: listAnimation.interpolate({ inputRange: [revealStart, revealEnd], outputRange: [18, 0], extrapolate: 'clamp' }) }],
-          }}>
-           <Card style={[styles.exerciseCard, exercise.completed ? { backgroundColor: '#16A34A' } : null]}>
-              <View style={styles.exerciseCardTop}>
-                <View style={styles.exerciseInfo}>
-                  <Text numberOfLines={2} style={[styles.exerciseName, { color: ink.fg }]}>{label(exercise.name)}</Text>
-                </View>
-                <ExerciseCompletionButton
-                  completed={Boolean(exercise.completed)}
-                  colors={colors}
-                  label={t(exercise.completed ? 'markExerciseUndone' : 'markExerciseDone')}
-                  onPress={() => completeExercise(exercise.id)}
-                />
-              </View>
-              <View style={[styles.exerciseStats, { borderTopColor: ink.line }]}>
-                <View style={styles.exerciseStat}>
-                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.sets}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('sets')}</Text>
-                </View>
-                <View style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
-                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exercise.reps}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('repetitions')}</Text>
-                </View>
-                <View accessibilityLabel={`${label(exercise.name)}: ${exerciseCalories} ${t('caloriesShort')}`} style={[styles.exerciseStat, styles.exerciseStatDivided, { borderLeftColor: ink.line }]}>
-                  <Text style={[styles.exerciseStatValue, { color: ink.fg }]}>{exerciseCalories}</Text>
-                  <Text style={[styles.exerciseStatLabel, { color: ink.mf }]}>{t('caloriesShort')}</Text>
-                </View>
-              </View>
-              {hasExerciseFormGuide(exercise.name) ? <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('exerciseFormShow')}
-                onPress={() => setGuideExercise(exercise.name)}
-                style={[styles.formGuideButton, { borderTopColor: ink.line }]}
-              >
-                <Text style={[styles.formGuideButtonText, { color: ink.fg }]}>{t('exerciseFormShow')}</Text>
-                <View style={[styles.rowChevron, { backgroundColor: ink.chip }]}><Ionicons name="chevron-forward" size={15} color={ink.fg} /></View>
-              </Pressable> : null}
-                {profile?.equipment !== 'bodyweight' ? <View style={[styles.dumbbellWeightRow, { borderTopColor: ink.line }]}>
-                 <View style={styles.dumbbellWeightCopy}>
-                   <Text style={[styles.dumbbellWeightTitle, { color: ink.fg }]}>{t('exerciseDumbbellWeight')}</Text>
-                   <Text style={[styles.dumbbellWeightHint, { color: ink.mf }]}>{t('exerciseDumbbellWeightHint')}</Text>
-                 </View>
-                 <View style={[styles.dumbbellWeightInputShell, { backgroundColor: ink.chip, borderColor: ink.chipBorder }]}>
-                   <TextInput
-                     accessibilityLabel={t('exerciseDumbbellWeight')}
-                      value={Object.prototype.hasOwnProperty.call(weightDrafts, exercise.id)
-                        ? weightDrafts[exercise.id]
-                        : exercise.dumbbellWeightKg !== undefined ? String(exercise.dumbbellWeightKg) : ''}
-                      onChangeText={(text) => setWeightDrafts((current) => ({ ...current, [exercise.id]: text }))}
-                      onEndEditing={({ nativeEvent }) => updateDumbbellWeight(exercise.id, nativeEvent.text)}
-                     keyboardType="decimal-pad"
-                     placeholder="—"
-                     placeholderTextColor={ink.mf}
-                     style={[styles.dumbbellWeightInput, { color: ink.fg }]}
-                   />
-                   <Text style={[styles.dumbbellWeightUnit, { color: ink.unit }]}>kg</Text>
-                 </View>
-               </View> : null}
-               {profile?.equipment !== 'bodyweight' && dumbbellWeightIncrease !== null ? <Text style={[styles.dumbbellWeightIncrease, { color: dumbbellWeightIncrease >= 0 ? colors.success : colors.orange }]}>{t('exerciseDumbbellIncrease')}: {dumbbellWeightIncrease >= 0 ? '+' : ''}{dumbbellWeightIncrease} kg</Text> : null}
-                 {canShowWeightChart ? <Pressable
-                   testID={`exercise-weight-chart-toggle-${exercise.id}`}
-                   accessibilityRole="button"
-                   accessibilityState={{ expanded: weightChartExpanded }}
-                   accessibilityLabel={t(weightChartExpanded ? 'exerciseWeightProgressHide' : 'exerciseWeightProgressShow')}
-                   onPress={() => setExpandedWeightChartId(weightChartExpanded ? null : exercise.id)}
-                   style={[styles.weightChartToggle, { borderColor: `${colors.accent}40`, backgroundColor: `${colors.accent}12` }]}
-                 >
-                   <Ionicons name={weightChartExpanded ? 'chevron-up' : 'analytics-outline'} size={14} color={colors.accent} />
-                   <Text style={[styles.weightChartToggleText, { color: colors.accent }]}>{t(weightChartExpanded ? 'exerciseWeightProgressHide' : 'exerciseWeightProgressShow')}</Text>
-                 </Pressable> : null}
-             {weightChartExpanded ? <ExerciseWeightProgressChart entries={exerciseWeightHistory} language={language} /> : null}
-          </Card>
-        </Animated.View>;
-        })}
+        {selectedExercises.map((exercise, index) => renderExercise(exercise, index, true))}
       </Animated.View> : null}
     </ScrollView>
+    <ExerciseEditSheet
+      visible={sheet !== null}
+      mode={sheet?.mode ?? 'add'}
+      initial={sheetInitial}
+      canRename={sheet?.mode === 'add' || Boolean(editedExercise?.custom)}
+      showWeight
+      onSave={saveSheet}
+      onRemove={editedExercise ? () => { removeExercise(workout.id, editedExercise.id); setSheet(null); } : undefined}
+      onClose={() => setSheet(null)}
+    />
     <ExerciseFormGuide visible={Boolean(guideExercise)} exerciseName={guideExercise ?? 'exercisePlank'} language={language} onClose={() => setGuideExercise(null)} />
     <CelebrationBurst visible={celebrating} title={t('workoutCompleteTitle')} subtitle={t('workoutCompleteSubtitle')} onDone={() => { setCelebrating(false); void offerQueuedWidget({ afterWorkout: true }); }} />
   </View>;
@@ -419,6 +462,13 @@ const styles = StyleSheet.create({
   closeButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   exerciseHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
   exerciseCard: { padding: 16, marginBottom: 12, borderRadius: 28, borderWidth: 0 },
+  editPill: { height: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  editPillText: { fontFamily: 'Inter_700Bold', fontSize: 12.5 },
+  addExercise: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 22, borderWidth: 1, paddingHorizontal: 14, marginBottom: 18 },
+  addExerciseIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  addExerciseText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16 },
+  myExercises: { marginTop: 4 },
+  myExercisesTitle: { marginBottom: 12, paddingHorizontal: 2 },
   exerciseCardTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   exerciseInfo: { flex: 1, minWidth: 0 },
   exerciseName: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, lineHeight: 22, letterSpacing: -0.6 },

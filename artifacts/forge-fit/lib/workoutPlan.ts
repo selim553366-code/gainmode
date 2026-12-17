@@ -270,6 +270,28 @@ function preferredDayNames(profile: Profile, count: number) {
 
 export const MIN_WORKOUT_SETS = 1;
 export const MAX_WORKOUT_SETS = 3;
+/** What a person may set by hand on a single exercise. The generated plan itself stays between one and three sets. */
+export const MAX_EXERCISE_SETS = 8;
+export const MAX_EXERCISE_REPS = 100;
+export const MAX_EXERCISE_WEIGHT_KG = 300;
+
+export function clampExerciseSets(value: number, fallback = 3) {
+  const safe = Number.isFinite(value) ? Math.round(value) : fallback;
+  return Math.min(MAX_EXERCISE_SETS, Math.max(1, safe));
+}
+
+export function clampExerciseReps(value: number, fallback = 10) {
+  const safe = Number.isFinite(value) ? Math.round(value) : fallback;
+  return Math.min(MAX_EXERCISE_REPS, Math.max(1, safe));
+}
+
+/** A weight in kilograms rounded to 0.1, or undefined when it is empty or out of range. */
+export function parseExerciseWeight(value: string | number | null | undefined): number | undefined {
+  if (value === null || value === undefined) return undefined;
+  const parsed = typeof value === 'number' ? value : Number(String(value).replace(',', '.').trim());
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > MAX_EXERCISE_WEIGHT_KG) return undefined;
+  return Math.round(parsed * 10) / 10;
+}
 
 export function clampWorkoutSets(value: number, fallback = 2) {
   const safeValue = Number.isFinite(value) ? Math.round(value) : fallback;
@@ -315,12 +337,22 @@ export function sanitizeWorkoutSplits(workouts: Workout[]) {
   });
 }
 
-export function addExerciseToPlan(workouts: Workout[], workoutId: string, name: string, sets = 3, reps = 10) {
-  const trimmedName = name.trim();
+/**
+ * Adds an exercise the person named themselves to one workout. Its sets and reps are its own: the other
+ * exercises keep what they have.
+ */
+export function addExerciseToPlan(
+  workouts: Workout[],
+  workoutId: string,
+  name: string,
+  sets = 3,
+  reps = 10,
+  options: { muscleGroup?: MuscleGroup; dumbbellWeightKg?: number } = {},
+) {
+  const trimmedName = name.trim().slice(0, 60);
   if (!trimmedName) return workouts;
 
-  const sharedSets = getSharedWorkoutSets(workouts, clampWorkoutSets(sets));
-  return normalizeWorkoutSets(workouts, sharedSets).map((workout) => workout.id === workoutId
+  return workouts.map((workout) => workout.id === workoutId
     ? {
       ...workout,
       completed: false,
@@ -329,11 +361,12 @@ export function addExerciseToPlan(workouts: Workout[], workoutId: string, name: 
         {
           id: `${Date.now()}-${Math.random()}`,
           name: trimmedName,
-          sets: sharedSets,
-          reps: Math.max(1, Math.round(reps)),
-          muscleGroup: 'other' as MuscleGroup,
+          sets: clampExerciseSets(sets),
+          reps: clampExerciseReps(reps),
+          muscleGroup: options.muscleGroup ?? ('other' as MuscleGroup),
           completed: false,
-           dumbbellWeightKg: undefined,
+          dumbbellWeightKg: parseExerciseWeight(options.dumbbellWeightKg),
+          custom: true,
         },
       ],
     }
