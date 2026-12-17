@@ -27,6 +27,8 @@ import { ChargeButton } from '@/components/ChargeButton';
 import { SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { giftCopy } from '@/lib/santaGift';
+import { FEATURE_TONES } from '@/lib/featureTones';
+import { PressableScale as Pressable } from '@/components/Motion';
 import { SkyBackdrop } from '@/components/SkyBackdrop';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -141,7 +143,7 @@ function UnlockRow({ icon, label, body, index, clock, compact }: { icon: IconNam
   });
   return <Animated.View style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }, rowStyle]}>
     <Animated.View style={[styles.rowWash, { backgroundColor: `${colors.success}1A` }, washStyle]} />
-    <LinearGradient colors={[colors.accent, '#123A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
+    <LinearGradient colors={FEATURE_TONES[index]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
       <Ionicons name={icon} size={16} color="#FFFFFF" />
     </LinearGradient>
     <View style={styles.rowCopy}>
@@ -270,7 +272,9 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
       {unlocked.map((item, index) => <UnlockRow key={item.key} icon={item.icon} label={t(item.key)} body={t(item.body)} index={index} clock={clock} compact={compact} />)}
     </View>
     <Animated.View style={[styles.ctaWrap, ctaStyle]}>
-      <ChargeButton testID="welcome-continue" label={t('paywallWelcomeCta')} tones={['#2563EB', '#38BDF8']} onPress={() => doneRef.current()} />
+      <Pressable testID="welcome-continue" accessibilityRole="button" onPress={() => doneRef.current()} scaleTo={0.98} style={[styles.cta, { backgroundColor: colors.foreground }]}>
+        <Text style={[styles.ctaText, { color: colors.background }]}>{t('paywallWelcomeCta')}</Text>
+      </Pressable>
     </Animated.View>
   </View>;
 
@@ -302,5 +306,7 @@ const styles = StyleSheet.create({
   rowState: { width: 28, height: 28 },
   center: { alignItems: 'center', justifyContent: 'center' },
   checkTile: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  cta: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { fontFamily: 'Inter_700Bold', fontSize: 17 },
   ctaWrap: { marginTop: 'auto', paddingTop: 12 },
 });

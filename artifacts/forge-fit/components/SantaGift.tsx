@@ -267,7 +267,6 @@ export function SantaGift({ language, monthlyGift, annualGift, monthlyRegular, a
       {/* the reward */}
       <Animated.View pointerEvents={phase === 'revealed' ? 'auto' : 'none'} style={[styles.claimWrap, { bottom: insets.bottom + 26 }, claimStyle]}>
         <Pressable accessibilityRole="button" onPress={onClaim} scaleTo={0.97} style={styles.claim}>
-          <LinearGradient colors={['#2563EB', '#38BDF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Animated.View pointerEvents="none" style={[styles.shimmer, shimmerStyle]} />
           <Text style={styles.claimText}>{copy.claim}</Text>
         </Pressable>
@@ -303,8 +302,8 @@ const styles = StyleSheet.create({
   scratchLabel: { color: 'rgba(60,70,90,0.55)', fontFamily: 'Inter_700Bold', fontSize: 20, letterSpacing: 6 },
   until: { color: '#8A8296', fontFamily: 'Inter_500Medium', fontSize: 11.5, marginTop: 4 },
   claimWrap: { position: 'absolute', left: 24, right: 24, zIndex: 10, alignItems: 'center', gap: 10 },
-  claim: { alignSelf: 'stretch', height: 60, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
-  claimText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 18, letterSpacing: -0.2 },
+  claim: { alignSelf: 'stretch', height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0D12', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  claimText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 17 },
   shimmer: { position: 'absolute', top: -10, bottom: -10, width: 46, backgroundColor: 'rgba(255,255,255,0.28)' },
   claimSub: { color: 'rgba(255,255,255,0.8)', fontFamily: 'Inter_500Medium', fontSize: 13 },
 });
