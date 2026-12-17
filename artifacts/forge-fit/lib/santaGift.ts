@@ -20,6 +20,7 @@ type Copy = {
   claim: string; claimSub: string; skip: string;
   bannerTitle: string; bannerBody: string;
   wonEyebrow: string; wonTitle: string; wonSub: string; annualName: string;
+  headline: string; seeFeatures: string; featuresTitle: string; close: string;
 };
 
 const COPY: Record<Language, Copy> = {
@@ -29,6 +30,7 @@ const COPY: Record<Language, Copy> = {
     claim: 'Hediyemi al, indirimi kap', claimSub: 'Daha güçlü bir sen, daha az fiyata.', skip: 'Şimdi değil',
     bannerTitle: 'Noel Baba fiyatı aktif', bannerBody: 'Hediyen uygulandı.',
     wonEyebrow: 'NOEL BABA HEDİYESİ', wonTitle: 'İndirimi kazandın!', wonSub: 'Yeni yıl fiyatı artık senin.', annualName: 'Yeni Yıl, Yeni Sen',
+    headline: '%{p} İNDİRİM!', seeFeatures: 'Özellikleri gör', featuresTitle: 'GainMode Access ile neler açılıyor', close: 'Kapat',
   },
   en: {
     eyebrow: 'SANTA’S GIFT TICKET', title: 'Santa has a gift for you', scratchHint: 'Scratch with your finger and see what you got',
@@ -36,6 +38,7 @@ const COPY: Record<Language, Copy> = {
     claim: 'Unwrap my discount', claimSub: 'A stronger you, for a lot less.', skip: 'Maybe later',
     bannerTitle: 'Santa’s price is on', bannerBody: 'Your gift is applied.',
     wonEyebrow: 'SANTA’S GIFT', wonTitle: 'You won the discount!', wonSub: 'Your new-year price is locked in.', annualName: 'New Year, New You',
+    headline: '{p}% OFF!', seeFeatures: 'See the features', featuresTitle: 'What GainMode Access unlocks', close: 'Close',
   },
   de: {
     eyebrow: 'WEIHNACHTSMANN-TICKET', title: 'Der Weihnachtsmann hat ein Geschenk für dich', scratchHint: 'Rubbel mit dem Finger und schau, was drin ist',
@@ -43,6 +46,7 @@ const COPY: Record<Language, Copy> = {
     claim: 'Geschenk auspacken, Rabatt sichern', claimSub: 'Ein stärkeres Du, für viel weniger.', skip: 'Später',
     bannerTitle: 'Weihnachtspreis aktiv', bannerBody: 'Dein Geschenk ist angewendet.',
     wonEyebrow: 'GESCHENK VOM WEIHNACHTSMANN', wonTitle: 'Rabatt gewonnen!', wonSub: 'Dein Neujahrspreis gehört dir.', annualName: 'Neues Jahr, neues Du',
+    headline: '{p}% RABATT!', seeFeatures: 'Funktionen ansehen', featuresTitle: 'Das schaltet GainMode Access frei', close: 'Schließen',
   },
   fr: {
     eyebrow: 'TICKET DU PÈRE NOËL', title: 'Le Père Noël a un cadeau pour toi', scratchHint: 'Gratte avec ton doigt et découvre ton cadeau',
@@ -50,6 +54,7 @@ const COPY: Record<Language, Copy> = {
     claim: 'Déballer ma réduction', claimSub: 'Un toi plus fort, pour bien moins cher.', skip: 'Plus tard',
     bannerTitle: 'Prix du Père Noël activé', bannerBody: 'Ton cadeau est appliqué.',
     wonEyebrow: 'CADEAU DU PÈRE NOËL', wonTitle: 'Réduction gagnée !', wonSub: 'Ton prix de nouvelle année est à toi.', annualName: 'Nouvelle année, nouveau toi',
+    headline: '-{p}% !', seeFeatures: 'Voir les fonctions', featuresTitle: 'Ce que débloque GainMode Access', close: 'Fermer',
   },
   es: {
     eyebrow: 'TICKET DE PAPÁ NOEL', title: 'Papá Noel tiene un regalo para ti', scratchHint: 'Rasca con el dedo y descubre qué te tocó',
@@ -57,6 +62,7 @@ const COPY: Record<Language, Copy> = {
     claim: 'Abrir mi descuento', claimSub: 'Un tú más fuerte, por mucho menos.', skip: 'Ahora no',
     bannerTitle: 'Precio de Papá Noel activo', bannerBody: 'Tu regalo está aplicado.',
     wonEyebrow: 'REGALO DE PAPÁ NOEL', wonTitle: '¡Ganaste el descuento!', wonSub: 'Tu precio de año nuevo ya es tuyo.', annualName: 'Año nuevo, nuevo tú',
+    headline: '¡{p}% DTO!', seeFeatures: 'Ver las funciones', featuresTitle: 'Lo que desbloquea GainMode Access', close: 'Cerrar',
   },
 };
 

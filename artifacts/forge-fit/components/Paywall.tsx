@@ -23,6 +23,7 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
+import { FeaturesSheet } from '@/components/FeaturesSheet';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
@@ -255,6 +256,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const [error, setError] = React.useState<string | null>(null);
   const [previewBusy, setPreviewBusy] = React.useState(false);
 
+  const [featuresOpen, setFeaturesOpen] = React.useState(false);
   const [reloadingPlans, setReloadingPlans] = React.useState(false);
   const reloadPlans = async () => {
     setReloadingPlans(true);
@@ -447,8 +449,15 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {selectedProduct ? <StepRail filledThrough={0} items={termsCopy.steps[plan].map(([title, body], index) => ({ icon: PLAN_ICONS[index], title, body: fillTerms(body, selectedProduct.priceString) }))} /> : null}
         </Animated.View>}
 
+        {giftOn && monthly && annual ? <Animated.View style={[styles.giftHero, titleEntrance]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.giftHeadline}>{giftCopy(language).headline.replace('{p}', String(monthlyPercent))}</Text>
+          <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>
+            <Text style={styles.seeFeaturesText}>{giftCopy(language).seeFeatures}</Text>
+          </Pressable>
+        </Animated.View> : null}
       </View>
     </ScrollView>
+    <FeaturesSheet visible={featuresOpen} onClose={() => setFeaturesOpen(false)} />
 
     <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)} style={[styles.footer, styles.footerOffer, { paddingBottom: insets.bottom + 12, borderTopColor: colors.border }]}>
       {/* The plans sit on the page itself, with no bar behind them, right above the button. */}
@@ -518,6 +527,10 @@ const styles = StyleSheet.create({
   saveBadgeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 10, letterSpacing: 0.4 },
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
+  giftHero: { alignItems: 'center', marginTop: 56, gap: 18 },
+  giftHeadline: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', fontSize: 64, lineHeight: 70, letterSpacing: -2.5, textAlign: 'center', textShadowColor: 'rgba(8,30,100,0.4)', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 14 },
+  seeFeatures: { paddingHorizontal: 22, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
+  seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
   subscribe: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   subscribeText: { fontFamily: 'Inter_800ExtraBold', fontSize: 16, letterSpacing: -0.2 },
   trialTitle: { textAlign: 'center', marginTop: 22, marginBottom: 20 },
