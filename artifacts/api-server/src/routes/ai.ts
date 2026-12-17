@@ -36,8 +36,8 @@ type RateLimitBucket = {
 type AnthropicUsage = {
   input_tokens?: number;
   output_tokens?: number;
-  cache_read_input_tokens?: number;
-  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
 };
 
 const rateLimitBuckets = new Map<string, RateLimitBucket>();
