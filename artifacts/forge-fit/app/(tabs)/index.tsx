@@ -4,6 +4,7 @@ import { SnowCap, SnowFall } from '@/components/Snow';
 import { countdownCopy, seasonGreeting } from '@/lib/season';
 import React from 'react';
 import { BlurView } from 'expo-blur';
+import { SoftBlob } from '@/components/SoftBlob';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableScale as Pressable } from '@/components/Motion';
@@ -184,7 +185,6 @@ function MealBar({ language }: { language: Language }) {
   const colors = useColors();
   const [puff, setPuff] = React.useState(0);
   const dark = colors.colorScheme === 'dark';
-  const edge = { bottom: -42 };
   const wash = dark ? ['rgba(59,130,246,0.38)', 'rgba(59,130,246,0.1)', 'rgba(15,27,51,0)'] : ['rgba(59,130,246,0.34)', 'rgba(147,197,253,0.16)', 'rgba(255,255,255,0)'];
   return <View><Pressable
     testID="analyze-meal-photo"
@@ -195,8 +195,8 @@ function MealBar({ language }: { language: Language }) {
     style={[styles.heroAction, { backgroundColor: dark ? '#0F1B33' : '#DCEBFF', borderColor: dark ? 'rgba(96,165,250,0.25)' : 'rgba(59,130,246,0.18)' }]}
   >
     <View style={styles.heroBlobs} pointerEvents="none">
-      <View style={[styles.heroBlob, edge, { left: '8%', width: '54%', height: 78, backgroundColor: '#3B82F6', opacity: dark ? 0.7 : 0.6 }]} />
-      <View style={[styles.heroBlob, edge, { right: '-6%', width: '48%', height: 70, backgroundColor: '#60A5FA', opacity: dark ? 0.55 : 0.6 }]} />
+      <SoftBlob color="#3B82F6" opacity={dark ? 0.85 : 0.75} style={{ bottom: -70, left: '-6%', width: '76%', height: 140 }} />
+      <SoftBlob color="#60A5FA" opacity={dark ? 0.7 : 0.75} style={{ bottom: -65, right: '-16%', width: '68%', height: 130 }} />
       <BlurView intensity={55} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       <LinearGradient pointerEvents="none" colors={[...wash].reverse() as [string, string, string]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
     </View>

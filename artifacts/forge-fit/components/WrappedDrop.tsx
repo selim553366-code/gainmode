@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { ChevronRight, X } from 'lucide-react-native';
 import { BlurView } from 'expo-blur';
+import { SoftBlob } from '@/components/SoftBlob';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale as Pressable, EASE_OUT } from '@/components/Motion';
 import { triggerHaptic } from '@/components/FitUI';
@@ -38,9 +39,9 @@ export function WrappedDrop({ language }: { language: Language }) {
   const dismiss = () => { if (!preview) markWrappedSeen(weekKey); setVisible(false); };
   return <Animated.View entering={SlideInUp.duration(650).easing(EASE_OUT)} exiting={SlideOutUp.duration(300)} style={[styles.card, { top: insets.top + 8 }]}>
     <View style={styles.blobs} pointerEvents="none">
-      <View style={[styles.blob, { left: -40, top: -50, width: 150, height: 150, backgroundColor: '#2F6BFF' }]} />
-      <View style={[styles.blob, { left: 170, top: 20, width: 130, height: 110, backgroundColor: '#3B82F6', opacity: 0.7 }]} />
-      <View style={[styles.blob, { right: -50, top: -40, width: 130, height: 130, backgroundColor: '#1D4ED8' }]} />
+      <SoftBlob color="#2F6BFF" style={{ left: -70, top: -85, width: 230, height: 230 }} />
+      <SoftBlob color="#3B82F6" opacity={0.75} style={{ left: 140, top: -10, width: 200, height: 170 }} />
+      <SoftBlob color="#1D4ED8" style={{ right: -80, top: -75, width: 210, height: 210 }} />
       <BlurView intensity={42} tint="dark" style={StyleSheet.absoluteFill} />
     </View>
     <Pressable accessibilityRole="button" onPress={() => { triggerHaptic(); router.push('/wrapped'); setVisible(false); }} scaleTo={0.98} style={styles.main}>
