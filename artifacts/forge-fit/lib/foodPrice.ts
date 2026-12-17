@@ -1,4 +1,6 @@
 import type { Language } from './i18n.ts';
+// @ts-ignore node's test runner needs the explicit extension
+import { getActiveExtraLanguage } from './i18nExtra.ts';
 
 /**
  * "About 1.5 döner" for the monthly plan: the price put next to a local everyday food. The food prices are
@@ -61,4 +63,16 @@ export function foodComparison({ region, currency, price, language, converted = 
   let amount = String(half);
   try { amount = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(half); } catch { /* keep the plain number */ }
   return text.about.replace('{n}', amount).replace('{food}', entry.food);
+}
+
+const LANGUAGE_REGION: Record<string, string> = {
+  tr: 'TR', en: 'US', de: 'DE', fr: 'FR', es: 'ES', pt: 'BR', it: 'IT', nl: 'NL', pl: 'PL', ja: 'JP', ko: 'KR', id: 'ID',
+};
+
+/** The country the person most likely is in: the device locale's region, else the one that speaks the app language. */
+export function guessRegion(locale: string, language: Language): string | null {
+  const fromLocale = regionFromLocale(locale);
+  if (fromLocale) return fromLocale;
+  const extra = language === 'en' ? getActiveExtraLanguage() : null;
+  return LANGUAGE_REGION[extra ?? language] ?? null;
 }

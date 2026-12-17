@@ -23,7 +23,7 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
-import { foodComparison, regionFromLocale } from '@/lib/foodPrice';
+import { foodComparison, guessRegion } from '@/lib/foodPrice';
 import { FeaturesSheet } from '@/components/FeaturesSheet';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
@@ -283,7 +283,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const monthly: DisplayProduct | undefined = monthlyPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_MONTHLY : REGULAR_MONTHLY) : undefined);
   const annual: DisplayProduct | undefined = annualPackage?.product ?? (usePreviewPrices ? getPremiumPreviewProduct(language, giftOn ? GIFT_ANNUAL : REGULAR_ANNUAL) : undefined);
   // "≈ 1.5 döner": the monthly price next to a local everyday food, shown instead of the plain trial note.
-  const deviceRegion = (() => { try { return regionFromLocale(Intl.DateTimeFormat().resolvedOptions().locale); } catch { return null; } })();
+  const deviceRegion = (() => { try { return guessRegion(Intl.DateTimeFormat().resolvedOptions().locale, language); } catch { return guessRegion('', language); } })();
   const monthlyFood = monthly ? foodComparison({ region: deviceRegion, currency: monthly.currencyCode, price: monthly.price, language, converted: usePreviewPrices && !monthlyPackage }) : null;
   const monthlyPercent = giftOn ? pctOf(monthly, 'monthly') : 0;
   const annualPercent = giftOn ? pctOf(annual, 'annual') : 0;

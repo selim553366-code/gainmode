@@ -79,3 +79,10 @@ test('monthly price as a local food', async () => {
   assert.ok(f.foodComparison({ region: 'DE', currency: 'USD', price: 3.99, language: 'de', converted: true }).includes('Currywurst'));
   assert.equal(f.foodComparison({ region: 'XX', currency: 'USD', price: 3.99, language: 'en' }), null);
 });
+
+test('region guess falls back to the app language', async () => {
+  const f = await import('../lib/foodPrice.ts');
+  assert.equal(f.guessRegion('tr', 'tr'), 'TR');
+  assert.equal(f.guessRegion('en-GB', 'en'), 'GB');
+  assert.equal(f.guessRegion('de', 'de'), 'DE');
+});
