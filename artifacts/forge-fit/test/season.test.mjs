@@ -51,3 +51,20 @@ test('regular price stand-in for a gift price', async () => {
   assert.equal(g.regularPriceFor(3.99, 'monthly'), 6.99);
   assert.equal(g.regularPriceFor(29.99, 'annual'), 49.99);
 });
+
+test('extra languages get their own winter copy', async () => {
+  const extra = await import('../lib/i18nExtra.ts');
+  const { giftCopy } = await import('../lib/santaGift.ts');
+  const { countdownCopy, seasonGreeting } = await import('../lib/season.ts');
+  for (const code of extra.EXTRA_LANGUAGES) {
+    extra.setActiveExtraLanguage(code);
+    const copy = giftCopy('en');
+    assert.notEqual(copy.title, 'Santa has a gift for you', code);
+    assert.ok(copy.headline.includes('{p}'), code);
+    assert.ok(copy.seeFeatures && copy.close && copy.featuresTitle, code);
+    assert.notEqual(countdownCopy('en', new Date(2026, 11, 20)).title, '12 days to the new year', code);
+    assert.notEqual(seasonGreeting('en', new Date(2026, 11, 20)), 'Winter energy is with you today.', code);
+  }
+  extra.setActiveExtraLanguage(null);
+  assert.equal(giftCopy('en').title, 'Santa has a gift for you');
+});

@@ -454,7 +454,14 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {(() => {
             // Sized from the text length so long languages (e.g. "%43 İNDİRİM!") still fit on one line.
             const headline = giftCopy(language).headline.replace('{p}', String(monthlyPercent));
-            const size = Math.max(30, Math.min(64, Math.floor((windowWidth - 48) / (headline.length * 0.61))));
+            // Wide scripts (Japanese, Korean, Cyrillic) take more room per letter than Latin ones.
+            const em = Array.from(headline).reduce((sum, ch) => {
+              const code = ch.codePointAt(0) ?? 0;
+              if (code >= 0x2E80) return sum + 1.08;
+              if (code >= 0x0400 && code <= 0x04FF) return sum + 0.8;
+              return sum + (ch === ' ' ? 0.3 : 0.62);
+            }, 0);
+            const size = Math.max(26, Math.min(64, Math.floor((windowWidth - 48) / em)));
             return <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.giftHeadline, { fontSize: size, lineHeight: Math.round(size * 1.1) }]}>{headline}</Text>;
           })()}
           <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => undefined); setFeaturesOpen(true); }} scaleTo={0.96} style={styles.seeFeatures}>

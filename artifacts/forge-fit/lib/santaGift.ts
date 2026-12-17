@@ -1,4 +1,6 @@
 import type { Language } from './i18n.ts';
+// @ts-ignore node's test runner needs the explicit extension
+import { getActiveExtraLanguage, type ExtraLanguage } from './i18nExtra.ts';
 
 /** The regular prices, and the ones Santa's gift brings them down to. */
 export const REGULAR_MONTHLY = 6.99;
@@ -66,9 +68,7 @@ const COPY: Record<Language, Copy> = {
   },
 };
 
-export function giftCopy(language: Language): Copy {
-  return COPY[language] ?? COPY.en;
-}
+
 
 export const GIFT_STORAGE_KEY = 'gainmode-santa-gift';
 
@@ -76,4 +76,22 @@ export const GIFT_STORAGE_KEY = 'gainmode-santa-gift';
 export function regularPriceFor(price: number, kind: 'monthly' | 'annual'): number {
   const ratio = kind === 'monthly' ? REGULAR_MONTHLY / GIFT_MONTHLY : REGULAR_ANNUAL / GIFT_ANNUAL;
   return Math.ceil(price * ratio - 0.005) - 0.01;
+}
+
+const EXTRA_COPY: Record<ExtraLanguage, Copy> = {
+  pt: { eyebrow: 'INGRESSO DO PAPAI NOEL', title: 'O Papai Noel tem um presente para você', scratchHint: 'Raspe com o dedo e veja o que ganhou', scratchHere: 'RASPE', off: 'OFF', perMonth: '/mês', perYear: '/ano', until: 'Este preço agora é seu', claim: 'Abrir meu desconto', claimSub: 'Um você mais forte, por bem menos.', skip: 'Agora não', bannerTitle: 'Preço do Papai Noel ativo', bannerBody: 'Seu presente foi aplicado.', wonEyebrow: 'PRESENTE DO PAPAI NOEL', wonTitle: 'Você ganhou o desconto!', wonSub: 'Seu preço de ano novo está garantido.', annualName: 'Ano Novo, Novo Você', headline: '{p}% OFF!', seeFeatures: 'Ver os recursos', featuresTitle: 'O que o GainMode Access libera', close: 'Fechar' },
+  it: { eyebrow: 'BIGLIETTO DI BABBO NATALE', title: 'Babbo Natale ha un regalo per te', scratchHint: 'Gratta con il dito e scopri cosa hai vinto', scratchHere: 'GRATTA', off: 'DI SCONTO', perMonth: '/mese', perYear: '/anno', until: 'Questo prezzo ora è tuo', claim: 'Scarta il mio sconto', claimSub: 'Un te più forte, a molto meno.', skip: 'Non ora', bannerTitle: 'Prezzo di Babbo Natale attivo', bannerBody: 'Il tuo regalo è stato applicato.', wonEyebrow: 'REGALO DI BABBO NATALE', wonTitle: 'Hai vinto lo sconto!', wonSub: 'Il tuo prezzo di nuovo anno è bloccato.', annualName: 'Anno nuovo, nuovo te', headline: 'SCONTO {p}%!', seeFeatures: 'Vedi le funzioni', featuresTitle: 'Cosa sblocca GainMode Access', close: 'Chiudi' },
+  nl: { eyebrow: 'KERSTMANTICKET', title: 'De Kerstman heeft een cadeau voor je', scratchHint: 'Kras met je vinger en zie wat je wint', scratchHere: 'KRAS', off: 'KORTING', perMonth: '/maand', perYear: '/jaar', until: 'Deze prijs is nu van jou', claim: 'Mijn korting uitpakken', claimSub: 'Een sterkere jij, voor veel minder.', skip: 'Niet nu', bannerTitle: 'Kerstmanprijs actief', bannerBody: 'Je cadeau is toegepast.', wonEyebrow: 'CADEAU VAN DE KERSTMAN', wonTitle: 'Je hebt de korting gewonnen!', wonSub: 'Je nieuwjaarsprijs ligt vast.', annualName: 'Nieuw jaar, nieuwe jij', headline: '{p}% KORTING!', seeFeatures: 'Bekijk de functies', featuresTitle: 'Wat GainMode Access ontgrendelt', close: 'Sluiten' },
+  pl: { eyebrow: 'BILET ŚWIĘTEGO MIKOŁAJA', title: 'Święty Mikołaj ma dla Ciebie prezent', scratchHint: 'Zdrap palcem i zobacz, co wygrałeś', scratchHere: 'ZDRAP', off: 'ZNIŻKI', perMonth: '/mies.', perYear: '/rok', until: 'Ta cena jest teraz Twoja', claim: 'Rozpakuj moją zniżkę', claimSub: 'Silniejszy Ty, za dużo mniej.', skip: 'Nie teraz', bannerTitle: 'Cena Mikołaja aktywna', bannerBody: 'Twój prezent został zastosowany.', wonEyebrow: 'PREZENT OD MIKOŁAJA', wonTitle: 'Wygrałeś zniżkę!', wonSub: 'Twoja noworoczna cena jest zablokowana.', annualName: 'Nowy rok, nowy Ty', headline: '{p}% ZNIŻKI!', seeFeatures: 'Zobacz funkcje', featuresTitle: 'Co odblokowuje GainMode Access', close: 'Zamknij' },
+  ru: { eyebrow: 'БИЛЕТ ДЕДА МОРОЗА', title: 'У Деда Мороза есть для тебя подарок', scratchHint: 'Сотри пальцем и узнай, что выиграл', scratchHere: 'СОТРИ', off: 'СКИДКА', perMonth: '/мес.', perYear: '/год', until: 'Эта цена теперь твоя', claim: 'Развернуть скидку', claimSub: 'Более сильный ты, за гораздо меньшие деньги.', skip: 'Не сейчас', bannerTitle: 'Цена Деда Мороза активна', bannerBody: 'Твой подарок применён.', wonEyebrow: 'ПОДАРОК ОТ ДЕДА МОРОЗА', wonTitle: 'Ты выиграл скидку!', wonSub: 'Твоя новогодняя цена закреплена.', annualName: 'Новый год, новый ты', headline: 'СКИДКА {p}%!', seeFeatures: 'Смотреть функции', featuresTitle: 'Что открывает GainMode Access', close: 'Закрыть' },
+  id: { eyebrow: 'TIKET SANTA', title: 'Santa punya hadiah untukmu', scratchHint: 'Gosok dengan jarimu dan lihat apa yang kamu dapat', scratchHere: 'GOSOK', off: 'DISKON', perMonth: '/bln', perYear: '/thn', until: 'Harga ini sekarang milikmu', claim: 'Buka diskonku', claimSub: 'Dirimu yang lebih kuat, dengan harga jauh lebih murah.', skip: 'Nanti saja', bannerTitle: 'Harga Santa aktif', bannerBody: 'Hadiahmu sudah diterapkan.', wonEyebrow: 'HADIAH DARI SANTA', wonTitle: 'Kamu memenangkan diskon!', wonSub: 'Harga tahun barumu sudah terkunci.', annualName: 'Tahun Baru, Kamu Baru', headline: 'DISKON {p}%!', seeFeatures: 'Lihat fitur', featuresTitle: 'Yang dibuka GainMode Access', close: 'Tutup' },
+  ja: { eyebrow: 'サンタのギフトチケット', title: 'サンタからプレゼントがあるよ', scratchHint: '指でこすって、何が当たるか見てみよう', scratchHere: 'こすって', off: 'オフ', perMonth: '/月', perYear: '/年', until: 'この価格がずっとあなたのもの', claim: '割引を開ける', claimSub: 'もっと強いあなたを、ぐっとお得に。', skip: 'あとで', bannerTitle: 'サンタ価格が適用中', bannerBody: 'プレゼントが適用されました。', wonEyebrow: 'サンタからのプレゼント', wonTitle: '割引をゲット！', wonSub: '新年価格が確定しました。', annualName: '新年、新しいあなた', headline: '{p}%オフ！', seeFeatures: '機能を見る', featuresTitle: 'GainMode Accessで使えるようになること', close: '閉じる' },
+  ko: { eyebrow: '산타의 선물 티켓', title: '산타가 너를 위한 선물을 준비했어요', scratchHint: '손가락으로 긁어서 뭐가 나왔는지 확인해 보세요', scratchHere: '긁기', off: '할인', perMonth: '/월', perYear: '/년', until: '이 가격은 이제 당신 거예요', claim: '할인 열기', claimSub: '더 강해진 나, 훨씬 저렴하게.', skip: '나중에', bannerTitle: '산타 가격 적용 중', bannerBody: '선물이 적용되었어요.', wonEyebrow: '산타의 선물', wonTitle: '할인을 받았어요!', wonSub: '새해 가격이 고정되었어요.', annualName: '새해, 새로운 나', headline: '{p}% 할인!', seeFeatures: '기능 보기', featuresTitle: 'GainMode Access로 열리는 것', close: '닫기' },
+};
+
+export function giftCopy(language: Language): Copy {
+  // An extra language is stored as English plus a variant, so look the variant up first.
+  const extra = language === 'en' ? getActiveExtraLanguage() : null;
+  if (extra && EXTRA_COPY[extra]) return EXTRA_COPY[extra];
+  return COPY[language] ?? COPY.en;
 }
