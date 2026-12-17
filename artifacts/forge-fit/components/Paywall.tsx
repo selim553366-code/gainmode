@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   termsSlot: { height: 46, justifyContent: 'center', marginBottom: 8 },
   terms: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 15, textAlign: 'center', opacity: 0.85 },
   giftHero: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 },
-  giftNumber: { color: '#C9E83A', fontFamily: 'Inter_800ExtraBold', letterSpacing: -2, textShadowColor: 'rgba(6,28,90,0.4)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 5 },
+  giftNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', letterSpacing: -2, textShadowColor: 'rgba(6,28,90,0.4)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 5 },
   giftArt: { flex: 1, height: 150, marginLeft: 6 },
   kettlebell: { position: 'absolute', right: 70, top: 2, width: 96, height: 108, transform: [{ rotate: '-6deg' }] },
   dumbbell: { position: 'absolute', right: -6, top: 62, width: 110, height: 86, transform: [{ rotate: '8deg' }] },
