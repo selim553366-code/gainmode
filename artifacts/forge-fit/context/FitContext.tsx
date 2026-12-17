@@ -745,13 +745,22 @@ export function FitProvider({ children }: { children: ReactNode }) {
              .filter((exercise) => exercise.dumbbellWeightKg !== undefined)
              .map((exercise) => [`${exercise.name}:${exercise.muscleGroup ?? 'other'}`, exercise.dumbbellWeightKg]),
          );
-         const workouts = buildWorkoutPlanForCycle(current.profile, workoutCycle).map((workout) => ({
-           ...workout,
-           exercises: workout.exercises.map((exercise) => ({
-             ...exercise,
-             dumbbellWeightKg: previousWeights.get(`${exercise.name}:${exercise.muscleGroup ?? 'other'}`) ?? exercise.dumbbellWeightKg,
-           })),
-         }));
+         const workouts = buildWorkoutPlanForCycle(current.profile, workoutCycle).map((workout) => {
+           const previous = current.workouts.find((item) => item.id === workout.id);
+           return {
+             ...workout,
+             exercises: workout.exercises.map((exercise) => {
+               const before = previous?.exercises.find((item) => item.name === exercise.name && item.muscleGroup === exercise.muscleGroup);
+               return {
+                 ...exercise,
+                 dumbbellWeightKg: previousWeights.get(`${exercise.name}:${exercise.muscleGroup ?? 'other'}`) ?? exercise.dumbbellWeightKg,
+                 // Sets and reps the person changed by hand stay for the next round.
+                 ...(before?.edited ? { sets: before.sets, reps: before.reps, edited: true } : {}),
+               };
+               // The exercises the person added themselves come along into the next round, not yet done.
+             }).concat((previous?.exercises ?? []).filter((item) => item.custom).map((item) => ({ ...item, completed: false, dumbbellWeightKg: item.dumbbellWeightKg }))),
+           };
+         });
         return {
           ...current,
            workouts,
