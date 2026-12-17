@@ -1,17 +1,16 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { clientKey, createAiAccessToken, enforcePublicRateLimit, getAiRateLimitKey, requireAiAccess } from "../lib/security";
 import { resizeImageForAi } from "../lib/aiImage";
 
 const router: IRouter = Router();
-const COACH_MODEL = "gpt-5-mini";
-const SIMPLE_COACH_MODEL = "gpt-5-nano";
-const FOOD_ANALYSIS_MODEL = "gpt-5-mini";
-const ONBOARDING_PLAN_MODEL = "gpt-5-mini";
+const COACH_MODEL = "claude-haiku-5-5";
+const FOOD_ANALYSIS_MODEL = COACH_MODEL;
+const ONBOARDING_PLAN_MODEL = COACH_MODEL;
 const ONBOARDING_PLANS_PER_HOUR = 6;
 const MAX_PLAN_REQUEST_LENGTH = 24_000;
 const MODEL_PRICING_USD_PER_MILLION: Record<string, { input: number; output: number }> = {
-  "gpt-5-mini": { input: 0.25, output: 2 },
-  "gpt-5-nano": { input: 0.05, output: 0.4 },
+  [COACH_MODEL]: { input: 0.1, output: 0.5 },
 };
 const supportedLanguages = new Set(["tr", "en", "de", "fr", "es"]);
 const AI_WINDOW_MS = 60 * 60 * 1000;
@@ -34,12 +33,11 @@ type RateLimitBucket = {
   resetAt: number;
 };
 
-type OpenAiUsage = {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  total_tokens?: number;
-  prompt_tokens_details?: { cached_tokens?: number };
-  completion_tokens_details?: { reasoning_tokens?: number };
+type AnthropicUsage = {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
 };
 
 const rateLimitBuckets = new Map<string, RateLimitBucket>();
@@ -112,95 +110,91 @@ function parseCoachPayload(content: string) {
   return { content, actions: [] };
 }
 
-function openAiUrl() {
-  const base = process.env["AI_INTEGRATIONS_OPENAI_BASE_URL"];
-  if (!base) throw new Error("OpenAI integration is not configured.");
-  return `${base.replace(/\/$/, "")}/chat/completions`;
-}
+type AnthropicImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+type AnthropicContentBlock =
+  | { type: "text"; text: string }
+  | { type: "image"; source: { type: "base64"; media_type: AnthropicImageMediaType; data: string } };
+type AnthropicMessage = { role: "user" | "assistant"; content: string | AnthropicContentBlock[] };
 
-async function askOpenAi(messages: unknown[], maxCompletionTokens = 1200) {
-  return askOpenAiWithOptions(messages, { maxCompletionTokens, model: COACH_MODEL });
-}
-
-function isSimpleCoachRequest(message: string) {
-  const normalized = message.toLocaleLowerCase();
-  if (normalized.length > 180) return false;
-  if (/(ekle|çıkar|sil|değiştir|güncelle|taşı|kaldır|add|remove|delete|change|update|ersetze|lösche|ajoute|supprime|cambia|elimina)/i.test(normalized)) return false;
-  return /(kaç|kaldı|hedef|kalori|protein|karbonhidrat|yağ|öğün|yemek|bugün|motivasyon|merhaba|selam|how many|calorie|protein|carb|fat|meal|today|motivat|\bhello\b|\bhi\b|wie viel|kalorien|repas|calories|combien|comida|calorías|cuánto)/i.test(normalized);
-}
-
-async function requestChatCompletion(
-  url: string,
-  apiKey: string,
-  model: string,
-  messages: unknown[],
-  maxCompletionTokens: number,
-) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({ model, messages, max_completion_tokens: maxCompletionTokens }),
-  });
-  if (!response.ok) {
-    const providerError = (await response.text()).slice(0, 1000);
-    throw new Error(`AI provider request failed with ${response.status}: ${providerError}`);
+function toAnthropicContentBlock(value: unknown): AnthropicContentBlock {
+  if (!value || typeof value !== "object") throw new Error("Invalid AI message content block.");
+  const block = value as Record<string, unknown>;
+  if (block["type"] === "text" && typeof block["text"] === "string") {
+    return { type: "text", text: block["text"] };
   }
-  const payload = await response.json() as { choices?: { message?: { content?: string } }[]; usage?: OpenAiUsage };
+  if (block["type"] === "image_url" && block["image_url"] && typeof block["image_url"] === "object") {
+    const imageUrl = (block["image_url"] as Record<string, unknown>)["url"];
+    if (typeof imageUrl !== "string") throw new Error("Invalid AI image URL.");
+    const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(imageUrl);
+    if (!match) throw new Error("AI images must use a supported base64 data URL.");
+    return {
+      type: "image",
+      source: {
+        type: "base64",
+        media_type: match[1] as AnthropicImageMediaType,
+        data: match[2],
+      },
+    };
+  }
+  throw new Error("Unsupported AI message content block.");
+}
+
+function toAnthropicRequest(messages: unknown[]) {
+  const systemParts: string[] = [];
+  const anthropicMessages: AnthropicMessage[] = [];
+  for (const value of messages) {
+    if (!value || typeof value !== "object") throw new Error("Invalid AI message.");
+    const message = value as Record<string, unknown>;
+    const role = message["role"];
+    const content = message["content"];
+    if (role === "system") {
+      if (typeof content !== "string") throw new Error("AI system messages must be text.");
+      systemParts.push(content);
+      continue;
+    }
+    if (role !== "user" && role !== "assistant") throw new Error("Unsupported AI message role.");
+    if (typeof content === "string") {
+      anthropicMessages.push({ role, content });
+      continue;
+    }
+    if (Array.isArray(content)) {
+      anthropicMessages.push({ role, content: content.map(toAnthropicContentBlock) });
+      continue;
+    }
+    throw new Error("AI messages must contain text or supported content blocks.");
+  }
+  return { system: systemParts.join("\n\n"), messages: anthropicMessages };
+}
+
+async function askClaudeWithOptions(
+  messages: unknown[],
+  options: { maxTokens?: number; model: string },
+) {
+  const request = toAnthropicRequest(messages);
+  const response = await anthropic.messages.create({
+    model: options.model,
+    max_tokens: options.maxTokens ?? COACH_MAX_COMPLETION_TOKENS,
+    ...(request.system ? { system: request.system } : {}),
+    messages: request.messages,
+  });
   return {
-    content: payload.choices?.[0]?.message?.content?.trim() ?? "",
-    usage: payload.usage,
-    model,
+    content: response.content.filter((block) => block.type === "text").map((block) => block.text).join("").trim(),
+    usage: response.usage,
+    model: options.model,
   };
 }
 
-async function askOpenAiWithOptions(
+function askClaudeStreamWithOptions(
   messages: unknown[],
-  options: { maxCompletionTokens?: number; model: string },
+  options: { maxTokens?: number; model: string },
 ) {
-  const openAiApiKey = process.env["AI_INTEGRATIONS_OPENAI_API_KEY"] ?? "";
-  const maxCompletionTokens = options.maxCompletionTokens ?? 1200;
-  return requestChatCompletion(openAiUrl(), openAiApiKey, options.model, messages, maxCompletionTokens);
-}
-
-async function requestChatCompletionStream(
-  url: string,
-  apiKey: string,
-  model: string,
-  messages: unknown[],
-  maxCompletionTokens: number,
-) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      max_completion_tokens: maxCompletionTokens,
-      stream: true,
-      stream_options: { include_usage: true },
-    }),
+  const request = toAnthropicRequest(messages);
+  return anthropic.messages.stream({
+    model: options.model,
+    max_tokens: options.maxTokens ?? COACH_MAX_COMPLETION_TOKENS,
+    ...(request.system ? { system: request.system } : {}),
+    messages: request.messages,
   });
-  if (!response.ok) {
-    const providerError = (await response.text()).slice(0, 1000);
-    throw new Error(`AI provider stream failed with ${response.status}: ${providerError}`);
-  }
-  if (!response.body) throw new Error("AI provider returned no stream.");
-  return { response, model };
-}
-
-async function askOpenAiStreamWithOptions(
-  messages: unknown[],
-  options: { maxCompletionTokens?: number; model: string },
-) {
-  const maxCompletionTokens = options.maxCompletionTokens ?? 1200;
-  const openAiApiKey = process.env["AI_INTEGRATIONS_OPENAI_API_KEY"] ?? "";
-  return requestChatCompletionStream(openAiUrl(), openAiApiKey, options.model, messages, maxCompletionTokens);
 }
 
 function streamedJsonContent(rawContent: string) {
@@ -252,59 +246,27 @@ async function streamCoachResponse(
   res.flushHeaders?.();
 
   try {
-    const provider = await askOpenAiStreamWithOptions(messages, {
+    const provider = askClaudeStreamWithOptions(messages, {
       model: selectedModel,
-      maxCompletionTokens: COACH_MAX_COMPLETION_TOKENS,
+      maxTokens: COACH_MAX_COMPLETION_TOKENS,
     });
-    const reader = provider.response.body!.getReader();
-    const decoder = new TextDecoder();
-    let pending = "";
     let providerContent = "";
     let sentContent = "";
-    let usage: OpenAiUsage | undefined;
-
-    const processLine = (line: string) => {
-      const data = line.trim();
-      if (!data.startsWith("data:")) return false;
-      const payload = data.slice(5).trim();
-      if (!payload || payload === "[DONE]") return true;
-      try {
-        const chunk = JSON.parse(payload) as {
-          choices?: { delta?: { content?: unknown } }[];
-          usage?: OpenAiUsage;
-        };
-        if (chunk.usage) usage = chunk.usage;
-        const delta = chunk.choices?.[0]?.delta?.content;
-        if (typeof delta !== "string" || !delta) return true;
-        providerContent += delta;
-        const nextContent = streamedJsonContent(providerContent);
-        if (nextContent.length > sentContent.length) {
-          sendCoachStreamEvent(res, { type: "delta", text: nextContent.slice(sentContent.length) });
-          sentContent = nextContent;
-        }
-      } catch {
-        // Ignore incomplete provider events; the next chunk completes them.
+    for await (const event of provider) {
+      if (event.type !== "content_block_delta" || event.delta.type !== "text_delta" || !event.delta.text) continue;
+      providerContent += event.delta.text;
+      const nextContent = streamedJsonContent(providerContent);
+      if (nextContent.length > sentContent.length) {
+        sendCoachStreamEvent(res, { type: "delta", text: nextContent.slice(sentContent.length) });
+        sentContent = nextContent;
       }
-      return true;
-    };
-
-    while (true) {
-      const { done, value } = await reader.read();
-      pending += decoder.decode(value ?? new Uint8Array(), { stream: !done });
-      let newlineIndex = pending.indexOf("\n");
-      while (newlineIndex >= 0) {
-        processLine(pending.slice(0, newlineIndex));
-        pending = pending.slice(newlineIndex + 1);
-        newlineIndex = pending.indexOf("\n");
-      }
-      if (done) break;
     }
-    if (pending.trim()) processLine(pending);
 
+    const finalResponse = await provider.finalMessage();
     const result = parseCoachPayload(providerContent);
     logAiUsage(req, "coach", typeof clientId === "string" ? clientId.slice(0, 80) : null, {
-      model: provider.model,
-      usage,
+      model: selectedModel,
+      usage: finalResponse.usage,
     });
     if (!result.content) {
       sendCoachStreamEvent(res, { type: "error", error: "AI coach returned an empty response." });
@@ -322,14 +284,15 @@ async function streamCoachResponse(
   }
 }
 
-function logAiUsage(req: Request, operation: string, clientId: string | null, result: { model: string; usage?: OpenAiUsage }) {
-  const inputTokens = Math.max(0, Math.round(result.usage?.prompt_tokens ?? 0));
-  const outputTokens = Math.max(0, Math.round(result.usage?.completion_tokens ?? 0));
-  const cachedInputTokens = Math.max(0, Math.round(result.usage?.prompt_tokens_details?.cached_tokens ?? 0));
-  const reasoningTokens = Math.max(0, Math.round(result.usage?.completion_tokens_details?.reasoning_tokens ?? 0));
+function logAiUsage(req: Request, operation: string, clientId: string | null, result: { model: string; usage?: AnthropicUsage }) {
+  const inputTokens = Math.max(0, Math.round(result.usage?.input_tokens ?? 0));
+  const outputTokens = Math.max(0, Math.round(result.usage?.output_tokens ?? 0));
+  const cachedInputTokens = Math.max(0, Math.round(
+    (result.usage?.cache_read_input_tokens ?? 0) + (result.usage?.cache_creation_input_tokens ?? 0),
+  ));
   const pricing = MODEL_PRICING_USD_PER_MILLION[result.model];
   const estimatedCostUsd = pricing
-    ? (inputTokens * pricing.input + outputTokens * pricing.output) / 1_000_000
+    ? ((inputTokens + cachedInputTokens) * pricing.input + outputTokens * pricing.output) / 1_000_000
     : null;
   req.log?.info?.({
     aiUsage: {
@@ -338,9 +301,8 @@ function logAiUsage(req: Request, operation: string, clientId: string | null, re
       model: result.model,
       inputTokens,
       outputTokens,
-      totalTokens: Math.max(0, Math.round(result.usage?.total_tokens ?? inputTokens + outputTokens)),
       cachedInputTokens,
-      reasoningTokens,
+      totalTokens: inputTokens + cachedInputTokens + outputTokens,
       estimatedCostUsd: estimatedCostUsd === null ? null : Number(estimatedCostUsd.toFixed(8)),
     },
   }, "AI usage measured");
@@ -366,7 +328,7 @@ router.post("/ai/coach", requireAiAccess, async (req, res) => {
     if (normalizedContext.length > MAX_CONTEXT_LENGTH) return res.status(413).json({ error: "Context is too large." });
     if (imageData && !normalizedImageData) return res.status(413).json({ error: "Image is too large or invalid." });
     const prompt = trimmedMessage || "Please assess this photo and give useful fitness and nutrition guidance.";
-    const selectedModel = isSimpleCoachRequest(prompt) ? SIMPLE_COACH_MODEL : COACH_MODEL;
+    const selectedModel = COACH_MODEL;
     const aiImageData = normalizedImageData ? await resizeImageForAi(normalizedImageData) : null;
     const userContent = aiImageData
       ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:image/jpeg;base64,${aiImageData}` } }]
@@ -397,7 +359,7 @@ Supported profile fields are equipment, equipmentDetails, gymLevel, height, weig
     if (stream === true) {
       return streamCoachResponse(req, res, coachMessages, selectedModel, clientId);
     }
-    const response = await askOpenAiWithOptions(coachMessages, { model: selectedModel, maxCompletionTokens: COACH_MAX_COMPLETION_TOKENS });
+    const response = await askClaudeWithOptions(coachMessages, { model: selectedModel, maxTokens: COACH_MAX_COMPLETION_TOKENS });
     logAiUsage(req, "coach", typeof clientId === "string" ? clientId.slice(0, 80) : null, response);
     if (!response.content) return res.status(502).json({ error: "AI coach returned an empty response." });
     const result = parseCoachPayload(response.content);
@@ -454,7 +416,7 @@ router.post("/ai/onboarding-plan", async (req, res) => {
     if (!plan) return res.status(400).json({ error: "A valid onboarding profile is required." });
     const payload = JSON.stringify(plan);
     if (payload.length > MAX_PLAN_REQUEST_LENGTH) return res.status(413).json({ error: "Plan request is too large." });
-    const response = await askOpenAiWithOptions([
+    const response = await askClaudeWithOptions([
       { role: "system", content: `You are GainMode's head coach building a new user's first week from their onboarding answers. Weights are kg, heights cm, sessionDuration minutes.
 Choose exercises ONLY by copying ids from each area's options list, exactly perArea different ids per area, ordered from compound to isolation and suited to the user's experience, goal and equipment details. Prefer variety across days that train the same area.
 Set daily nutrition targets with Mifflin-St Jeor, the activity level, the goal and goalRate, the diet and protein preference. Never go below 1200 kcal (1600 if under 18).
@@ -462,7 +424,7 @@ Pick one sets value (1-3) and one reps value (5-20) for the whole plan.
 Write note: one warm, specific sentence in ${languageNames[selectedLanguage]} (max 30 words) that tells the user why this plan fits them. No medical claims.
 Return ONLY valid JSON: {"nutrition":{"calories":int,"protein":int,"fat":int},"sets":int,"reps":int,"days":[{"exercises":{"<area>":["<id>", ...]}}],"note":"..."} with one days entry per input day, in the same order.` },
       { role: "user", content: payload },
-    ], { model: ONBOARDING_PLAN_MODEL, maxCompletionTokens: 8192 });
+    ], { model: ONBOARDING_PLAN_MODEL, maxTokens: 8192 });
     logAiUsage(req, "onboarding-plan", typeof clientId === "string" ? clientId.slice(0, 80) : null, response);
     const normalized = response.content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
     const result = JSON.parse(normalized) as Record<string, unknown>;
@@ -482,10 +444,10 @@ router.post("/ai/food-analysis", requireAiAccess, async (req, res) => {
     const normalizedImageData = normalizeImageData(imageData);
     if (!normalizedImageData) return res.status(400).json({ error: "Valid image data is required." });
     const aiImageData = await resizeImageForAi(normalizedImageData);
-    const response = await askOpenAiWithOptions([
+    const response = await askClaudeWithOptions([
       { role: "system", content: `You analyze a food photo. Reply only valid JSON with keys name, calories, protein, carbs, fat. Use realistic estimates, numbers only for nutrition values, and use language ${selectedLanguage} for name. If uncertain, make the estimate explicit in the name.` },
       { role: "user", content: [{ type: "text", text: "Identify this meal and estimate its nutrition." }, { type: "image_url", image_url: { url: `data:image/jpeg;base64,${aiImageData}` } }] },
-    ], { model: FOOD_ANALYSIS_MODEL, maxCompletionTokens: 8192 });
+    ], { model: FOOD_ANALYSIS_MODEL, maxTokens: 8192 });
     logAiUsage(req, "food-analysis", typeof clientId === "string" ? clientId.slice(0, 80) : null, response);
     const normalized = response.content.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
     const result = JSON.parse(normalized) as { name?: string; calories?: number; protein?: number; carbs?: number; fat?: number };
