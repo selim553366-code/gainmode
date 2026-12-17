@@ -474,7 +474,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               </Pressable>
             </View>
             <View style={styles.giftArt} pointerEvents="none">
-              <Image source={require('@/assets/images/winter/kettlebell.png')} resizeMode="contain" style={styles.kettlebell} />
+              <Image source={require('@/assets/images/winter/kettlebell-santa.png')} resizeMode="contain" style={styles.kettlebell} />
               <Image source={require('@/assets/images/winter/dumbbell.png')} resizeMode="contain" style={styles.dumbbell} />
             </View>
           </Animated.View>;
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   giftHero: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22 },
   giftNumber: { color: '#FFFFFF', fontFamily: 'Inter_800ExtraBold', letterSpacing: -2, textShadowColor: 'rgba(6,28,90,0.4)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 5 },
   giftArt: { flex: 1, height: 150, marginLeft: 6 },
-  kettlebell: { position: 'absolute', right: 70, top: 2, width: 96, height: 108, transform: [{ rotate: '-6deg' }] },
+  kettlebell: { position: 'absolute', right: 58, top: -14, width: 144, height: 148, transform: [{ rotate: '-4deg' }] },
   dumbbell: { position: 'absolute', right: -6, top: 62, width: 110, height: 86, transform: [{ rotate: '8deg' }] },
   seeFeatures: { alignSelf: 'flex-start', flexShrink: 0, marginTop: 14, paddingHorizontal: 18, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.8)' },
   seeFeaturesText: { color: '#FFFFFF', fontFamily: 'Inter_700Bold', fontSize: 15, letterSpacing: 0.2 },
