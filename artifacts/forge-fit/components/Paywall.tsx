@@ -23,7 +23,6 @@ import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
 import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
-import { GiftWonCard } from '@/components/GiftWonCard';
 import { FestiveLights, SnowCap, SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { hasActivePremiumEntitlement } from '@/lib/premiumAccess';
@@ -466,7 +465,6 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
           {selectedProduct ? <StepRail filledThrough={0} items={termsCopy.steps[plan].map(([title, body], index) => ({ icon: PLAN_ICONS[index], title, body: fillTerms(body, selectedProduct.priceString) }))} /> : null}
         </Animated.View>}
 
-        {giftOn && monthly && annual ? <GiftWonCard language={language} percent={monthlyPercent} monthlyPercent={monthlyPercent} annualPercent={annualPercent} /> : null}
       </View>
     </ScrollView>
 
