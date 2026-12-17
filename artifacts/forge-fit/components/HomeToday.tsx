@@ -102,7 +102,7 @@ export function TodaySessionCard({ workout, language, onOpen }: { workout: Worko
     scaleTo={0.985}
     style={[styles.session, { backgroundColor: colors.card, borderColor: colors.border }]}
   >
-    <SnowCap radius={22} seed={11} depth={7} delay={900} />
+    {workout ? <SnowCap radius={22} seed={11} depth={7} delay={900} /> : null}
     <View style={styles.sessionRow}>
       <View style={[styles.calendar, { backgroundColor: colors.background, borderColor: colors.border }]}>
         <View style={styles.calendarStrip}>

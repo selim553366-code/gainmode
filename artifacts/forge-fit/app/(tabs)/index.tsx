@@ -134,7 +134,6 @@ export default function TodayScreen() {
           <View style={styles.macroRow}>
             {([['protein', macros.protein, proteinGoal], ['carbs', macros.carbs, carbsGoal], ['fat', macros.fat, fatGoal]] as const).map(([key, value, goal]) => (
               <View key={key} style={[styles.macroTile, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <SnowCap radius={24} seed={20 + key.length} depth={6} delay={700} />
                 <View style={[styles.macroTileIcon, { backgroundColor: `${MACRO_TILE_COLORS[key]}1A` }]}><MacroIcon macro={key} size={23} color={MACRO_TILE_COLORS[key]} /></View>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.macroTileLabel, { color: colors.mutedForeground }]}>{t(key)}</Text>
                 <Text style={[styles.macroTileValue, { color: colors.foreground }]}>{Math.round(value)}<Text style={[styles.macroTileUnit, { color: colors.mutedForeground }]}> g</Text></Text>
