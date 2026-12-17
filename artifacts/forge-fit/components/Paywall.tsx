@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   planWrap: {},
   plan: { borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden', minHeight: 84 },
   planCompact: { minHeight: 0, paddingVertical: 11, borderRadius: 18 },
-  planRoomy: { minHeight: 104, paddingVertical: 18, borderRadius: 24 },
+  planRoomy: { minHeight: 132, paddingVertical: 24, borderRadius: 28 },
   planPriceCompact: { fontSize: 19 },
   planBadgeCompact: { top: -9, left: 14, paddingVertical: 3 },
   plansCompact: { gap: 12, marginTop: 0 },
