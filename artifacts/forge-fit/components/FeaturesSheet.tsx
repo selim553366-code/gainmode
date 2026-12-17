@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useFit } from '@/context/FitContext';
 import { translate, type TranslationKey } from '@/lib/i18n';
 import { giftCopy } from '@/lib/santaGift';
-import { FEATURE_TONES } from '@/lib/featureTones';
+import { FeatureIcon } from '@/components/FeatureIcons';
 import { Ionicons } from '@/components/AppIcon';
 import { PressableScale as Pressable } from '@/components/Motion';
 
@@ -34,9 +34,7 @@ export function FeaturesSheet({ visible, onClose }: { visible: boolean; onClose:
         <View style={styles.list}>
           {FEATURES.map((f, index) => (
             <View key={f.title} style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <LinearGradient colors={FEATURE_TONES[index]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.icon}>
-                <Ionicons name={f.icon} size={20} color="#FFFFFF" />
-              </LinearGradient>
+              <FeatureIcon index={index} size={46} />
               <View style={styles.copy}>
                 <Text style={[styles.rowTitle, { color: colors.foreground }]}>{translate(language, f.title)}</Text>
                 <Text style={[styles.rowBody, { color: colors.mutedForeground }]}>{translate(language, f.body)}</Text>

@@ -27,7 +27,7 @@ import { ChargeButton } from '@/components/ChargeButton';
 import { SnowFall } from '@/components/Snow';
 import { isWinterSeason } from '@/lib/season';
 import { giftCopy } from '@/lib/santaGift';
-import { FEATURE_TONES } from '@/lib/featureTones';
+import { FeatureIcon } from '@/components/FeatureIcons';
 import { PressableScale as Pressable } from '@/components/Motion';
 import { SkyBackdrop } from '@/components/SkyBackdrop';
 
@@ -143,9 +143,7 @@ function UnlockRow({ icon, label, body, index, clock, compact }: { icon: IconNam
   });
   return <Animated.View style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }, rowStyle]}>
     <Animated.View style={[styles.rowWash, { backgroundColor: `${colors.success}1A` }, washStyle]} />
-    <LinearGradient colors={FEATURE_TONES[index]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.rowIcon}>
-      <Ionicons name={icon} size={16} color="#FFFFFF" />
-    </LinearGradient>
+    <FeatureIcon index={index} size={42} />
     <View style={styles.rowCopy}>
       <Text numberOfLines={1} style={[styles.rowText, { color: colors.foreground }]}>{label}</Text>
       {compact ? null : <Text numberOfLines={2} style={[styles.rowBody, { color: colors.mutedForeground }]}>{body}</Text>}
