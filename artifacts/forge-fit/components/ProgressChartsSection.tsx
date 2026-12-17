@@ -44,7 +44,7 @@ export function ProgressChartsView() {
   const days = Number(range);
 
   const tracksWeight = Boolean(profile && profile.goal !== 'muscle');
-  const usesWeights = Boolean(profile && profile.equipment !== 'bodyweight');
+  const usesWeights = Boolean(profile && profile.equipment !== 'bodyweight') || dumbbellWeightHistory.length > 0;
   const body = bodyWeightSeries({ startWeight: profile?.weight ?? weight, registeredAt, weightLogs });
   const bodyPoints = weightTrendPoints(body.points);
   const lifted = liftedWeightSeries({ history: dumbbellWeightHistory, startWeightKg: profile?.dumbbellWeightKg, registeredAt });

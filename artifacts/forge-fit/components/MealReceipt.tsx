@@ -33,8 +33,12 @@ const SCREEN: Record<Language, { analyzing: string; printing: string; tear: stri
 const fmt = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 const haptic = (kind: 'tick' | 'snap' | 'done') => {
   if (Platform.OS === 'web') return;
-  const run = kind === 'tick' ? Haptics.selectionAsync() : kind === 'snap' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  run.catch(() => undefined);
+  try {
+    const run = kind === 'tick' ? Haptics.selectionAsync() : kind === 'snap' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    run.catch(() => undefined);
+  } catch {
+    // Haptics are decoration; never let them take the app down.
+  }
 };
 
 /** A counter that ticks every `ms` while active, for the stepped, pixel-screen motion. */
@@ -101,6 +105,9 @@ export function MealReceipt({ result, labels, language, onTear }: { result: Rece
   const flying = useSharedValue(0);
   const stubKick = useSharedValue(0);
   const hand = useSharedValue(0);
+  const sizeW = useSharedValue(0);
+  const sizeH = useSharedValue(0);
+  React.useEffect(() => { sizeW.set(paperW); sizeH.set(paperH); }, [paperW, paperH]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => { if (result && stage === 'analyzing') setStage('printing'); }, [result, stage]);
 
@@ -135,7 +142,10 @@ export function MealReceipt({ result, labels, language, onTear }: { result: Rece
     haptic('snap');
     setTimeout(() => haptic('done'), 260);
     setStage('torn');
-    onTear();
+    // Add the meal after the gesture and the fly-off have started, never inside the gesture callback.
+    setTimeout(() => {
+      try { onTear(); } catch { /* the meal list will still show the receipt's result */ }
+    }, 120);
   }, [onTear]);
 
   const pan = usePanGesture({
@@ -173,13 +183,20 @@ export function MealReceipt({ result, labels, language, onTear }: { result: Rece
     // Pulled right, the paper hinges on its top-right corner and the left side drops (and mirrored).
     const bend = -pull * 7;
     const free = Math.abs(f);
+    // Rotate around the top corner it is still attached at, using plain translations (an animated
+    // transformOrigin string is unreliable on Android).
+    const px = (x >= 0 ? 1 : -1) * sizeW.get() / 2;
+    const py = -sizeH.get() / 2;
     return {
-      transformOrigin: x >= 0 ? 'right top' : 'left top',
       opacity: paperH ? 1 - free * 0.9 : 0,
       transform: [
         { translateY: (feed.get() - 1) * paperH + Math.abs(pull) * 6 + free * 150 },
         { translateX: pull * 12 + f * 360 },
+        { translateX: px },
+        { translateY: py },
         { rotate: `${bend - f * 20}deg` },
+        { translateY: -py },
+        { translateX: -px },
       ],
     };
   });

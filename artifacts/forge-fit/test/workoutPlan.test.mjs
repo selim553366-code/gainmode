@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addExerciseToPlan, buildWorkoutPlan, buildWorkoutPlanForCycle, dumbbellExerciseKeys, estimateExerciseCalories, estimateWorkoutCalories, getWorkoutCompletionRatio, getWorkoutForDate, getWeekdayKey, normalizeWorkoutSets, restoreWorkoutProgress, sanitizeWorkoutSplits, workoutIsComplete, workoutsAreComplete } from '../lib/workoutPlan.ts';
+import { addExerciseToPlan, clampExerciseReps, clampExerciseSets, parseExerciseWeight, buildWorkoutPlan, buildWorkoutPlanForCycle, dumbbellExerciseKeys, estimateExerciseCalories, estimateWorkoutCalories, getWorkoutCompletionRatio, getWorkoutForDate, getWeekdayKey, normalizeWorkoutSets, restoreWorkoutProgress, sanitizeWorkoutSplits, workoutIsComplete, workoutsAreComplete } from '../lib/workoutPlan.ts';
 
 const profile = (overrides = {}) => ({
   equipment: 'bodyweight',
@@ -185,18 +185,34 @@ test('normalizes persisted exercises to one set count between one and three', ()
   assert.ok(sets.every((value) => value === 3));
 });
 
-test('adds a custom exercise to the selected workout and keeps the shared set count', () => {
+test('adds a custom exercise with its own sets, reps, muscle and weight, leaving the rest alone', () => {
   const workouts = buildWorkoutPlan(profile({ trainingDays: 2 }));
   const selectedId = workouts[0].id;
-  const updated = addExerciseToPlan(workouts, selectedId, 'Bulgarian split squat', 3, 8);
+  const updated = addExerciseToPlan(workouts, selectedId, '  Bulgarian split squat ', 5, 8, { muscleGroup: 'quadriceps', dumbbellWeightKg: 12.54 });
   const added = updated[0].exercises.at(-1);
 
   assert.equal(added?.name, 'Bulgarian split squat');
   assert.equal(added?.reps, 8);
-  assert.equal(added?.muscleGroup, 'other');
+  assert.equal(added?.sets, 5);
+  assert.equal(added?.muscleGroup, 'quadriceps');
+  assert.equal(added?.dumbbellWeightKg, 12.5);
+  assert.equal(added?.custom, true);
   assert.equal(added?.completed, false);
-  assert.equal(added?.sets, updated.flatMap((workout) => workout.exercises)[0].sets);
   assert.equal(updated[1].exercises.length, workouts[1].exercises.length);
+  assert.deepEqual(updated[0].exercises.slice(0, -1), workouts[0].exercises);
+});
+
+test('clamps what a person types for sets, reps and weight', () => {
+  assert.equal(clampExerciseSets(0), 1);
+  assert.equal(clampExerciseSets(99), 8);
+  assert.equal(clampExerciseSets(4.4), 4);
+  assert.equal(clampExerciseReps(-3), 1);
+  assert.equal(clampExerciseReps(500), 100);
+  assert.equal(parseExerciseWeight('12,5'), 12.5);
+  assert.equal(parseExerciseWeight('0'), undefined);
+  assert.equal(parseExerciseWeight('abc'), undefined);
+  assert.equal(parseExerciseWeight(301), undefined);
+  assert.equal(parseExerciseWeight(''), undefined);
 });
 
 test('ignores blank custom exercise names', () => {

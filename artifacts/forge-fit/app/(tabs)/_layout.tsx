@@ -5,6 +5,7 @@ import { EASE_IN_OUT, EASE_OUT, PressableScale as Pressable } from '@/components
 import Reanimated, { FadeInDown, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { BlurView } from 'expo-blur';
+import { SoftBlob } from '@/components/SoftBlob';
 import { SnowCap } from '@/components/Snow';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColors } from '@/hooks/useColors';
@@ -222,9 +223,9 @@ function DailyMoodPrompt() {
     <View pointerEvents="box-none" style={[styles.moodPromptOverlay, { top: insets.top + 10 }]}>
       <Reanimated.View entering={moodPromptEntering} style={[styles.moodPrompt, { shadowColor: '#000000' }]}>
         <View style={styles.moodBlobs} pointerEvents="none">
-          <View style={[styles.moodBlob, { left: -40, top: -50, width: 150, height: 150, backgroundColor: '#2F6BFF' }]} />
-          <View style={[styles.moodBlob, { left: 150, top: 20, width: 130, height: 110, backgroundColor: '#3B82F6', opacity: 0.7 }]} />
-          <View style={[styles.moodBlob, { right: -50, top: -40, width: 130, height: 130, backgroundColor: '#1D4ED8' }]} />
+          <SoftBlob color="#2F6BFF" style={{ left: -70, top: -85, width: 230, height: 230 }} />
+          <SoftBlob color="#3B82F6" opacity={0.75} style={{ left: 120, top: -10, width: 200, height: 170 }} />
+          <SoftBlob color="#1D4ED8" style={{ right: -80, top: -75, width: 210, height: 210 }} />
           <BlurView intensity={42} tint="dark" style={StyleSheet.absoluteFill} />
         </View>
         <View style={styles.moodPromptIcon}><Ionicons name="analytics-outline" size={19} color="#FFFFFF" /></View>

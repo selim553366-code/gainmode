@@ -11,7 +11,7 @@ import { getCurrentMonthKey } from '@/lib/profileEdit';
 import { localDateKey, upsertTodayWeightLog } from '@/lib/nutritionDates';
 import { addStreakActivity, getCurrentStreak, normalizeStreakDates } from '@/lib/streak';
 import { badges, countOnTargetDays, type BadgeMetrics } from '@/lib/badges';
-import { addExerciseToPlan, buildWorkoutPlanForCycle, clampWorkoutSets, getSharedWorkoutSets, getWorkoutIntensity, normalizeWorkoutSets, restoreWorkoutProgress, sanitizeWorkoutSplits, estimateExerciseCalories, workoutIsComplete, workoutsAreComplete, type MuscleGroup } from '@/lib/workoutPlan';
+import { addExerciseToPlan, buildWorkoutPlanForCycle, clampExerciseReps, clampExerciseSets, getWorkoutIntensity, parseExerciseWeight, restoreWorkoutProgress, sanitizeWorkoutSplits, estimateExerciseCalories, workoutIsComplete, workoutsAreComplete, type MuscleGroup } from '@/lib/workoutPlan';
 import { clearLocalAiUsageIdentity } from '@/lib/aiUsage';
 import { logCompletedExercises, restoreActivityLog, unlogExercises, type ActivityEntry } from '@/lib/progressCharts';
 import { applyAiExercises, blendNutrition, type AiPlan } from '@/lib/aiPlan';
@@ -73,6 +73,10 @@ export type Workout = {
     muscleGroup?: MuscleGroup;
     completed?: boolean;
     dumbbellWeightKg?: number;
+    /** Added by the person, not generated with the plan. */
+    custom?: boolean;
+    /** Sets or reps were changed by hand, so a rebuilt plan keeps them. */
+    edited?: boolean;
   }[];
   completed: boolean;
 };
@@ -170,7 +174,7 @@ type FitContextValue = FitState & {
   toggleWorkout: (id: string) => void;
   toggleExercise: (workoutId: string, exerciseId: string) => void;
   refreshWorkoutCycleIfReady: (firstDay?: string) => void;
-  addExercise: (workoutId: string, name: string, sets?: number, reps?: number) => void;
+  addExercise: (workoutId: string, name: string, sets?: number, reps?: number, options?: { muscleGroup?: MuscleGroup; dumbbellWeightKg?: number }) => void;
   removeExercise: (workoutId: string, exerciseId: string) => void;
   updateExercise: (workoutId: string, exerciseId: string, patch: { name?: string; sets?: number; reps?: number; dumbbellWeightKg?: number | null }) => void;
   updateWorkout: (workoutId: string, patch: { day?: string; name?: string; duration?: number }) => void;
@@ -394,7 +398,7 @@ export function FitProvider({ children }: { children: ReactNode }) {
             activityLog: restoreActivityLog(parsed.activityLog),
             version: initialState.version,
           };
-           const restoredWorkouts = sanitizeWorkoutSplits(normalizeWorkoutSets(restoreWorkoutProgress(merged.workouts)));
+           const restoredWorkouts = sanitizeWorkoutSplits(restoreWorkoutProgress(merged.workouts));
            merged.workoutCycle = Number.isInteger(parsed.workoutCycle) ? Math.max(0, Number(parsed.workoutCycle)) : 0;
            merged.workoutCycleReady = Boolean(parsed.workoutCycleReady) || workoutsAreComplete(restoredWorkouts);
           const needsWorkoutUpgrade = merged.profile && merged.workouts.length > 0 && merged.workouts.some((workout) => (
@@ -741,13 +745,22 @@ export function FitProvider({ children }: { children: ReactNode }) {
              .filter((exercise) => exercise.dumbbellWeightKg !== undefined)
              .map((exercise) => [`${exercise.name}:${exercise.muscleGroup ?? 'other'}`, exercise.dumbbellWeightKg]),
          );
-         const workouts = buildWorkoutPlanForCycle(current.profile, workoutCycle).map((workout) => ({
-           ...workout,
-           exercises: workout.exercises.map((exercise) => ({
-             ...exercise,
-             dumbbellWeightKg: previousWeights.get(`${exercise.name}:${exercise.muscleGroup ?? 'other'}`) ?? exercise.dumbbellWeightKg,
-           })),
-         }));
+         const workouts = buildWorkoutPlanForCycle(current.profile, workoutCycle).map((workout) => {
+           const previous = current.workouts.find((item) => item.id === workout.id);
+           return {
+             ...workout,
+             exercises: workout.exercises.map((exercise) => {
+               const before = previous?.exercises.find((item) => item.name === exercise.name && item.muscleGroup === exercise.muscleGroup);
+               return {
+                 ...exercise,
+                 dumbbellWeightKg: previousWeights.get(`${exercise.name}:${exercise.muscleGroup ?? 'other'}`) ?? exercise.dumbbellWeightKg,
+                 // Sets and reps the person changed by hand stay for the next round.
+                 ...(before?.edited ? { sets: before.sets, reps: before.reps, edited: true } : {}),
+               };
+               // The exercises the person added themselves come along into the next round, not yet done.
+             }).concat((previous?.exercises ?? []).filter((item) => item.custom).map((item) => ({ ...item, completed: false, dumbbellWeightKg: item.dumbbellWeightKg }))),
+           };
+         });
         return {
           ...current,
            workouts,
@@ -755,9 +768,23 @@ export function FitProvider({ children }: { children: ReactNode }) {
           workoutCycleReady: false,
         };
       }),
-      addExercise: (workoutId, name, sets = 3, reps = 10) => setState((current) => {
-        const workouts = addExerciseToPlan(current.workouts, workoutId, name, sets, reps);
-        return { ...current, workouts, workoutCycleReady: workoutsAreComplete(workouts) };
+      addExercise: (workoutId, name, sets = 3, reps = 10, options = {}) => setState((current) => {
+        const workouts = addExerciseToPlan(current.workouts, workoutId, name, sets, reps, options);
+        const added = workouts.find((workout) => workout.id === workoutId)?.exercises.at(-1);
+        const isNew = workouts !== current.workouts && added && !current.workouts.find((workout) => workout.id === workoutId)?.exercises.some((exercise) => exercise.id === added.id);
+        // A weight typed in while adding the exercise counts as its first entry in the statistics.
+        const dumbbellWeightHistory = isNew && added.dumbbellWeightKg !== undefined
+          ? [...current.dumbbellWeightHistory, {
+            id: `${Date.now()}-${Math.random()}`,
+            workoutId,
+            exerciseId: added.id,
+            exerciseName: added.name,
+            muscleGroup: added.muscleGroup,
+            weightKg: added.dumbbellWeightKg,
+            date: new Date().toISOString(),
+          }]
+          : current.dumbbellWeightHistory;
+        return { ...current, workouts, dumbbellWeightHistory, workoutCycleReady: workoutsAreComplete(workouts) };
       }),
      removeExercise: (workoutId, exerciseId) => setState((current) => {
        const workouts = current.workouts.map((workout) => {
@@ -768,28 +795,26 @@ export function FitProvider({ children }: { children: ReactNode }) {
        return { ...current, workouts, workoutCycleReady: workoutsAreComplete(workouts) };
      }),
        updateExercise: (workoutId, exerciseId, patch) => setState((current) => {
-        const sharedSets = patch.sets === undefined ? getSharedWorkoutSets(current.workouts) : clampWorkoutSets(patch.sets);
          const previousExercise = current.workouts.find((workout) => workout.id === workoutId)?.exercises.find((exercise) => exercise.id === exerciseId);
-         const workouts = normalizeWorkoutSets(current.workouts, sharedSets).map((workout) => ({
+         const workouts = current.workouts.map((workout) => ({
            ...workout,
            exercises: workout.exercises.map((exercise) => {
              if (exercise.id !== exerciseId || workout.id !== workoutId) return exercise;
              const nextExercise = {
                ...exercise,
-               name: patch.name ?? exercise.name,
-               sets: sharedSets,
-               reps: patch.reps ?? exercise.reps,
+               name: patch.name !== undefined && patch.name.trim() ? patch.name.trim().slice(0, 60) : exercise.name,
+               sets: patch.sets === undefined ? exercise.sets : clampExerciseSets(patch.sets, exercise.sets),
+               reps: patch.reps === undefined ? exercise.reps : clampExerciseReps(patch.reps, exercise.reps),
+               edited: exercise.edited || patch.sets !== undefined || patch.reps !== undefined,
              };
              if (Object.prototype.hasOwnProperty.call(patch, 'dumbbellWeightKg')) {
-               nextExercise.dumbbellWeightKg = patch.dumbbellWeightKg ?? undefined;
+               nextExercise.dumbbellWeightKg = parseExerciseWeight(patch.dumbbellWeightKg);
              }
              return nextExercise;
            }),
          }));
          const hasWeightPatch = Object.prototype.hasOwnProperty.call(patch, 'dumbbellWeightKg');
-         const nextWeight = patch.dumbbellWeightKg === null || patch.dumbbellWeightKg === undefined
-           ? undefined
-           : patch.dumbbellWeightKg;
+         const nextWeight = parseExerciseWeight(patch.dumbbellWeightKg);
          const previousWeight = previousExercise?.dumbbellWeightKg;
          const dumbbellWeightHistory = hasWeightPatch && nextWeight !== previousWeight && nextWeight !== undefined
            ? [...current.dumbbellWeightHistory, {
@@ -823,8 +848,10 @@ export function FitProvider({ children }: { children: ReactNode }) {
                    ...exercise,
                    completed: previousExercise?.completed ?? false,
                    dumbbellWeightKg: previousExercise?.dumbbellWeightKg ?? exercise.dumbbellWeightKg,
+                   // Sets and reps the person changed by hand survive a rebuilt plan.
+                   ...(previousExercise?.edited ? { sets: previousExercise.sets, reps: previousExercise.reps, edited: true } : {}),
                  };
-               }),
+               }).concat(previous.exercises.filter((item) => item.custom).map((item) => ({ ...item, completed: Boolean(item.completed), dumbbellWeightKg: item.dumbbellWeightKg }))),
              }
             : workout;
         });
