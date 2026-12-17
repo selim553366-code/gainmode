@@ -4,9 +4,9 @@ import { Image } from 'react-native';
 export type MacroKey = 'protein' | 'carbs' | 'fat';
 
 const SOURCES = {
-  protein: require('@/assets/images/macros/protein.png'),
-  carbs: require('@/assets/images/macros/carbs.png'),
-  fat: require('@/assets/images/macros/fat.png'),
+  protein: require('@/assets/images/macros/protein.webp'),
+  carbs: require('@/assets/images/macros/carbs.webp'),
+  fat: require('@/assets/images/macros/fat.webp'),
 } as const;
 
 /** The line icon for a macro: flexed arm for protein, wheat for carbs, a leaf-in-a-drop for fat. */

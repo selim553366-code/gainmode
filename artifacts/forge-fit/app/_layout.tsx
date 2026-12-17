@@ -151,15 +151,15 @@ export default function RootLayout() {
     if (Platform.OS === 'web') return undefined;
     const imageSources = [
       require('@/assets/images/icon.png'),
-      require('@/assets/images/coach.png'),
-      require('@/assets/images/coach-tab-custom.jpeg'),
-      require('@/assets/images/coach-background.jpeg'),
-      require('@/assets/images/coach-thinking.png'),
-      require('@/assets/images/coach-thinking-custom.jpeg'),
-      require('@/assets/images/coach-writing-no-bg.png'),
-      require('@/assets/images/coach-thumbs-up-no-bg.png'),
-      require('@/assets/images/coach-wave-direct.jpg'),
-      require('@/assets/images/forge-fit-logo.jpeg'),
+      require('@/assets/images/coach.webp'),
+      require('@/assets/images/coach-tab-custom.webp'),
+      require('@/assets/images/coach-background.webp'),
+      require('@/assets/images/coach-thinking.webp'),
+      require('@/assets/images/coach-thinking-custom.webp'),
+      require('@/assets/images/coach-writing-no-bg.webp'),
+      require('@/assets/images/coach-thumbs-up-no-bg.webp'),
+      require('@/assets/images/coach-wave-direct.webp'),
+      require('@/assets/images/forge-fit-logo.webp'),
     ];
     void Promise.allSettled(imageSources.map((source) => {
       const uri = Image.resolveAssetSource(source)?.uri;

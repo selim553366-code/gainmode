@@ -60,8 +60,8 @@ function CoachTabButton({ focused, label, onPress, colors }: { focused: boolean;
       <View style={[styles.coachTabButton, { shadowColor: '#000000' }]}>
         <Animated.View style={{ transform: [{ scale: logoScale }] }}>
           <Animated.View style={[styles.coachTabCircle, { backgroundColor: colors.secondary, borderColor: focused ? colors.accent : colors.card, shadowColor: '#000000' }]}>
-            <Animated.Image source={require('@/assets/images/coach-tab-custom.jpeg')} resizeMode="cover" style={[styles.coachTabImage, { opacity: thinkingTransition.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} />
-            <Animated.Image source={require('@/assets/images/coach-thinking-custom.jpeg')} resizeMode="cover" style={[styles.coachTabImage, styles.coachThinkingImage, styles.coachThinkingOverlay, { opacity: thinkingTransition }]} />
+            <Animated.Image source={require('@/assets/images/coach-tab-custom.webp')} resizeMode="cover" style={[styles.coachTabImage, { opacity: thinkingTransition.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]} />
+            <Animated.Image source={require('@/assets/images/coach-thinking-custom.webp')} resizeMode="cover" style={[styles.coachTabImage, styles.coachThinkingImage, styles.coachThinkingOverlay, { opacity: thinkingTransition }]} />
           </Animated.View>
         </Animated.View>
         <Text style={[styles.coachTabLabel, { color: focused ? colors.foreground : colors.mutedForeground }]}>{label}</Text>

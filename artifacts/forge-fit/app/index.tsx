@@ -53,11 +53,11 @@ type OnboardingMode = 'quick' | 'detailed';
 type OnboardingStepId = number | 'mode';
 
 const languageFlagImages = {
-  tr: require('@/assets/images/flags/tr.png'),
-  en: require('@/assets/images/flags/gb.png'),
-  de: require('@/assets/images/flags/de.png'),
-  fr: require('@/assets/images/flags/fr.png'),
-  es: require('@/assets/images/flags/es.png'),
+  tr: require('@/assets/images/flags/tr.webp'),
+  en: require('@/assets/images/flags/gb.webp'),
+  de: require('@/assets/images/flags/de.webp'),
+  fr: require('@/assets/images/flags/fr.webp'),
+  es: require('@/assets/images/flags/es.webp'),
 } as const;
 
 function MiniFlag({ language }: { language: Language }) {
@@ -94,13 +94,13 @@ function formatImperialHeightLabel(heightCm: number) {
 function CoachMotion({ variant, large = false, onboarding = false }: { variant: CoachMotionVariant; large?: boolean; onboarding?: boolean }) {
   const source = onboarding
     ? variant === 'done'
-      ? require('@/assets/images/coach-thumbs-up-no-bg.png')
-      : require('@/assets/images/coach-wave-transparent.png')
+      ? require('@/assets/images/coach-thumbs-up-no-bg.webp')
+      : require('@/assets/images/coach-wave-transparent.webp')
     : variant === 'wave'
-      ? require('@/assets/images/coach-wave-direct.jpg')
+      ? require('@/assets/images/coach-wave-direct.webp')
       : variant === 'write'
-        ? require('@/assets/images/coach-writing-no-bg.png')
-        : require('@/assets/images/coach-thumbs-up-no-bg.png');
+        ? require('@/assets/images/coach-writing-no-bg.webp')
+        : require('@/assets/images/coach-thumbs-up-no-bg.webp');
   return <Image source={source} resizeMode="contain" style={[large ? styles.coachLarge : onboarding ? styles.coachOnboarding : styles.coachSmall, !large && variant === 'wave' ? styles.coachWaveQuestion : null]} />;
 }
 
@@ -925,22 +925,22 @@ function OnboardingModeChoice({ onSelect, onBack }: { onSelect: (mode: Onboardin
 
 // Matte rubber bumper plates rendered in Blender (scripts/renderBumperPlates.py), one per standard colour.
 const BUMPER_PLATES = {
-  red: require('@/assets/images/plates/plate-red.png'),
-  blue: require('@/assets/images/plates/plate-blue.png'),
-  yellow: require('@/assets/images/plates/plate-yellow.png'),
-  green: require('@/assets/images/plates/plate-green.png'),
-  white: require('@/assets/images/plates/plate-white.png'),
-  gray: require('@/assets/images/plates/plate-gray.png'),
+  red: require('@/assets/images/plates/plate-red.webp'),
+  blue: require('@/assets/images/plates/plate-blue.webp'),
+  yellow: require('@/assets/images/plates/plate-yellow.webp'),
+  green: require('@/assets/images/plates/plate-green.webp'),
+  white: require('@/assets/images/plates/plate-white.webp'),
+  gray: require('@/assets/images/plates/plate-gray.webp'),
 } as const;
 
 // The same plates lying face-up, seen from 30 degrees above with an orthographic camera so they stack exactly.
 const FLAT_PLATES = {
-  red: require('@/assets/images/plates/flat-red.png'),
-  blue: require('@/assets/images/plates/flat-blue.png'),
-  yellow: require('@/assets/images/plates/flat-yellow.png'),
-  green: require('@/assets/images/plates/flat-green.png'),
-  white: require('@/assets/images/plates/flat-white.png'),
-  gray: require('@/assets/images/plates/flat-gray.png'),
+  red: require('@/assets/images/plates/flat-red.webp'),
+  blue: require('@/assets/images/plates/flat-blue.webp'),
+  yellow: require('@/assets/images/plates/flat-yellow.webp'),
+  green: require('@/assets/images/plates/flat-green.webp'),
+  white: require('@/assets/images/plates/flat-white.webp'),
+  gray: require('@/assets/images/plates/flat-gray.webp'),
 } as const;
 const FLAT_RATIO = 0.593; // sprite height / width
 const FLAT_STEP = 0.136; // one plate's visible thickness / width
@@ -1050,7 +1050,7 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
           <FloatingPlate tone="blue" size={w * 0.4} left={w * 0.74} top={h * 0.4} tilt={6} delay={260} phase={600} />
           <FloatingPlate tone="green" size={w * 0.2} left={w * 0.03} top={h * 0.58} tilt={-6} delay={380} phase={900} />
           <ReAnimated.View pointerEvents="none" style={[{ position: 'absolute', left: (w - mascot) / 2, top: mascotTop, width: mascot, height: mascot }, mascotStyle]}>
-            <Image source={isWinterSeason() ? require('@/assets/images/coach-wave-santa.png') : require('@/assets/images/coach-wave-transparent.png')} resizeMode="contain" style={{ width: mascot, height: mascot }} />
+            <Image source={isWinterSeason() ? require('@/assets/images/coach-wave-santa.webp') : require('@/assets/images/coach-wave-transparent.webp')} resizeMode="contain" style={{ width: mascot, height: mascot }} />
           </ReAnimated.View>
           <ReAnimated.View pointerEvents="none" style={[ui.helloBubble, { left: w / 2 + mascot * 0.11, top: Math.max(0, mascotTop - 14), backgroundColor: dark ? '#FFFFFF' : '#0B0D12' }, helloStyle]}>
             <Text numberOfLines={1} style={[ui.helloText, { color: dark ? '#0B0D12' : '#FFFFFF' }]}>{t('welcomeHello')}</Text>
@@ -1081,7 +1081,7 @@ function BrandTitle({ text, color }: { text: string; color: string }) {
   return <View style={ui.brandTitle}>
     {parts.map((part, index) => <React.Fragment key={index}>
       {part.trim() ? <Text style={[ui.growthCardTitleText, { color }]}>{part.trim()}</Text> : null}
-      {index < parts.length - 1 ? <Image accessibilityLabel="GainMode" source={require('@/assets/images/gainmode-wordmark.png')} resizeMode="contain" style={{ width: 11 * WORDMARK_RATIO, height: 11, tintColor: color }} /> : null}
+      {index < parts.length - 1 ? <Image accessibilityLabel="GainMode" source={require('@/assets/images/gainmode-wordmark.webp')} resizeMode="contain" style={{ width: 11 * WORDMARK_RATIO, height: 11, tintColor: color }} /> : null}
     </React.Fragment>)}
   </View>;
 }
@@ -1172,7 +1172,7 @@ function CompletionScreen({ onContinue }: { onContinue: () => void }) {
           <FloatingPlate tone="yellow" size={62} left={244} top={-4} tilt={8} delay={320} phase={300} />
           <FloatingPlate tone="blue" size={104} left={228} top={170} tilt={6} delay={260} phase={600} />
           <FloatingPlate tone="green" size={58} left={12} top={200} tilt={-6} delay={380} phase={900} />
-          <Image source={require('@/assets/images/coach-thumbs-up-no-bg.png')} resizeMode="contain" style={ui.doneMascot} />
+          <Image source={require('@/assets/images/coach-thumbs-up-no-bg.webp')} resizeMode="contain" style={ui.doneMascot} />
           <ReAnimated.View style={[ui.doneBadge, badge]}><PlateBadge color={colors.success} /></ReAnimated.View>
         </View>
       </Rise>

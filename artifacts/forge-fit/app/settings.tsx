@@ -92,7 +92,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
     </Pressable>
     {isPremium
       ? <LinearGradient colors={['#F5C542', '#E39A1F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.tileGold]}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={styles.tileMedal} />
+        <Image source={require('@/assets/images/medals/access.webp')} resizeMode="contain" style={styles.tileMedal} />
         <Text style={[styles.tileValue, { color: '#3A2600' }]}>Access</Text>
         <View style={styles.tileFoot}>
           <View style={styles.activeDot} />
@@ -100,7 +100,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
         </View>
       </LinearGradient>
       : <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={[styles.tileMedal, { opacity: 0.45 }]} />
+        <Image source={require('@/assets/images/medals/access.webp')} resizeMode="contain" style={[styles.tileMedal, { opacity: 0.45 }]} />
         <Text style={[styles.tileValue, { color: colors.foreground }]}>Access</Text>
         <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.mutedForeground }]}>{t('settingsSubscriptionInactive')}</Text>
       </View>}

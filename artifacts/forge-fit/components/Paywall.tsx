@@ -483,7 +483,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
               </Pressable>
             </View>
             <View style={styles.giftArt} pointerEvents="none">
-              <Image source={require('@/assets/images/winter/kettlebell-santa.png')} resizeMode="contain" style={styles.kettlebell} />
+              <Image source={require('@/assets/images/winter/kettlebell-santa.webp')} resizeMode="contain" style={styles.kettlebell} />
               <Image source={require('@/assets/images/winter/dumbbell.png')} resizeMode="contain" style={styles.dumbbell} />
             </View>
           </Animated.View>;

@@ -13,19 +13,19 @@ import { EASE_IN_OUT, PressableScale as Pressable } from '@/components/Motion';
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export const appLanguageFlags: Record<AppLanguage, number> = {
-  pt: require('@/assets/images/flags/br.png'),
-  it: require('@/assets/images/flags/it.png'),
-  nl: require('@/assets/images/flags/nl.png'),
-  pl: require('@/assets/images/flags/pl.png'),
-  ru: require('@/assets/images/flags/ru.png'),
-  id: require('@/assets/images/flags/id.png'),
-  ja: require('@/assets/images/flags/jp.png'),
-  ko: require('@/assets/images/flags/kr.png'),
-  tr: require('@/assets/images/flags/tr.png'),
-  en: require('@/assets/images/flags/gb.png'),
-  de: require('@/assets/images/flags/de.png'),
-  fr: require('@/assets/images/flags/fr.png'),
-  es: require('@/assets/images/flags/es.png'),
+  pt: require('@/assets/images/flags/br.webp'),
+  it: require('@/assets/images/flags/it.webp'),
+  nl: require('@/assets/images/flags/nl.webp'),
+  pl: require('@/assets/images/flags/pl.webp'),
+  ru: require('@/assets/images/flags/ru.webp'),
+  id: require('@/assets/images/flags/id.webp'),
+  ja: require('@/assets/images/flags/jp.webp'),
+  ko: require('@/assets/images/flags/kr.webp'),
+  tr: require('@/assets/images/flags/tr.webp'),
+  en: require('@/assets/images/flags/gb.webp'),
+  de: require('@/assets/images/flags/de.webp'),
+  fr: require('@/assets/images/flags/fr.webp'),
+  es: require('@/assets/images/flags/es.webp'),
 };
 
 const select = () => Haptics.selectionAsync().catch(() => undefined);
