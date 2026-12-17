@@ -35,24 +35,24 @@ export default function FeaturesScreen() {
 
   const cards: Record<FeatureTab, FeatureCard[]> = {
     ai: [
-      { id: 'aiCoach', icon: 'chatbubble-ellipses-outline', image: require('@/assets/images/forge-fit-feature-aiCoach.jpg'), title: t('featuresAiCoachTitle'), summary: t('featuresAiCoachSummary'), detail: t('featuresAiCoachDetail') },
-      { id: 'weeklyAi', icon: 'analytics-outline', image: require('@/assets/images/forge-fit-feature-weeklyAi.jpg'), title: t('featuresWeeklyTitle'), summary: t('featuresWeeklySummary'), detail: t('featuresWeeklyDetail') },
-      { id: 'profileChanges', icon: 'person-add-outline', image: require('@/assets/images/forge-fit-feature-profileChanges.jpg'), title: t('featuresProfileTitle'), summary: t('featuresProfileSummary'), detail: t('featuresProfileDetail') },
+      { id: 'aiCoach', icon: 'chatbubble-ellipses-outline', image: require('@/assets/images/forge-fit-feature-aiCoach.webp'), title: t('featuresAiCoachTitle'), summary: t('featuresAiCoachSummary'), detail: t('featuresAiCoachDetail') },
+      { id: 'weeklyAi', icon: 'analytics-outline', image: require('@/assets/images/forge-fit-feature-weeklyAi.webp'), title: t('featuresWeeklyTitle'), summary: t('featuresWeeklySummary'), detail: t('featuresWeeklyDetail') },
+      { id: 'profileChanges', icon: 'person-add-outline', image: require('@/assets/images/forge-fit-feature-profileChanges.webp'), title: t('featuresProfileTitle'), summary: t('featuresProfileSummary'), detail: t('featuresProfileDetail') },
     ],
     photo: [
-      { id: 'foodPhoto', icon: 'camera-scan', image: require('@/assets/images/forge-fit-feature-foodPhoto.jpg'), title: t('featuresFoodPhotoTitle'), summary: t('featuresFoodPhotoSummary'), detail: t('featuresFoodPhotoDetail') },
-      { id: 'barcode', icon: 'scan-outline', image: require('@/assets/images/forge-fit-feature-barcode.jpg'), title: t('featuresBarcodeTitle'), summary: t('featuresBarcodeSummary'), detail: t('featuresBarcodeDetail') },
-      { id: 'macroDetails', icon: 'pie-chart-outline', image: require('@/assets/images/forge-fit-feature-macroDetails.jpg'), title: t('featuresMacroTitle'), summary: t('featuresMacroSummary'), detail: t('featuresMacroDetail') },
+      { id: 'foodPhoto', icon: 'camera-scan', image: require('@/assets/images/forge-fit-feature-foodPhoto.webp'), title: t('featuresFoodPhotoTitle'), summary: t('featuresFoodPhotoSummary'), detail: t('featuresFoodPhotoDetail') },
+      { id: 'barcode', icon: 'scan-outline', image: require('@/assets/images/forge-fit-feature-barcode.webp'), title: t('featuresBarcodeTitle'), summary: t('featuresBarcodeSummary'), detail: t('featuresBarcodeDetail') },
+      { id: 'macroDetails', icon: 'pie-chart-outline', image: require('@/assets/images/forge-fit-feature-macroDetails.webp'), title: t('featuresMacroTitle'), summary: t('featuresMacroSummary'), detail: t('featuresMacroDetail') },
     ],
     live: [
-      { id: 'liveForm', icon: 'activity', image: require('@/assets/images/forge-fit-feature-liveForm.jpg'), title: t('featuresLiveFormTitle'), summary: t('featuresLiveFormSummary'), detail: t('featuresLiveFormDetail') },
-      { id: 'supportedMoves', icon: 'barbell-outline', image: require('@/assets/images/forge-fit-feature-supportedMoves.jpg'), title: t('featuresMovesTitle'), summary: t('featuresMovesSummary'), detail: t('featuresMovesDetail') },
-      { id: 'cameraPrivacy', icon: 'shield-checkmark-outline', image: require('@/assets/images/forge-fit-feature-cameraPrivacy.jpg'), title: t('featuresCameraTitle'), summary: t('featuresCameraSummary'), detail: t('featuresCameraDetail') },
+      { id: 'liveForm', icon: 'activity', image: require('@/assets/images/forge-fit-feature-liveForm.webp'), title: t('featuresLiveFormTitle'), summary: t('featuresLiveFormSummary'), detail: t('featuresLiveFormDetail') },
+      { id: 'supportedMoves', icon: 'barbell-outline', image: require('@/assets/images/forge-fit-feature-supportedMoves.webp'), title: t('featuresMovesTitle'), summary: t('featuresMovesSummary'), detail: t('featuresMovesDetail') },
+      { id: 'cameraPrivacy', icon: 'shield-checkmark-outline', image: require('@/assets/images/forge-fit-feature-cameraPrivacy.webp'), title: t('featuresCameraTitle'), summary: t('featuresCameraSummary'), detail: t('featuresCameraDetail') },
     ],
     plan: [
-      { id: 'workoutPlan', icon: 'barbell-outline', image: require('@/assets/images/forge-fit-feature-workoutPlan.jpg'), title: t('featuresWorkoutTitle'), summary: t('featuresWorkoutSummary'), detail: t('featuresWorkoutDetail') },
-      { id: 'nutritionTargets', icon: 'nutrition-outline', image: require('@/assets/images/forge-fit-feature-nutritionTargets.jpg'), title: t('featuresNutritionTitle'), summary: t('featuresNutritionSummary'), detail: t('featuresNutritionDetail') },
-      { id: 'restDays', icon: 'analytics-outline', image: require('@/assets/images/forge-fit-feature-restDays.jpg'), title: t('featuresRestTitle'), summary: t('featuresRestSummary'), detail: t('featuresRestDetail') },
+      { id: 'workoutPlan', icon: 'barbell-outline', image: require('@/assets/images/forge-fit-feature-workoutPlan.webp'), title: t('featuresWorkoutTitle'), summary: t('featuresWorkoutSummary'), detail: t('featuresWorkoutDetail') },
+      { id: 'nutritionTargets', icon: 'nutrition-outline', image: require('@/assets/images/forge-fit-feature-nutritionTargets.webp'), title: t('featuresNutritionTitle'), summary: t('featuresNutritionSummary'), detail: t('featuresNutritionDetail') },
+      { id: 'restDays', icon: 'analytics-outline', image: require('@/assets/images/forge-fit-feature-restDays.webp'), title: t('featuresRestTitle'), summary: t('featuresRestSummary'), detail: t('featuresRestDetail') },
     ],
   };
 
@@ -60,7 +60,7 @@ export default function FeaturesScreen() {
     <Screen bottomPadding={120}>
       <Header title={t('featuresTitle')} subtitle={t('featuresSubtitle')} action="close" onAction={() => router.back()} />
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <Image source={require('@/assets/images/coach-background.jpeg')} resizeMode="cover" style={styles.heroImage} />
+        <Image source={require('@/assets/images/coach-background.webp')} resizeMode="cover" style={styles.heroImage} />
         <View style={styles.heroOverlay} />
         <View style={styles.heroCopy}>
           <Text style={[styles.heroEyebrow, { color: `${colors.primaryForeground}B3` }]}>{t('featuresHeroEyebrow')}</Text>

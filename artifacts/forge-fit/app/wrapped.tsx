@@ -143,7 +143,7 @@ export default function WrappedScreen() {
     </View>
 
     {finalSlide?.id === 'final' ? <View ref={cardRef} collapsable={false} pointerEvents="none" style={styles.shareCard}>
-      <Image accessibilityLabel="GainMode" source={require('@/assets/images/gainmode-wordmark.png')} resizeMode="contain" style={{ width: 150, height: 18, tintColor: '#FFFFFF' }} />
+      <Image accessibilityLabel="GainMode" source={require('@/assets/images/gainmode-wordmark.webp')} resizeMode="contain" style={{ width: 150, height: 18, tintColor: '#FFFFFF' }} />
       <View style={styles.shareMiddle}>
         <Text style={styles.shareWeek}>{label}</Text>
         <Text style={styles.shareTitle}>{copy.titles[finalSlide.title]}</Text>

@@ -35,7 +35,7 @@ export function GainModeWordmark({ color, width = 150, height = 20 }: { color: s
   const colors = useColors();
   return <Image
     accessibilityLabel="GainMode"
-    source={require('@/assets/images/gainmode-wordmark.png')}
+    source={require('@/assets/images/gainmode-wordmark.webp')}
     resizeMode="contain"
     style={[styles.gainModeWordmark, { width, height, tintColor: colors.colorScheme === 'dark' ? color : undefined }]}
   />;

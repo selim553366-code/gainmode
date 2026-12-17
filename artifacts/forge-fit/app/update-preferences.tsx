@@ -49,7 +49,7 @@ export default function UpdatePreferencesScreen() {
     <Screen sky bottomPadding={32}>
       <Header title={t('editPreferences')} action="close" onAction={() => router.back()} />
       <View style={[styles.intro, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Image source={require('@/assets/images/coach-tab-custom.jpeg')} resizeMode="cover" style={styles.coachImage} />
+        <Image source={require('@/assets/images/coach-tab-custom.webp')} resizeMode="cover" style={styles.coachImage} />
         <View style={styles.introCopy}>
           <Text style={[styles.introTitle, { color: colors.foreground }]}>{t('editPreferencesChatIntro')}</Text>
           <Text style={[styles.introHint, { color: colors.mutedForeground }]}>{t('editPreferencesSelectHint')}</Text>

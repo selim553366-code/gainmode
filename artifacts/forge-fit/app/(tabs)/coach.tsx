@@ -162,7 +162,7 @@ function CoachAtmosphereBackground({ colors, reveal, atmosphere }: { colors: Ret
     <View style={styles.coachAtmosphereLayer}>
       <LinearGradient colors={[colors.coachMorningGlow, colors.background]} style={StyleSheet.absoluteFill} />
       <Animated.Image
-        source={require('@/assets/images/coach-background.jpeg')}
+        source={require('@/assets/images/coach-background.webp')}
         resizeMode="cover"
         style={[styles.coachBackground, { opacity: reveal.interpolate({
           inputRange: [0, 0.38, 0.78, 1],
@@ -735,7 +735,7 @@ export default function CoachScreen() {
          renderItem={({ item }) => <View
           style={[styles.messageRow, item.from === 'user' ? styles.userMessageRow : styles.coachMessageRow]}
          >
-            {item.from === 'coach' ? <View style={styles.messageAvatarShell}><Image accessibilityLabel={t('coachTitle')} source={require('@/assets/images/coach-tab-custom.jpeg')} resizeMode="cover" style={styles.messageAvatar} /></View> : null}
+            {item.from === 'coach' ? <View style={styles.messageAvatarShell}><Image accessibilityLabel={t('coachTitle')} source={require('@/assets/images/coach-tab-custom.webp')} resizeMode="cover" style={styles.messageAvatar} /></View> : null}
            <View style={styles.messageContent}>
                   {item.variant === 'weeklyAnalysis' ? <LinearGradient colors={['#1B1E24', '#30353F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weeklyMessageCard}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.weeklyMessageLabel}>{item.text}</Text></View><View style={styles.weeklyMessageBars}>{[0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8].map((h, i) => <View key={i} style={[styles.weeklyMessageBar, { height: 22 * h, opacity: i === 5 ? 1 : 0.55 }]} />)}</View></LinearGradient> : <><View style={[styles.bubble, item.from === 'user' ? [styles.userBubble, { backgroundColor: colors.primary }] : [styles.coachBubble, { backgroundColor: colors.card }]]}>{item.text ? <Text style={[styles.bubbleText, { color: item.from === 'user' ? colors.primaryForeground : colors.foreground }]}>{item.text}</Text> : null}</View>{item.exercise && FORM_SPECS[item.exercise] ? <View style={{ width: '82%', maxWidth: 300, marginTop: 6 }}><ExerciseFigure exerciseName={item.exercise} /></View> : null}{item.id === 'coach-welcome' || item.media === 'welcomeGif' ? <Pressable accessibilityRole="button" onPress={() => setAppTourVisible(true)} style={({ pressed }) => [styles.appTourButton, { backgroundColor: `${colors.primary}14`, borderColor: `${colors.primary}48`, opacity: pressed ? 0.68 : 1 }]}><Ionicons name="compass-outline" size={16} color={colors.primary} /><Text style={[styles.appTourButtonText, { color: colors.primary }]}>{t('appTourButton')}</Text><Ionicons name="arrow-forward" size={15} color={colors.primary} /></Pressable> : null}{item.variant === 'kickoff' ? <View style={styles.kickoffActions}>
                     {todayWorkout && !todayWorkout.completed ? <Pressable testID="coach-kickoff-workout" accessibilityRole="button" onPress={() => router.push({ pathname: '/workout-session', params: { workoutId: todayWorkout.id } })} scaleTo={0.96} style={[styles.kickoffButton, { backgroundColor: colors.accent }]}>

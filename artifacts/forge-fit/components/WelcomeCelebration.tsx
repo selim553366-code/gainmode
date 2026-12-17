@@ -255,7 +255,7 @@ export function PremiumSuccessCelebration({ visible, onDone, modal = true }: { v
       <Animated.View pointerEvents="none" style={[styles.halo, haloStyle]}><Halo size={270} /></Animated.View>
       {!reduced ? <View pointerEvents="none" style={styles.burst}>{streamers.map((piece, index) => <Streamer key={index} clock={clock} piece={piece} />)}</View> : null}
       <Animated.View style={medalStyle}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={{ width: compact ? 118 : MEDAL, height: compact ? 118 : MEDAL }} />
+        <Image source={require('@/assets/images/medals/access.webp')} resizeMode="contain" style={{ width: compact ? 118 : MEDAL, height: compact ? 118 : MEDAL }} />
       </Animated.View>
     </View>
     <Animated.View style={[styles.copy, copyStyle]}>
