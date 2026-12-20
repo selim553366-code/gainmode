@@ -78,6 +78,10 @@ function RootLayoutNav({ startupAnimationReady }: { startupAnimationReady: boole
           router.push({ pathname: '/(tabs)/plan', params: { day: data.workoutDay } });
           return;
         }
+        if (data.source === 'forge-fit-wrapped') {
+          router.push('/wrapped');
+          return;
+        }
         if (data.source === 'forge-fit-progress') {
           router.push('/(tabs)/progress');
           return;

@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';

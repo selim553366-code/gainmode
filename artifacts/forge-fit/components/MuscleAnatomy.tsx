@@ -133,43 +133,43 @@ function MuscleHighlight({ muscle, side, color, selected }: { muscle: MuscleGrou
 
 const muscleMasks: Record<BodySide, Partial<Record<MuscleGroup, number>>> = {
   front: {
-    shoulders: require('@/assets/images/muscle-masks/front-shoulders.png'),
-    chest: require('@/assets/images/muscle-masks/front-chest.png'),
-    biceps: require('@/assets/images/muscle-masks/front-biceps.png'),
-    core: require('@/assets/images/muscle-masks/front-core.png'),
-    quadriceps: require('@/assets/images/muscle-masks/front-quadriceps.png'),
-    calves: require('@/assets/images/muscle-masks/front-calves.png'),
+    shoulders: require('@/assets/images/muscle-masks/front-shoulders.webp'),
+    chest: require('@/assets/images/muscle-masks/front-chest.webp'),
+    biceps: require('@/assets/images/muscle-masks/front-biceps.webp'),
+    core: require('@/assets/images/muscle-masks/front-core.webp'),
+    quadriceps: require('@/assets/images/muscle-masks/front-quadriceps.webp'),
+    calves: require('@/assets/images/muscle-masks/front-calves.webp'),
   },
   back: {
-    shoulders: require('@/assets/images/muscle-masks/back-shoulders.png'),
-    back: require('@/assets/images/muscle-masks/back-back.png'),
-    triceps: require('@/assets/images/muscle-masks/back-triceps.png'),
-    glutes: require('@/assets/images/muscle-masks/back-glutes.png'),
-    hamstrings: require('@/assets/images/muscle-masks/back-hamstrings.png'),
-    calves: require('@/assets/images/muscle-masks/back-calves.png'),
+    shoulders: require('@/assets/images/muscle-masks/back-shoulders.webp'),
+    back: require('@/assets/images/muscle-masks/back-back.webp'),
+    triceps: require('@/assets/images/muscle-masks/back-triceps.webp'),
+    glutes: require('@/assets/images/muscle-masks/back-glutes.webp'),
+    hamstrings: require('@/assets/images/muscle-masks/back-hamstrings.webp'),
+    calves: require('@/assets/images/muscle-masks/back-calves.webp'),
   },
 };
 
 const darkWorkoutMaps: Record<WorkoutMapKey, { front: number; back: number }> = {
-  push: { front: require('@/assets/images/workout-day-visuals/crops/push-front.png'), back: require('@/assets/images/workout-day-visuals/crops/push-back.png') },
-  pull: { front: require('@/assets/images/workout-day-visuals/crops/pull-front.png'), back: require('@/assets/images/workout-day-visuals/crops/pull-back.png') },
-  leg: { front: require('@/assets/images/workout-day-visuals/crops/leg-front.png'), back: require('@/assets/images/workout-day-visuals/crops/leg-back.png') },
-  upper: { front: require('@/assets/images/workout-day-visuals/crops/upper-front.png'), back: require('@/assets/images/workout-day-visuals/crops/upper-back.png') },
-  lower: { front: require('@/assets/images/workout-day-visuals/crops/lower-front.png'), back: require('@/assets/images/workout-day-visuals/crops/lower-back.png') },
-  'push-core': { front: require('@/assets/images/workout-day-visuals/crops/push-core-front.png'), back: require('@/assets/images/workout-day-visuals/crops/push-core-back.png') },
-  'pull-triceps': { front: require('@/assets/images/workout-day-visuals/crops/pull-triceps-front.png'), back: require('@/assets/images/workout-day-visuals/crops/pull-triceps-back.png') },
-  full: { front: require('@/assets/images/workout-day-visuals/crops/full-front.png'), back: require('@/assets/images/workout-day-visuals/crops/full-back.png') },
+  push: { front: require('@/assets/images/workout-day-visuals/crops/push-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/push-back.webp') },
+  pull: { front: require('@/assets/images/workout-day-visuals/crops/pull-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/pull-back.webp') },
+  leg: { front: require('@/assets/images/workout-day-visuals/crops/leg-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/leg-back.webp') },
+  upper: { front: require('@/assets/images/workout-day-visuals/crops/upper-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/upper-back.webp') },
+  lower: { front: require('@/assets/images/workout-day-visuals/crops/lower-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/lower-back.webp') },
+  'push-core': { front: require('@/assets/images/workout-day-visuals/crops/push-core-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/push-core-back.webp') },
+  'pull-triceps': { front: require('@/assets/images/workout-day-visuals/crops/pull-triceps-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/pull-triceps-back.webp') },
+  full: { front: require('@/assets/images/workout-day-visuals/crops/full-front.webp'), back: require('@/assets/images/workout-day-visuals/crops/full-back.webp') },
 };
 
 const lightWorkoutMaps: Record<WorkoutMapKey, { front: number; back: number }> = {
-  push: { front: require('@/assets/images/workout-day-visuals/crops/light/push-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/push-back-light.png') },
-  pull: { front: require('@/assets/images/workout-day-visuals/crops/light/pull-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/pull-back-light.png') },
-  leg: { front: require('@/assets/images/workout-day-visuals/crops/light/leg-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/leg-back-light.png') },
-  upper: { front: require('@/assets/images/workout-day-visuals/crops/light/upper-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/upper-back-light.png') },
-  lower: { front: require('@/assets/images/workout-day-visuals/crops/light/lower-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/lower-back-light.png') },
-  'push-core': { front: require('@/assets/images/workout-day-visuals/crops/light/push-core-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/push-core-back-light.png') },
-  'pull-triceps': { front: require('@/assets/images/workout-day-visuals/crops/light/pull-triceps-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/pull-triceps-back-light.png') },
-  full: { front: require('@/assets/images/workout-day-visuals/crops/light/full-front-light.png'), back: require('@/assets/images/workout-day-visuals/crops/light/full-back-light.png') },
+  push: { front: require('@/assets/images/workout-day-visuals/crops/light/push-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/push-back-light.webp') },
+  pull: { front: require('@/assets/images/workout-day-visuals/crops/light/pull-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/pull-back-light.webp') },
+  leg: { front: require('@/assets/images/workout-day-visuals/crops/light/leg-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/leg-back-light.webp') },
+  upper: { front: require('@/assets/images/workout-day-visuals/crops/light/upper-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/upper-back-light.webp') },
+  lower: { front: require('@/assets/images/workout-day-visuals/crops/light/lower-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/lower-back-light.webp') },
+  'push-core': { front: require('@/assets/images/workout-day-visuals/crops/light/push-core-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/push-core-back-light.webp') },
+  'pull-triceps': { front: require('@/assets/images/workout-day-visuals/crops/light/pull-triceps-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/pull-triceps-back-light.webp') },
+  full: { front: require('@/assets/images/workout-day-visuals/crops/light/full-front-light.webp'), back: require('@/assets/images/workout-day-visuals/crops/light/full-back-light.webp') },
 };
 
 function MuscleCallouts({

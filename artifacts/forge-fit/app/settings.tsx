@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useState } from 'react';
 import { Alert, Image, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -5,6 +6,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useFit, type FitnessGoal } from '@/context/FitContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
+import { isWinterDates, winterSettingCopy } from '@/lib/season';
 import { useColors } from '@/hooks/useColors';
 import { languageLabels, translate, type TranslationKey } from '@/lib/i18n';
 import { legalDocumentUrl, type LegalDocument } from '@/lib/legalDocuments';
@@ -90,7 +92,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
     </Pressable>
     {isPremium
       ? <LinearGradient colors={['#F5C542', '#E39A1F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.tile, styles.tileGold]}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={styles.tileMedal} />
+        <Image source={require('@/assets/images/medals/access.webp')} resizeMode="contain" style={styles.tileMedal} />
         <Text style={[styles.tileValue, { color: '#3A2600' }]}>Access</Text>
         <View style={styles.tileFoot}>
           <View style={styles.activeDot} />
@@ -98,7 +100,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
         </View>
       </LinearGradient>
       : <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Image source={require('@/assets/images/medals/access.png')} resizeMode="contain" style={[styles.tileMedal, { opacity: 0.45 }]} />
+        <Image source={require('@/assets/images/medals/access.webp')} resizeMode="contain" style={[styles.tileMedal, { opacity: 0.45 }]} />
         <Text style={[styles.tileValue, { color: colors.foreground }]}>Access</Text>
         <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.mutedForeground }]}>{t('settingsSubscriptionInactive')}</Text>
       </View>}
@@ -107,7 +109,7 @@ function ShowcaseTiles({ isPremium, onBadges }: { isPremium: boolean; onBadges: 
 
 export default function SettingsScreen() {
   const colors = useColors();
-  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const { preference: themePreference, setPreference: setThemePreference, winterMode, setWinterMode } = useTheme();
   const { language, isPremium, notificationSettings, resetLocalUserData } = useFit();
   const { customerInfo, restore, isRestoring, isAvailable } = useSubscription();
   const t = (key: TranslationKey) => translate(language, key);
@@ -191,6 +193,16 @@ export default function SettingsScreen() {
             ]}
           />
         </SettingsRow>
+        {isWinterDates() ? <SettingsRow testID="settings-winter-mode" icon="gift-outline" tone="#38BDF8" title={winterSettingCopy(language).title}>
+          <SegmentedControl<'on' | 'off'>
+            value={winterMode ? 'on' : 'off'}
+            onChange={(value) => setWinterMode(value === 'on')}
+            options={[
+              { value: 'on', label: winterSettingCopy(language).on, icon: 'checkmark' },
+              { value: 'off', label: winterSettingCopy(language).off, icon: 'close' },
+            ]}
+          />
+        </SettingsRow> : null}
         <SettingsRow
           testID="settings-notifications"
           icon="notifications-outline"

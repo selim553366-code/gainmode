@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { router } from 'expo-router';

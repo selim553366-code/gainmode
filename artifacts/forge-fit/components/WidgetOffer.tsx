@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';

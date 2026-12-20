@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { EASE_OUT } from '@/components/Motion';
+import Animated, { useAnimatedProps, useDerivedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { EASE_OUT, PressableScale } from '@/components/Motion';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const BAR_AREA = 118;
+const BAR_AREA_OPEN = 190;
 
 /** A progress ring that sweeps to its value when shown and whenever the value changes. */
 export function ProgressRing({ value, size, stroke, color, track, gradientTo, delay = 0, children }: {
@@ -94,6 +95,9 @@ const styles = StyleSheet.create({
   weekBar: { width: '64%', maxWidth: 30, borderRadius: 15 },
   weekEmpty: { width: 14, height: 3, borderRadius: 2 },
   weekDay: { fontFamily: 'Inter_600SemiBold', fontSize: 11, marginTop: 8 },
+  weekDetail: { flexDirection: 'row', overflow: 'hidden', gap: 12 },
+  weekDetailCell: { flex: 1 },
+  weekDetailValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 18, letterSpacing: -0.6 },
   weekFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 12 },
   weekDot: { width: 8, height: 8, borderRadius: 4 },
   weekFooterText: { flex: 1, fontFamily: 'Inter_700Bold', fontSize: 13 },
@@ -101,24 +105,24 @@ const styles = StyleSheet.create({
 });
 
 type WeekDay = { date: string; eaten: number; status: 'on' | 'under' | 'over' | 'none' };
-type WeekCopy = { title: string; average: string; onTarget: string; today: string; goal: string; empty: string; on: string; over: string; under: string };
+type WeekCopy = { title: string; average: string; onTarget: string; today: string; goal: string; empty: string; on: string; over: string; under: string; total: string; best: string };
 
 const weekCopy: Record<string, WeekCopy> = {
-  tr: { title: 'Bu haftan', average: 'Günlük ortalama', onTarget: '{on}/{tracked} gün hedefte', today: 'Bugün', goal: 'hedef', empty: 'kayıt yok', on: 'Hedefte', over: 'Fazla', under: 'Eksik' },
-  en: { title: 'Your week', average: 'Daily average', onTarget: '{on}/{tracked} days on target', today: 'Today', goal: 'goal', empty: 'not logged', on: 'On target', over: 'Over', under: 'Under' },
-  de: { title: 'Deine Woche', average: 'Tagesdurchschnitt', onTarget: '{on}/{tracked} Tage im Ziel', today: 'Heute', goal: 'Ziel', empty: 'kein Eintrag', on: 'Im Ziel', over: 'Darüber', under: 'Darunter' },
-  fr: { title: 'Ta semaine', average: 'Moyenne par jour', onTarget: '{on}/{tracked} jours dans l’objectif', today: 'Aujourd’hui', goal: 'objectif', empty: 'non enregistré', on: 'Dans l’objectif', over: 'Au-dessus', under: 'En dessous' },
-  es: { title: 'Tu semana', average: 'Media diaria', onTarget: '{on}/{tracked} días en el objetivo', today: 'Hoy', goal: 'objetivo', empty: 'sin registro', on: 'En objetivo', over: 'Por encima', under: 'Por debajo' },
+  tr: { title: 'Bu haftan', average: 'Günlük ortalama', onTarget: '{on}/{tracked} gün hedefte', today: 'Bugün', goal: 'hedef', empty: 'kayıt yok', on: 'Hedefte', over: 'Fazla', under: 'Eksik', total: 'Haftalık toplam', best: 'En yüksek gün' },
+  en: { title: 'Your week', average: 'Daily average', onTarget: '{on}/{tracked} days on target', today: 'Today', goal: 'goal', empty: 'not logged', on: 'On target', over: 'Over', under: 'Under', total: 'Weekly total', best: 'Highest day' },
+  de: { title: 'Deine Woche', average: 'Tagesdurchschnitt', onTarget: '{on}/{tracked} Tage im Ziel', today: 'Heute', goal: 'Ziel', empty: 'kein Eintrag', on: 'Im Ziel', over: 'Darüber', under: 'Darunter', total: 'Wochensumme', best: 'Höchster Tag' },
+  fr: { title: 'Ta semaine', average: 'Moyenne par jour', onTarget: '{on}/{tracked} jours dans l’objectif', today: 'Aujourd’hui', goal: 'objectif', empty: 'non enregistré', on: 'Dans l’objectif', over: 'Au-dessus', under: 'En dessous', total: 'Total semaine', best: 'Jour le plus haut' },
+  es: { title: 'Tu semana', average: 'Media diaria', onTarget: '{on}/{tracked} días en el objetivo', today: 'Hoy', goal: 'objetivo', empty: 'sin registro', on: 'En objetivo', over: 'Por encima', under: 'Por debajo', total: 'Total semanal', best: 'Día más alto' },
 };
 
 
-function WeekBar({ height, color, delay }: { height: number; color: string; delay: number }) {
+function WeekBar({ frac, area, color, delay }: { frac: number; area: SharedValue<number>; color: string; delay: number }) {
   const reduced = useReducedMotion();
   const grow = useSharedValue(reduced ? 1 : 0);
   React.useEffect(() => {
     grow.set(reduced ? 1 : withDelay(delay, withTiming(1, { duration: 650, easing: EASE_OUT })));
-  }, [delay, grow, height, reduced]);
-  const style = useAnimatedStyle(() => ({ height: Math.max(4, height * grow.get()) }));
+  }, [delay, grow, frac, reduced]);
+  const style = useAnimatedStyle(() => ({ height: Math.max(4, frac * area.get() * grow.get()) }));
   return <Animated.View style={[styles.weekBar, { backgroundColor: color }, style]} />;
 }
 
@@ -138,13 +142,22 @@ export function WeekCalories({ days, goal, language, colors }: {
   const onTarget = days.filter((day) => day.status === 'on').length;
   const average = tracked.length ? Math.round(tracked.reduce((sum, day) => sum + day.eaten, 0) / tracked.length) : 0;
   const top = Math.max(goal ?? 0, ...days.map((day) => day.eaten), 1) * 1.15;
-  const goalY = goal ? BAR_AREA - (goal / top) * BAR_AREA : null;
+  const open = useSharedValue(0);
+  const [expanded, setExpanded] = React.useState(false);
+  const area = useDerivedValue(() => BAR_AREA + (BAR_AREA_OPEN - BAR_AREA) * open.get());
+  const toggle = () => { const next = !expanded; setExpanded(next); open.set(withSpring(next ? 1 : 0, { damping: 17, stiffness: 150, mass: 0.9 })); };
+  const plotStyle = useAnimatedStyle(() => ({ height: area.get() + 22 }));
+  const columnStyle = useAnimatedStyle(() => ({ height: area.get() }));
+  const goalStyle = useAnimatedStyle(() => ({ top: area.get() - ((goal ?? 0) / top) * area.get() }));
+  const detailStyle = useAnimatedStyle(() => ({ opacity: open.get(), height: 46 * open.get(), marginTop: 12 * open.get() }));
+  const weekTotal = tracked.reduce((sum, day) => sum + day.eaten, 0);
+  const bestDay = days.reduce((a, b) => (b.eaten > a.eaten ? b : a), days[0]);
   const tone = (day: WeekDay) => day.status === 'on' ? colors.success : day.status === 'over' ? colors.orange : day.status === 'under' ? colors.accent : colors.secondary;
   const pick = days[selected];
   const weekday = (date: string, style: 'narrow' | 'long') => new Intl.DateTimeFormat(language, { weekday: style }).format(new Date(`${date}T12:00:00`));
   const format = (value: number) => value.toLocaleString(language);
 
-  return <View style={[styles.week, { backgroundColor: colors.card, borderColor: colors.border }]}>
+  return <PressableScale accessibilityRole="button" accessibilityState={{ expanded }} onPress={toggle} scaleTo={0.985} style={[styles.week, { backgroundColor: colors.card, borderColor: colors.border }]}>
     <View style={styles.weekHeader}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.weekTitle, { color: colors.foreground }]}>{copy.title}</Text>
@@ -156,20 +169,25 @@ export function WeekCalories({ days, goal, language, colors }: {
       </View>
     </View>
 
-    <View style={styles.weekPlot}>
-      {goalY !== null ? <View pointerEvents="none" style={[styles.goalLine, { top: goalY, borderColor: colors.mutedForeground }]} /> : null}
+    <Animated.View style={[styles.weekPlot, plotStyle]}>
+      {goal ? <Animated.View pointerEvents="none" style={[styles.goalLine, goalStyle, { borderColor: colors.mutedForeground }]} /> : null}
       <View style={styles.weekBars}>
         {days.map((day, index) => {
           const active = index === selected;
           return <View key={day.date} style={styles.weekSlot} onStartShouldSetResponder={() => true} onResponderGrant={() => setSelected(index)}>
-            <View style={[styles.weekColumn, { opacity: active ? 1 : 0.55 }]}>
-              {day.eaten > 0 ? <WeekBar height={(day.eaten / top) * BAR_AREA} color={tone(day)} delay={index * 50} /> : <View style={[styles.weekEmpty, { backgroundColor: colors.border }]} />}
-            </View>
+            <Animated.View style={[styles.weekColumn, columnStyle, { opacity: active ? 1 : 0.55 }]}>
+              {day.eaten > 0 ? <WeekBar frac={day.eaten / top} area={area} color={tone(day)} delay={index * 50} /> : <View style={[styles.weekEmpty, { backgroundColor: colors.border }]} />}
+            </Animated.View>
             <Text style={[styles.weekDay, { color: active ? colors.foreground : colors.mutedForeground }]}>{weekday(day.date, 'narrow')}</Text>
           </View>;
         })}
       </View>
-    </View>
+    </Animated.View>
+
+    <Animated.View style={[styles.weekDetail, detailStyle]}>
+      <View style={styles.weekDetailCell}><Text style={[styles.weekDetailValue, { color: colors.foreground }]}>{format(weekTotal)}<Text style={styles.weekAverageUnit}> kcal</Text></Text><Text style={[styles.weekSub, { color: colors.mutedForeground }]}>{copy.total}</Text></View>
+      <View style={styles.weekDetailCell}><Text style={[styles.weekDetailValue, { color: colors.foreground }]}>{bestDay.eaten > 0 ? format(bestDay.eaten) : '-'}<Text style={styles.weekAverageUnit}>{bestDay.eaten > 0 ? ` · ${weekday(bestDay.date, 'short' as 'long')}` : ''}</Text></Text><Text style={[styles.weekSub, { color: colors.mutedForeground }]}>{copy.best}</Text></View>
+    </Animated.View>
 
     <View style={[styles.weekFooter, { borderTopColor: colors.border }]}>
       <View style={[styles.weekDot, { backgroundColor: tone(pick) }]} />
@@ -178,5 +196,5 @@ export function WeekCalories({ days, goal, language, colors }: {
         {pick.eaten > 0 ? `${format(pick.eaten)}${goal ? ` / ${format(goal)}` : ''} kcal` : copy.empty}
       </Text>
     </View>
-  </View>;
+  </PressableScale>;
 }

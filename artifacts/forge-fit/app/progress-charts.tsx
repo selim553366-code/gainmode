@@ -1,3 +1,4 @@
+'use no memo';
 import React from 'react';
 import { router } from 'expo-router';
 import { Header, Screen } from '@/components/FitUI';

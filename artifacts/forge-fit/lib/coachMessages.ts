@@ -12,6 +12,8 @@ export type CoachMessageRecord = {
   from: 'coach' | 'user';
   variant?: 'weeklyAnalysis' | 'kickoff';
   media?: 'welcomeGif';
+  /** Exercise key whose drawn form is shown under this message. */
+  exercise?: string;
   actions?: CoachAction[];
   actionStatus?: 'pending' | 'applied' | 'rejected';
 };
