@@ -784,3 +784,17 @@ mtime_ms = 1793485634827
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/1cd5bf51-9a82-4969-8db2-2226bb9f2a17/e638f637-967f-4cfa-b982-e40b20ad4043"
 storage_version_token = "1793485777616536"
 content_type = "image/png"
+
+[[outputs]]
+id = "whBIxcRp6Cl_oIbtLDJaF"
+uri = "file://generated-artifacts/gainmode-opening-animation.mp4"
+type = "video"
+title = "GainMode açılış animasyonu"
+description = "Uygulama açılışındaki FitBud ve GainMode animasyonunun 1,8 saniyelik dikey MP4 önizlemesi."
+logical_id = "445ad071-10e3-44cd-91d7-190d7c930666"
+content_hash = "sha256:a3669ef67ebacd628c6fe83afa800e9a90b372552d35d0c4c92a424630257961"
+size = 160028
+mtime_ms = 1797757153615
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/445ad071-10e3-44cd-91d7-190d7c930666/68a6e5b3-1866-495c-8fd0-8b1674856bbe"
+storage_version_token = "1797757253801841"
+content_type = "video/mp4"

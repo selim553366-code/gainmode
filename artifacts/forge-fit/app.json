@@ -59,7 +59,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/coach-app-icon-final.png",
+          "image": "./assets/images/coach-wave-transparent.png",
           "resizeMode": "contain",
           "backgroundColor": "#F7FAFC"
         }

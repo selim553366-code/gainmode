@@ -29,6 +29,7 @@ import { WidgetOfferHost } from '@/components/WidgetOffer';
 import { BadgeUnlockHost } from '@/components/BadgeUnlock';
 import { clearNotificationResponse, subscribeToNotificationResponses } from '@/lib/notifications';
 import { promptStoreUpdateIfAvailable } from '@/lib/appUpdates';
+import { StartupAnimation } from '@/components/StartupAnimation';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -41,7 +42,7 @@ try {
 
 const queryClient = new QueryClient();
 
-function RootLayoutNav() {
+function RootLayoutNav({ startupAnimationReady }: { startupAnimationReady: boolean }) {
   const { resolvedTheme } = useTheme();
   const reducedMotion = useReducedMotion();
   const handledNotificationResponse = useRef<string | null>(null);
@@ -124,6 +125,7 @@ function RootLayoutNav() {
     </Stack>
     <BadgeUnlockHost />
     <WidgetOfferHost />
+    <StartupAnimation visible={startupAnimationReady} reducedMotion={reducedMotion} />
     </>
   );
 }
@@ -142,6 +144,8 @@ export default function RootLayout() {
     if (Platform.OS === 'web') return undefined;
     const imageSources = [
       require('@/assets/images/icon.png'),
+      require('@/assets/images/coach-wave-transparent.png'),
+      require('@/assets/images/gainmode-wordmark.png'),
       require('@/assets/images/coach.png'),
       require('@/assets/images/coach-tab-custom.jpeg'),
       require('@/assets/images/coach-background.jpeg'),
@@ -179,7 +183,7 @@ export default function RootLayout() {
             <GestureHandlerRootView style={{ flex: 1 }}>
               <KeyboardProvider>
                 <FitProvider>
-                  <RootLayoutNav />
+                   <RootLayoutNav startupAnimationReady={fontsLoaded || Boolean(fontError) || startupFallbackReady} />
                 </FitProvider>
               </KeyboardProvider>
             </GestureHandlerRootView>
