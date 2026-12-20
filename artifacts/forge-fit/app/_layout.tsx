@@ -1,3 +1,4 @@
+'use no memo';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ import {
 import { Stack } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
+import { checkForStoreUpdate } from '@/lib/inAppUpdate';
 import type { NotificationResponse } from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -43,6 +45,7 @@ try {
 const queryClient = new QueryClient();
 
 function RootLayoutNav({ startupAnimationReady }: { startupAnimationReady: boolean }) {
+  useEffect(() => { void checkForStoreUpdate(); }, []);
   const { resolvedTheme } = useTheme();
   const reducedMotion = useReducedMotion();
   const handledNotificationResponse = useRef<string | null>(null);
@@ -61,6 +64,7 @@ function RootLayoutNav({ startupAnimationReady }: { startupAnimationReady: boole
         'forge-fit-daily-mood',
         'forge-fit-workout',
         'forge-fit-progress',
+        'forge-fit-wrapped',
         'forge-fit-nutrition',
         'forge-fit-coach',
         'forge-fit-home',
@@ -121,6 +125,7 @@ function RootLayoutNav({ startupAnimationReady }: { startupAnimationReady: boole
       <Stack.Screen name="badge-wall" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="features" options={{ headerShown: false, presentation: 'card' }} />
       <Stack.Screen name="paywall-preview" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="wrapped" options={{ headerShown: false, presentation: 'card', animation: 'fade' }} />
       <Stack.Screen name="daily-mood" options={{ headerShown: false, presentation: 'card', animation: reducedMotion ? 'fade' : 'fade_from_bottom' }} />
     </Stack>
     <BadgeUnlockHost />
@@ -145,15 +150,15 @@ export default function RootLayout() {
     const imageSources = [
       require('@/assets/images/icon.png'),
       require('@/assets/images/gainmode-splash-wordmark.png'),
-      require('@/assets/images/coach.png'),
-      require('@/assets/images/coach-tab-custom.jpeg'),
-      require('@/assets/images/coach-background.jpeg'),
-      require('@/assets/images/coach-thinking.png'),
-      require('@/assets/images/coach-thinking-custom.jpeg'),
-      require('@/assets/images/coach-writing-no-bg.png'),
-      require('@/assets/images/coach-thumbs-up-no-bg.png'),
-      require('@/assets/images/coach-wave-direct.jpg'),
-      require('@/assets/images/forge-fit-logo.jpeg'),
+      require('@/assets/images/coach.webp'),
+      require('@/assets/images/coach-tab-custom.webp'),
+      require('@/assets/images/coach-background.webp'),
+      require('@/assets/images/coach-thinking.webp'),
+      require('@/assets/images/coach-thinking-custom.webp'),
+      require('@/assets/images/coach-writing-no-bg.webp'),
+      require('@/assets/images/coach-thumbs-up-no-bg.webp'),
+      require('@/assets/images/coach-wave-direct.webp'),
+      require('@/assets/images/forge-fit-logo.webp'),
     ];
     void Promise.allSettled(imageSources.map((source) => {
       const uri = Image.resolveAssetSource(source)?.uri;
