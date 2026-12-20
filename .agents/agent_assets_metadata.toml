@@ -5,14 +5,14 @@ generated = []
 id = "X1s5XTgq0ErTiq-UegBAH"
 uri = "file://artifacts/forge-fit/assets/images/coach-app-icon-final.png"
 type = "image"
-title = "Forge Fit coach app icon"
-description = "Yazısız, kare uygulama kapağı. Mavi koç karakteri tam taşan mavi arka plan üzerinde; Expo icon ve splash asset’i olarak bağlandı."
+title = "GainMode uygulama simgesi"
+description = "Paylaştığın 1024×1024 görsel, uygulamanın App Store simgesi olarak PNG biçiminde ayarlandı."
 logical_id = "5f51318f-b365-44c0-bcc6-8716d8df1bc7"
-content_hash = "sha256:54809049578d493152d634d35d0d462a3a8a014f2109b94f37d296e20dc6cebb"
-size = 1498728
-mtime_ms = 1788103228256
-storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/5f51318f-b365-44c0-bcc6-8716d8df1bc7/036f325b-0f86-4f95-9a02-b7a3f2c858c4"
-storage_version_token = "1788103291488392"
+content_hash = "sha256:90da12ea945d277aaf2e684ad10636b569320d38b09780192661b14710d2cf86"
+size = 1185655
+mtime_ms = 1797784816150
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/5f51318f-b365-44c0-bcc6-8716d8df1bc7/9eb4bc75-18fb-4fcc-84c9-6aed54538bf7"
+storage_version_token = "1797784855861406"
 content_type = "image/png"
 
 [[outputs]]
