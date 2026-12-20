@@ -798,3 +798,17 @@ mtime_ms = 1797757153615
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/445ad071-10e3-44cd-91d7-190d7c930666/68a6e5b3-1866-495c-8fd0-8b1674856bbe"
 storage_version_token = "1797757253801841"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "lgdFx-jIeriv-6LJOyLg4"
+uri = "file://generated-artifacts/gainmode-blue-opening.mp4"
+type = "video"
+title = "GainMode mavi açılış animasyonu"
+description = "Gönderdiğin beyaz GainMode logosuyla, mavi ekranda başlayıp uygulama açılırken yavaşça kaybolan 2,4 saniyelik MP4 önizlemesi."
+logical_id = "77a62519-db48-4f50-84e3-bf6b7ec3d61a"
+content_hash = "sha256:4d44e8b59728b797a6dea1559c723c5a1679f3c5f67debf652443989d36d5cb9"
+size = 133155
+mtime_ms = 1797757584317
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:7d3ca9b3-9d45-4531-adea-ed39b080524e/77a62519-db48-4f50-84e3-bf6b7ec3d61a/341c9142-5efb-40c2-912a-1176ead7c25f"
+storage_version_token = "1797757697417345"
+content_type = "video/mp4"

@@ -59,9 +59,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/coach-wave-transparent.png",
+          "image": "./assets/images/gainmode-splash-wordmark.png",
+          "imageWidth": 300,
           "resizeMode": "contain",
-          "backgroundColor": "#F7FAFC"
+          "backgroundColor": "#17377B"
         }
       ],
       "expo-web-browser",
