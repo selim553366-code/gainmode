@@ -1,6 +1,8 @@
 import type { Language } from './i18n.ts';
 // @ts-ignore node's test runner needs the explicit extension
 import { getActiveExtraLanguage, type ExtraLanguage } from './i18nExtra.ts';
+// @ts-ignore node's test runner needs the explicit extension
+import { usdRateFor } from './foodPrice.ts';
 
 /** The regular prices, and the ones Santa's gift brings them down to. */
 export const REGULAR_MONTHLY = 6.99;
@@ -12,6 +14,16 @@ export const GIFT_ANNUAL = 29.99;
 export function percentOff(regular: number, gift: number): number {
   if (!(regular > 0) || gift >= regular) return 0;
   return Math.round((1 - gift / regular) * 100);
+}
+
+/**
+ * Whether the store's monthly price is the lower gift price. The store reports it in the buyer's own currency
+ * (₺244.99, ¥600), so it is brought to dollars before being held against the regular dollar price. The rates are
+ * rough, which is enough to tell the two prices apart. A currency without a rate is compared as it is.
+ */
+export function isGiftPrice(product: { price: number; currencyCode: string } | null | undefined): boolean {
+  if (!product || !(product.price > 0)) return false;
+  return product.price / (usdRateFor(product.currencyCode) ?? 1) < REGULAR_MONTHLY;
 }
 
 export type GiftState = 'claimed' | 'skipped' | null;

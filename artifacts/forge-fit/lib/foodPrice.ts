@@ -27,6 +27,11 @@ const REGIONS: Record<string, Region> = {
   ID: { food: 'nasi goreng', kind: 'nasigoreng', currency: 'IDR', price: 25000, usdRate: 16000 },
 };
 
+/** Rough units of a currency per US dollar, or null when it is not in the table above. */
+export function usdRateFor(currency: string): number | null {
+  return Object.values(REGIONS).find((region) => region.currency === currency)?.usdRate ?? null;
+}
+
 const TEXT: Record<Language, { about: string; cheap: string }> = {
   tr: { about: '≈ {n} {food} fiyatı', cheap: 'Bir {food} fiyatından az' },
   en: { about: '≈ {n} {food}', cheap: 'Less than 1 {food}' },

@@ -8,7 +8,7 @@ import { useFit } from '@/context/FitContext';
 import { getPremiumPreviewProduct } from '@/lib/i18n';
 import { useSubscription } from '@/lib/revenuecat';
 import { isWinterSeason } from '@/lib/season';
-import { GIFT_ANNUAL, GIFT_MONTHLY, GIFT_STORAGE_KEY, REGULAR_ANNUAL, REGULAR_MONTHLY, percentOff, regularPriceFor, type GiftState } from '@/lib/santaGift';
+import { GIFT_ANNUAL, GIFT_MONTHLY, GIFT_STORAGE_KEY, REGULAR_ANNUAL, REGULAR_MONTHLY, isGiftPrice, percentOff, regularPriceFor, type GiftState } from '@/lib/santaGift';
 
 type PaywallProps = React.ComponentProps<typeof Paywall>;
 
@@ -36,7 +36,7 @@ export function GiftPaywall(props: PaywallProps) {
   // The winter prices are the normal prices: whoever skips the ticket sees them too. In the store builds
   // the ticket only plays once the store really charges less than the old price.
   const storeMonthly = monthlyPackage?.product.price;
-  const hasGiftPrices = preview || (storeMonthly !== undefined && storeMonthly < REGULAR_MONTHLY);
+  const hasGiftPrices = preview || isGiftPrice(monthlyPackage?.product);
   if (state !== null || !hasGiftPrices) return <Paywall {...props} gift={hasGiftPrices} />;
 
   const money = (pkg: { product: { priceString: string } } | undefined, amount: number) => pkg?.product.priceString ?? getPremiumPreviewProduct(language, amount).priceString;
