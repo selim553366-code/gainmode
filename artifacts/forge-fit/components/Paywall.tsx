@@ -22,7 +22,7 @@ import { getPremiumPreviewProduct, translate, type Language, type TranslationKey
 import { freeTrialDays } from '@/lib/premiumTrial';
 import { scheduleTrialReminder } from '@/lib/notifications';
 import { useSubscription } from '@/lib/revenuecat';
-import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, percentOff, regularPriceFor } from '@/lib/santaGift';
+import { GIFT_ANNUAL, GIFT_MONTHLY, REGULAR_ANNUAL, REGULAR_MONTHLY, giftCopy, isGiftPrice, percentOff, regularPriceFor } from '@/lib/santaGift';
 import { foodComparison, foodKindFor, guessRegion } from '@/lib/foodPrice';
 import { FoodIcon } from '@/components/FoodIcons';
 import { FeaturesSheet } from '@/components/FeaturesSheet';
@@ -275,7 +275,7 @@ export function Paywall({ onUnlock, onPurchaseSuccess, onClose, previewMode = fa
   const monthlyPackage = regularMonthlyPackage;
   const annualPackage = regularAnnualPackage;
   // The winter prices are the normal prices now; the crossed-out ones only show while the store really charges less.
-  const giftOn = gift && (usePreviewPrices || (monthlyPackage ? monthlyPackage.product.price < REGULAR_MONTHLY : false));
+  const giftOn = gift && (usePreviewPrices || isGiftPrice(monthlyPackage?.product));
   const pctOf = (product: DisplayProduct | undefined, kind: 'monthly' | 'annual') => (product ? percentOff(regularPriceFor(product.price, kind), product.price) : 0);
   const wasPrice = (product: DisplayProduct | undefined, kind: 'monthly' | 'annual') => {
     if (!giftOn || !product) return null;

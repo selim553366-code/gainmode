@@ -52,6 +52,16 @@ test('regular price stand-in for a gift price', async () => {
   assert.equal(g.regularPriceFor(29.99, 'annual'), 49.99);
 });
 
+test('the gift price is recognised in the currency of the store', async () => {
+  const { isGiftPrice } = await import('../lib/santaGift.ts');
+  const gift = { USD: 3.99, EUR: 3.99, GBP: 3.49, TRY: 244.99, JPY: 600, PLN: 17.99 };
+  const regular = { USD: 6.99, EUR: 6.99, GBP: 6.99, TRY: 429.99, JPY: 1100, PLN: 32.99 };
+  for (const [currencyCode, price] of Object.entries(gift)) assert.equal(isGiftPrice({ price, currencyCode }), true, `gift ${currencyCode}`);
+  for (const [currencyCode, price] of Object.entries(regular)) assert.equal(isGiftPrice({ price, currencyCode }), false, `regular ${currencyCode}`);
+  assert.equal(isGiftPrice(undefined), false);
+  assert.equal(isGiftPrice({ price: 0, currencyCode: 'TRY' }), false);
+});
+
 test('extra languages get their own winter copy', async () => {
   const extra = await import('../lib/i18nExtra.ts');
   const { giftCopy } = await import('../lib/santaGift.ts');
